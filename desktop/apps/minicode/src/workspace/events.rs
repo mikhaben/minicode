@@ -71,7 +71,6 @@ impl Workspace {
             SessionEvent::TookBack(row_id, command_id) => {
                 self.took_back(row_id, command_id, window, cx)
             }
-            SessionEvent::OpenArtifact(artifact) => self.open_artifact(artifact, window, cx),
             SessionEvent::ToggleOverview => {
                 self.overview.update(cx, |overview, cx| overview.toggle(cx))
             }

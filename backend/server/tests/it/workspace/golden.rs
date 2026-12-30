@@ -155,5 +155,5 @@ async fn worktree_remove() {
     desk.flush(&recorder, 3).await;
 
     drop(client);
-    assert_golden("workspace", "worktree_remove_g7", &recorder);
+    assert_golden("workspace", "worktree_remove_g8", &recorder);
 }

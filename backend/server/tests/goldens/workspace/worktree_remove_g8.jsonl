@@ -1,0 +1,23 @@
+{"step":"follow the reservations","dir":"sent","frame":{"t":"sub","id":1,"topic":"worktrees.reservations","params":{}}}
+{"step":"follow the reservations","dir":"received","frame":{"t":"snap","id":1,"data":[],"cursor":"<cursor>"}}
+{"step":"follow the reservations","dir":"sent","frame":{"t":"sub","id":1,"topic":"client.requests","params":{}}}
+{"step":"follow the reservations","dir":"received","frame":{"t":"snap","id":1,"data":{"requests":[]},"cursor":"<cursor>"}}
+{"step":"follow the reservations","dir":"sent","frame":{"t":"hello","protocol":8,"client":{"id":"test-socket-<uuid:1>","kind":"cli","name":"test-socket"}}}
+{"step":"check the first worktree","dir":"sent","frame":{"t":"req","id":1,"method":"worktrees.checkRemove","params":{"projectId":"<uuid:2>","path":"<worktrees>/first"}}}
+{"step":"check the first worktree","dir":"received","frame":{"t":"res","id":1,"ok":{"removed":true}}}
+{"step":"remove it while the desktop has no editor there","dir":"sent","frame":{"t":"req","id":2,"method":"worktrees.remove","params":{"projectId":"<uuid:2>","path":"<worktrees>/first"}}}
+{"step":"remove it while the desktop has no editor there","dir":"received","frame":{"t":"evt","id":1,"data":[{"reservationId":"<uuid:3>","path":"<worktrees>/first"}],"cursor":"<cursor>"}}
+{"step":"remove it while the desktop has no editor there","dir":"received","frame":{"t":"res","id":2,"ok":{"removed":true,"sessionIds":[],"projectCwd":"<repo>"}}}
+{"step":"remove it while the desktop has no editor there","dir":"received","frame":{"t":"evt","id":1,"data":[],"cursor":"<cursor>"}}
+{"step":"remove it while the desktop has no editor there","dir":"received","frame":{"t":"evt","id":1,"data":{"requests":[{"requestId":"<uuid:4>","kind":"editorPreflight","params":{"paths":["<worktrees>/first"]},"expiresAt":"<time>"}]},"cursor":"<cursor>"}}
+{"step":"remove it while the desktop has no editor there","dir":"received","frame":{"t":"evt","id":1,"data":{"requests":[]},"cursor":"<cursor>"}}
+{"step":"remove it while the desktop has no editor there","dir":"sent","frame":{"t":"req","id":2,"method":"client.respond","params":{"requestId":"<uuid:4>","result":{"blockers":[]}}}}
+{"step":"remove it while the desktop has no editor there","dir":"received","frame":{"t":"res","id":2,"ok":{}}}
+{"step":"remove the second while an editor is open in it","dir":"sent","frame":{"t":"req","id":3,"method":"worktrees.remove","params":{"projectId":"<uuid:2>","path":"<worktrees>/second"}}}
+{"step":"remove the second while an editor is open in it","dir":"received","frame":{"t":"evt","id":1,"data":[{"reservationId":"<uuid:5>","path":"<worktrees>/second"}],"cursor":"<cursor>"}}
+{"step":"remove the second while an editor is open in it","dir":"received","frame":{"t":"res","id":3,"ok":{"removed":false,"reason":"open_editors","detail":"Close the editors open in this worktree: file (unsaved)"}}}
+{"step":"remove the second while an editor is open in it","dir":"received","frame":{"t":"evt","id":1,"data":[],"cursor":"<cursor>"}}
+{"step":"remove the second while an editor is open in it","dir":"received","frame":{"t":"evt","id":1,"data":{"requests":[{"requestId":"<uuid:6>","kind":"editorPreflight","params":{"paths":["<worktrees>/second"]},"expiresAt":"<time>"}]},"cursor":"<cursor>"}}
+{"step":"remove the second while an editor is open in it","dir":"received","frame":{"t":"evt","id":1,"data":{"requests":[]},"cursor":"<cursor>"}}
+{"step":"remove the second while an editor is open in it","dir":"sent","frame":{"t":"req","id":3,"method":"client.respond","params":{"requestId":"<uuid:6>","result":{"blockers":[{"kind":"editor","path":"<worktrees>/second/file","detail":"file (unsaved)"}]}}}}
+{"step":"remove the second while an editor is open in it","dir":"received","frame":{"t":"res","id":3,"ok":{}}}

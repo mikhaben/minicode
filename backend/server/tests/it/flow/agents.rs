@@ -7,10 +7,6 @@ use minicode_protocol::agent::{
     ActiveSessions, AgentsActive, AgentsActiveParams, AgentsWatching, AgentsWatchingParams,
     WatchRelation, WatchedSessions,
 };
-use minicode_protocol::artifacts::{
-    ArtifactIdParams, ArtifactKind, ArtifactsGet, ArtifactsList, ArtifactsListParams,
-    ArtifactsRevisionParams, ArtifactsRevisionTopic,
-};
 use minicode_protocol::automations::{
     AutomationIdParams, AutomationRunStatus, AutomationsDelete, AutomationsRunNow,
     AutomationsRunsList, AutomationsTopic, AutomationsTopicParams, AutomationsUpsert,

@@ -267,7 +267,7 @@ fn searching_a_general_control_reveals_its_real_toggle(cx: &mut TestAppContext) 
             "search must reveal the actual sound control, not only the page"
         );
     });
-    for query in ["async question", "decision"] {
+    for query in ["async question", "async ask"] {
         view.update(cx, |view, cx| {
             view.select("chat".into(), cx);
             view.search

@@ -13,8 +13,8 @@ use gpui::{
 use minicode_app_client::rules::requests::{TurnRequest, open_request};
 use minicode_connection::minicode_protocol::{
     sessions::{
-        ApprovalDecision, SessionApproveParams, SessionAttentionKind, SessionTopic,
-        SessionTopicParams, SessionView, SessionsApprove,
+        ApprovalDecision, SessionApproveParams, SessionTopic, SessionTopicParams, SessionView,
+        SessionsApprove,
     },
     settings::NotificationCategory,
 };
@@ -49,7 +49,6 @@ pub struct AsyncAsk {
     pub title: String,
     pub open_id: String,
     pub harness: minicode_connection::minicode_protocol::HarnessId,
-    pub kind: SessionAttentionKind,
     pub ask_title: String,
 }
 
@@ -274,12 +273,7 @@ impl Approvals {
         }
     }
     fn async_key(ask: &AsyncAsk) -> String {
-        let kind = match ask.kind {
-            SessionAttentionKind::Approval => "decision",
-            SessionAttentionKind::Question => "question",
-            SessionAttentionKind::Unknown => "ask",
-        };
-        format!("{}:async-{kind}:{}", ask.id, ask.ask_title)
+        format!("{}:async-question:{}", ask.id, ask.ask_title)
     }
     fn async_suppressed(cx: &App) -> bool {
         cx.try_global::<Local>()
@@ -295,12 +289,7 @@ impl Approvals {
         look: &minicode_theme::Theme,
         cx: &mut Context<Self>,
     ) -> NoticeShell {
-        let (title, icon) = match ask.kind {
-            SessionAttentionKind::Approval => ("Async decision", LucideIcon::CircleAlert),
-            SessionAttentionKind::Question | SessionAttentionKind::Unknown => {
-                ("Async question", LucideIcon::CircleHelp)
-            }
-        };
+        let (title, icon) = ("Async question", LucideIcon::CircleHelp);
         let text = if ask.ask_title.trim().is_empty() {
             title.to_owned()
         } else {

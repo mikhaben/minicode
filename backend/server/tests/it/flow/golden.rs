@@ -61,5 +61,5 @@ async fn claude_first_turn() {
         .wait_for("the list's end", 2, |frame| frame["t"] == "end")
         .await;
 
-    assert_golden("flow", "claude_first_turn_g7", &recorder);
+    assert_golden("flow", "claude_first_turn_g8", &recorder);
 }

@@ -1,6 +1,5 @@
 mod actions;
 mod active;
-mod artifacts;
 mod automations;
 mod badges;
 mod contract;
@@ -37,7 +36,6 @@ use tokio::sync::watch;
 use self::active::Active;
 use self::service::AgentService;
 use self::watching::Watching;
-use minicode_artifacts::ArtifactsService;
 use minicode_context::notes::NotesService;
 use minicode_git::worktrees::WorktreeService;
 use minicode_kernel::SessionId;
@@ -279,7 +277,6 @@ pub struct AgentsDeps {
     pub settings: SettingsService,
     pub presentation: Presentation,
     pub links: watch::Receiver<u64>,
-    pub artifacts: ArtifactsService,
     pub models_dir: PathBuf,
     pub attributes: ModuleAttributes,
     pub badges: Badges,

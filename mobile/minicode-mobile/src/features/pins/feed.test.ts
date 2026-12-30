@@ -5,7 +5,7 @@ import type { SessionNote } from '@minicode/protocol';
 import { refreshPins, usePinsFeed } from './feed';
 
 const sessionId = 'synthetic';
-const note: SessionNote = { id: 'one', sessionId, text: 'Check the preview', kind: 'note', state: 'open', createdAt: 1 };
+const note: SessionNote = { id: 'one', sessionId, text: 'Check the preview', kind: 'question', state: 'open', createdAt: 1 };
 const failure = (reason: string) => new HostError(reason, { wire: { code: 'not_found', reason, message: reason, retryable: false, uncertain: false } });
 
 async function watch(read: () => Promise<SessionNote[]>) {

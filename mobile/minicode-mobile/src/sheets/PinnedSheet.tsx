@@ -92,10 +92,10 @@ export function PinnedSheet({ machineKey, sessionId }: SheetContentProps<'pinned
       {mixed ? <View accessibilityRole="tablist" style={styles.segment}>
         <TabButton label="Tasks" count={`${completed}/${actionable || total}`} accessibilityLabel={`Tasks, ${progress}`}
           selected={active === 'tasks'} onPress={() => select('tasks')} />
-        <TabButton label="Sticky notes" count={openCount || undefined}
-          accessibilityLabel={`Sticky notes${openCount ? `, ${openCount} open` : ''}${waiting ? ', waiting for you' : ''}`}
+        <TabButton label="Questions" count={openCount || undefined}
+          accessibilityLabel={`Questions${openCount ? `, ${openCount} open` : ''}${waiting ? ', waiting for you' : ''}`}
           waiting={waiting} selected={active === 'notes'} onPress={() => select('notes')} />
-      </View> : <SheetHeader title={hasTasks ? 'Tasks' : 'Sticky notes'}
+      </View> : <SheetHeader title={hasTasks ? 'Tasks' : 'Questions'}
         trailing={hasTasks && <Text style={[styles.progress, complete && styles.complete]}>{progress}</Text>} />}
     </View>
     <View testID="pinned-content" style={styles.content} onLayout={event => { reveal.current.header = event.nativeEvent.layout.y; revealWorking(); }}>
@@ -121,13 +121,13 @@ export function PinnedSheet({ machineKey, sessionId }: SheetContentProps<'pinned
       </View>}
       {(loading || failed) && <View style={styles.status}>
         <Text accessibilityRole={loading ? undefined : 'alert'} accessibilityLiveRegion="polite" style={styles.statusText}>
-          {loading ? 'Loading sticky notes…' : 'Couldn’t load sticky notes.'}
+          {loading ? 'Loading questions…' : 'Couldn’t load questions.'}
         </Text>
         {!loading && <Pressable accessibilityRole="button" onPress={retry} style={({ pressed }) => [styles.retry, pressed && styles.pressed]}>
           <Text style={styles.link}>Retry</Text>
         </Pressable>}
       </View>}
-      {!hasTasks && !hasNotes && feed.loaded && !loading && !failed && <Text style={styles.empty}>No sticky notes</Text>}
+      {!hasTasks && !hasNotes && feed.loaded && !loading && !failed && <Text style={styles.empty}>No questions</Text>}
     </View>
   </BottomSheetScrollView>;
 }

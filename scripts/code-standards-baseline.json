@@ -22520,54 +22520,6 @@
         }
       ]
     },
-    "packages/host/src/mock/domains/artifacts.test.ts": {
-      "comments": [
-        {
-          "line": 12,
-          "signature": "b34717ea720e63ba3b2cc3dcfd7a0c86cac5b0cdcf7d87a56c7bc4ad826a98b2"
-        },
-        {
-          "line": 26,
-          "signature": "59933ee44f5cdc83a7bae4671deeebefcc3a1744459c16866be7316165fd5dc5"
-        },
-        {
-          "line": 40,
-          "signature": "3dac952c891bb67f63a8f2bb3d7ba533f921030dc1cc7dd7e3638bb55edbed69"
-        },
-        {
-          "line": 53,
-          "signature": "fbd211e5f48b132a61751c564f43dd7c3aa36199a38288b143bf5b2d887d1b92"
-        },
-        {
-          "line": 58,
-          "signature": "64433c0db0d969474fd26dd4b5a37c35d027a50b3a951e0eee5fdab739403a35"
-        }
-      ]
-    },
-    "packages/host/src/mock/domains/artifacts.ts": {
-      "comments": [
-        {
-          "line": 6,
-          "signature": "f72d1f9aeef7e1f77ba29833c5126e9a32b934fc14e6ce0f663c8f372008f073"
-        },
-        {
-          "line": 15,
-          "signature": "c99f41b0f7d22fcf8d481dcbb0796aefb8a6bab17a39a54f240cd286b5fe2340"
-        },
-        {
-          "line": 18,
-          "signature": "41177165db34ea801b959625603d9096f0ab6af796745bb577c6364aad710ef5"
-        },
-        {
-          "line": 29,
-          "signature": "dddec3f8ce4066d08341e2304834cec2f874e07803598282413e64cf723b4eec"
-        },
-        {
-          "line": 50,
-          "signature": "f59145ea9bdd306dd1d7c7f2d446c4249212032fcb202bd94350532ca217b5af"
-        }
-      ]
-    },
     "packages/host/src/mock/domains/automations.test.ts": {
       "comments": [
         {
@@ -23345,14 +23297,6 @@
         {
           "line": 15,
           "signature": "09ceebbe10ca9f311161b79993ed6b664962c40b89ea829cf3e8e927862d329f"
-        }
-      ]
-    },
-    "packages/host/src/mock/fixtures/agents/artifacts.ts": {
-      "comments": [
-        {
-          "line": 53,
-          "signature": "e52cdce602bb9223c3f3f68bc7a75cd8bb8968d9ded99670499f2dd56be72920"
         }
       ]
     },

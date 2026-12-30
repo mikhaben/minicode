@@ -371,7 +371,6 @@ impl Workspace {
                     title,
                     open_id: row.id.clone(),
                     harness: row.harness,
-                    kind: ask.kind,
                     ask_title: ask.title.clone(),
                 });
             }

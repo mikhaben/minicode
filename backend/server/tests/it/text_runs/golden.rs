@@ -106,5 +106,5 @@ async fn claude_v2() {
         "the cancelled run started"
     );
     assert!(flow.fake.starts().is_empty());
-    assert_golden("text_runs", "claude_v2_g7", &recorder);
+    assert_golden("text_runs", "claude_v2_g8", &recorder);
 }

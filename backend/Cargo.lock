@@ -1359,7 +1359,6 @@ dependencies = [
  "async-trait",
  "futures",
  "hex",
- "minicode-artifacts",
  "minicode-context",
  "minicode-forges",
  "minicode-git",
@@ -1383,21 +1382,6 @@ dependencies = [
  "tokio-util",
  "tracing",
  "uuid",
-]
-
-[[package]]
-name = "minicode-artifacts"
-version = "0.2.0-dev"
-dependencies = [
- "futures",
- "minicode-kernel",
- "minicode-platform",
- "minicode-protocol",
- "minicode-runtime",
- "minicode-sessions",
- "rusqlite",
- "serde_json",
- "tokio",
 ]
 
 [[package]]
@@ -1586,7 +1570,6 @@ dependencies = [
  "libc",
  "minicode-accounts",
  "minicode-agents",
- "minicode-artifacts",
  "minicode-automations",
  "minicode-client",
  "minicode-context",

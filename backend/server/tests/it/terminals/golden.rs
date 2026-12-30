@@ -69,5 +69,5 @@ async fn attach() {
         .unwrap();
     assert_eq!(exit_event(&mut second).await.code, Some(129));
 
-    assert_golden("terminals", "attach_g7", &recorder);
+    assert_golden("terminals", "attach_g8", &recorder);
 }

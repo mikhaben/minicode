@@ -1472,193 +1472,6 @@
       ],
       "type": "string"
     },
-    "Artifact": {
-      "description": "An artifact with its body.",
-      "properties": {
-        "body": {
-          "type": "string"
-        },
-        "createdAt": {
-          "description": "Milliseconds since the Unix epoch.",
-          "format": "int64",
-          "type": "integer"
-        },
-        "id": {
-          "type": "string"
-        },
-        "kind": {
-          "$ref": "#/$defs/ArtifactKind"
-        },
-        "sessionId": {
-          "description": "The session whose agent wrote it.",
-          "type": "string"
-        },
-        "sourceCwd": {
-          "description": "That session's project folder when it wrote it.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "title": {
-          "type": "string"
-        },
-        "updatedAt": {
-          "format": "int64",
-          "type": "integer"
-        }
-      },
-      "required": [
-        "id",
-        "kind",
-        "title",
-        "sessionId",
-        "createdAt",
-        "updatedAt",
-        "body"
-      ],
-      "type": "object"
-    },
-    "ArtifactIdParams": {
-      "properties": {
-        "app": {
-          "description": "The app the call acts for; absent, the connection's own (D323).",
-          "maxLength": 15,
-          "minLength": 1,
-          "pattern": "^[a-z][a-z0-9-]*$",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "id": {
-          "pattern": "^[A-Za-z0-9_-]{1,256}$",
-          "type": "string"
-        }
-      },
-      "required": [
-        "id"
-      ],
-      "type": "object"
-    },
-    "ArtifactKind": {
-      "description": "What an artifact holds (monocode's `ArtifactKind`).",
-      "oneOf": [
-        {
-          "enum": [
-            "unknown"
-          ],
-          "type": "string"
-        },
-        {
-          "const": "document",
-          "description": "Markdown.",
-          "type": "string"
-        },
-        {
-          "const": "html",
-          "description": "One self-contained HTML page.",
-          "type": "string"
-        }
-      ]
-    },
-    "ArtifactSummary": {
-      "description": "An artifact without its body, as `artifacts.list` names it.",
-      "properties": {
-        "createdAt": {
-          "description": "Milliseconds since the Unix epoch.",
-          "format": "int64",
-          "type": "integer"
-        },
-        "id": {
-          "type": "string"
-        },
-        "kind": {
-          "$ref": "#/$defs/ArtifactKind"
-        },
-        "sessionId": {
-          "description": "The session whose agent wrote it.",
-          "type": "string"
-        },
-        "sourceCwd": {
-          "description": "That session's project folder when it wrote it.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "title": {
-          "type": "string"
-        },
-        "updatedAt": {
-          "format": "int64",
-          "type": "integer"
-        }
-      },
-      "required": [
-        "id",
-        "kind",
-        "title",
-        "sessionId",
-        "createdAt",
-        "updatedAt"
-      ],
-      "type": "object"
-    },
-    "ArtifactsListParams": {
-      "properties": {
-        "app": {
-          "description": "The app the call acts for; absent, the connection's own (D323).",
-          "maxLength": 15,
-          "minLength": 1,
-          "pattern": "^[a-z][a-z0-9-]*$",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "sessionId": {
-          "maxLength": 128,
-          "minLength": 1,
-          "type": "string"
-        }
-      },
-      "required": [
-        "sessionId"
-      ],
-      "type": "object"
-    },
-    "ArtifactsListed": {
-      "properties": {
-        "artifacts": {
-          "items": {
-            "$ref": "#/$defs/ArtifactSummary"
-          },
-          "type": "array"
-        }
-      },
-      "required": [
-        "artifacts"
-      ],
-      "type": "object"
-    },
-    "ArtifactsRevision": {
-      "properties": {
-        "revision": {
-          "format": "uint64",
-          "minimum": 0,
-          "type": "integer"
-        }
-      },
-      "required": [
-        "revision"
-      ],
-      "type": "object"
-    },
-    "ArtifactsRevisionParams": {
-      "description": "No filters: every write counts.",
-      "type": "object"
-    },
     "AssistantBlock": {
       "properties": {
         "id": {
@@ -8292,7 +8105,7 @@
               "type": "null"
             }
           ],
-          "description": "The oldest open async question (`question`) or decision (`approval`) among the session's notes, with its text as the title, cut as `attention`'s is. The agent works on while it waits, so `needsInput` doesn't count it. Only `sessions.list` rows carry it; absent on an archived session."
+          "description": "The session's oldest open async question (`question`), with its text as the title, cut as `attention`'s is. The agent works on while it waits, so `needsInput` doesn't count it. Only `sessions.list` rows carry it; absent on an archived session."
         },
         "parentSessionId": {
           "description": "The session that started this one as its child (D237).",
@@ -18980,7 +18793,7 @@
       "type": "object"
     },
     "SessionNote": {
-      "description": "One sticky note of a session.",
+      "description": "A session's async question.",
       "properties": {
         "choices": {
           "description": "A question's suggested answers: at most 4, each at most 80 characters.",
@@ -19025,7 +18838,7 @@
           ]
         },
         "response": {
-          "description": "The user's answer or reason, or the agent's outcome.",
+          "description": "The user's answer or the agent's outcome.",
           "type": [
             "string",
             "null"
@@ -19038,7 +18851,7 @@
           "$ref": "#/$defs/SessionNoteState"
         },
         "text": {
-          "description": "The note, the question or the proposal: at most 1000 characters.",
+          "description": "The question: at most 1000 characters.",
           "type": "string"
         }
       },
@@ -19054,9 +18867,7 @@
     },
     "SessionNoteAction": {
       "enum": [
-        "answer",
-        "approve",
-        "change"
+        "answer"
       ],
       "type": "string"
     },
@@ -19085,9 +18896,7 @@
     },
     "SessionNoteKind": {
       "enum": [
-        "note",
         "question",
-        "decision",
         "unknown"
       ],
       "type": "string"
@@ -19104,8 +18913,6 @@
       "enum": [
         "open",
         "answered",
-        "approved",
-        "changed",
         "dismissed",
         "resolved",
         "unknown"
@@ -19159,7 +18966,7 @@
           "type": "array"
         },
         "files": {
-          "description": "Files that go with an answer's or a change's own words, at most 20, shaped as a message's\nattachments. The agent reads their paths on this machine after the text.",
+          "description": "Files that go with an answer's own words, at most 20, shaped as a message's\nattachments. The agent reads their paths on this machine after the text.",
           "items": {
             "$ref": "#/$defs/Attachment"
           },
@@ -19184,7 +18991,7 @@
       "type": "object"
     },
     "SessionNotesView": {
-      "description": "A session's notes, oldest first.",
+      "description": "A session's questions, oldest first.",
       "properties": {
         "notes": {
           "items": {
@@ -20506,7 +20313,7 @@
               "type": "null"
             }
           ],
-          "description": "The oldest open async question (`question`) or decision (`approval`) among the session's notes, with its text as the title, cut as `attention`'s is. The agent works on while it waits, so `needsInput` doesn't count it. Only `sessions.list` rows carry it; absent on an archived session."
+          "description": "The session's oldest open async question (`question`), with its text as the title, cut as `attention`'s is. The agent works on while it waits, so `needsInput` doesn't count it. Only `sessions.list` rows carry it; absent on an archived session."
         },
         "parentSessionId": {
           "description": "The session that started this one as its child (D237).",
@@ -27016,32 +26823,6 @@
         "$ref": "#/$defs/AgentReply"
       }
     },
-    "artifacts.get": {
-      "attrs": {
-        "command": false,
-        "remote": true,
-        "webview": true
-      },
-      "params": {
-        "$ref": "#/$defs/ArtifactIdParams"
-      },
-      "result": {
-        "$ref": "#/$defs/Artifact"
-      }
-    },
-    "artifacts.list": {
-      "attrs": {
-        "command": false,
-        "remote": true,
-        "webview": true
-      },
-      "params": {
-        "$ref": "#/$defs/ArtifactsListParams"
-      },
-      "result": {
-        "$ref": "#/$defs/ArtifactsListed"
-      }
-    },
     "auth.devices.list": {
       "attrs": {
         "command": false,
@@ -30170,7 +29951,7 @@
       }
     }
   },
-  "protocol": 7,
+  "protocol": 8,
   "title": "minicode-host protocol",
   "topics": {
     "accounts": {
@@ -30253,23 +30034,6 @@
       },
       "snapshot": {
         "$ref": "#/$defs/WatchedSessions"
-      }
-    },
-    "artifacts.revision": {
-      "attrs": {
-        "command": false,
-        "remote": true,
-        "webview": true
-      },
-      "event": {
-        "$ref": "#/$defs/ArtifactsRevision"
-      },
-      "kind": "value",
-      "params": {
-        "$ref": "#/$defs/ArtifactsRevisionParams"
-      },
-      "snapshot": {
-        "$ref": "#/$defs/ArtifactsRevision"
       }
     },
     "auth.devices": {

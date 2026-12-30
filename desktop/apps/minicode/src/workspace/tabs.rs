@@ -42,14 +42,6 @@ pub fn file_label(file: &FilePaneTab) -> String {
     if is_session_changes_tab(file) {
         return "Session Changes".into();
     }
-    if let Some(artifact) = &file.artifact {
-        let title = artifact.title.trim();
-        return if title.is_empty() {
-            crate::artifacts::artifact_label(artifact.kind).into()
-        } else {
-            title.to_owned()
-        };
-    }
     if let Some(commit) = file.commit.as_ref().filter(|_| is_commit_tab(file)) {
         let subject = commit.subject.trim();
         return if subject.is_empty() {
@@ -99,10 +91,7 @@ fn file_icon(file: &FilePaneTab, active: bool, theme: &Theme) -> AnyElement {
             .stroke(ICON_STROKE)
             .into_any_element(),
         None => {
-            let name = match &file.artifact {
-                Some(artifact) => crate::artifacts::artifact_icon_name(artifact.kind),
-                None => file.path.rsplit('/').next().unwrap_or(&file.path),
-            };
+            let name = file.path.rsplit('/').next().unwrap_or(&file.path);
             div()
                 .when(!active, |icon| icon.opacity(DIMMED))
                 .child(file_type_icon(name, px(ICON)))

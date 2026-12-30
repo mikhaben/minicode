@@ -40,15 +40,13 @@ export const sessionNotesDomain = {
       const typed = text?.trim() || undefined;
       if (typed) checkLimit("session_note_text_chars", TEXT_CHARS, Array.from(typed).length);
       const picks = [...new Set(choices.map((choice) => choice.trim()))];
-      if (picks.length && action !== "answer") ctx.fail("bad_request", "session_note_action", "only an answer takes choices");
       const stranger = picks.find((pick) => !(note.choices ?? []).includes(pick));
       if (stranger !== undefined) ctx.fail("bad_request", "session_note_action", `"${stranger}" isn't one of the question's choices`);
       if (picks.length > 1 && !note.multiSelect) ctx.fail("bad_request", "session_note_action", "this question takes one choice");
       checkLimit("attachments", ATTACHMENTS, files.length);
-      if (files.length && action === "approve") ctx.fail("bad_request", "session_note_action", "only an answer or a change takes files");
       const words = [...picks, ...(typed ? [typed] : []), ...files.map((file) => file.name)].join("\n") || undefined;
-      const state = action === "answer" ? "answered" : action === "approve" ? "approved" : "changed";
-      const fits = note.kind === "question" ? action === "answer" && !!words : note.kind === "decision" && (action === "approve" || !!words) && action !== "answer";
+      const state = "answered";
+      const fits = note.kind === "question" && action === "answer" && !!words;
       if (!fits) ctx.fail("bad_request", "session_note_action", `a ${note.kind} cannot take ${action}${words ? "" : " without text"}`);
       if (closed(note)) {
         if (note.state === state && (note.response ?? undefined) === words) return structuredClone(note);

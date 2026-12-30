@@ -1,5 +1,4 @@
 mod appearance;
-mod artifact_page;
 mod editor;
 mod find;
 mod git_graph;
@@ -16,7 +15,6 @@ pub use appearance::{
     ACCENT_PRESETS, APPEARANCE_RANGES, AccentPreset, Appearance, AppearanceRanges,
     DEFAULT_APPEARANCE, Rgb, accent_foreground,
 };
-pub use artifact_page::ARTIFACT_CHART_COLORS;
 pub use editor::{EDITOR_HEADING_TOKEN, EDITOR_PALETTE, EditorPalette, EditorSyntax};
 pub use find::FindInk;
 pub use git_graph::{GIT_GRAPH_COLORS, GitGraphColors};

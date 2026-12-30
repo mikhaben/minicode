@@ -157,14 +157,13 @@ fn resuming_a_muted_project_does_not_turn_an_old_waiting_request_into_a_new_popu
     );
 }
 
-fn async_ask(id: &str, kind: SessionAttentionKind, ask_title: &str) -> AsyncAsk {
+fn async_ask(id: &str, ask_title: &str) -> AsyncAsk {
     AsyncAsk {
         id: id.into(),
         cwd: "/synthetic".into(),
         title: "Fix App Templates".into(),
         open_id: id.into(),
         harness: minicode_connection::minicode_protocol::HarnessId::new("claude"),
-        kind,
         ask_title: ask_title.into(),
     }
 }
@@ -198,7 +197,7 @@ fn async_ask_card_opens_hides_without_resolving_rearms_and_prunes_history(cx: &m
             cx,
         )
     });
-    let first = async_ask("s-async", SessionAttentionKind::Question, "Keep CSV?");
+    let first = async_ask("s-async", "Keep CSV?");
     let first_open = "open-async-ask-s-async:async-question:Keep CSV?";
     let first_dismiss = "async-ask-toast-s-async:async-question:Keep CSV?-dismiss";
     view.update(cx, |view, cx| view.sync_async_asks(vec![first.clone()], cx));
@@ -234,24 +233,24 @@ fn async_ask_card_opens_hides_without_resolving_rearms_and_prunes_history(cx: &m
         cx.debug_bounds(first_dismiss).is_none(),
         "same open ask stays hidden across refreshes"
     );
-    let decision = async_ask("s-async", SessionAttentionKind::Approval, "Ship today?");
-    let decision_key = Approvals::async_key(&decision);
-    let decision_dismiss = "async-ask-toast-s-async:async-decision:Ship today?-dismiss";
-    view.update(cx, |view, cx| view.sync_async_asks(vec![decision], cx));
+    let second = async_ask("s-async", "Ship today?");
+    let second_key = Approvals::async_key(&second);
+    let second_dismiss = "async-ask-toast-s-async:async-question:Ship today?-dismiss";
+    view.update(cx, |view, cx| view.sync_async_asks(vec![second], cx));
     cx.run_until_parked();
     assert!(
-        cx.debug_bounds(decision_dismiss).is_some(),
-        "next open decision rearms"
+        cx.debug_bounds(second_dismiss).is_some(),
+        "next open second rearms"
     );
     view.read_with(cx, |view, _| {
         assert!(view.async_hidden.is_empty());
         assert_eq!(view.async_occurred.len(), 1);
-        assert!(view.async_occurred.contains_key(&decision_key));
+        assert!(view.async_occurred.contains_key(&second_key));
     });
     view.update(cx, |view, cx| view.sync_async_asks(Vec::new(), cx));
     cx.run_until_parked();
     assert!(
-        cx.debug_bounds(decision_dismiss).is_none(),
+        cx.debug_bounds(second_dismiss).is_none(),
         "resolution clears the card"
     );
     view.read_with(cx, |view, _| {
@@ -276,7 +275,7 @@ fn suppressing_async_asks_toggles_live_without_affecting_native_approvals(cx: &m
             .clone()
     });
     let (view, _data, _runtime) = setup(cx);
-    let ask = async_ask("s-async", SessionAttentionKind::Question, "Keep CSV?");
+    let ask = async_ask("s-async", "Keep CSV?");
     let ask_dismiss = "async-ask-toast-s-async:async-question:Keep CSV?-dismiss";
     view.update(cx, |view, cx| view.sync_async_asks(vec![ask], cx));
     let (_, cx) = cx.add_window_view(|_, _| Host(view.clone()));
@@ -324,9 +323,9 @@ fn suppressing_async_asks_toggles_live_without_affecting_native_approvals(cx: &m
 #[gpui::test]
 fn async_asks_respect_disabled_project_category_and_muted_resume(cx: &mut TestAppContext) {
     let (view, data, _runtime) = setup(cx);
-    let ask = async_ask("s-async", SessionAttentionKind::Approval, "Split commits?");
+    let ask = async_ask("s-async", "Split commits?");
     let ask_key = Approvals::async_key(&ask);
-    let ask_dismiss = "async-ask-toast-s-async:async-decision:Split commits?-dismiss";
+    let ask_dismiss = "async-ask-toast-s-async:async-question:Split commits?-dismiss";
     view.update(cx, |view, cx| view.sync_async_asks(vec![ask], cx));
     let first = view.read_with(cx, |view, _| view.async_occurred[&ask_key]);
     let (_, cx) = cx.add_window_view(|_, _| Host(view.clone()));
@@ -372,7 +371,7 @@ fn async_asks_respect_disabled_project_category_and_muted_resume(cx: &mut TestAp
 fn long_async_ask_title_stays_clamped_and_keeps_open_action_visible(cx: &mut TestAppContext) {
     let (view, _data, _runtime) = setup(cx);
     let long_title = "Should we keep the legacy CSV export pipeline running alongside the new Parquet writer while migrating older customer workspaces across every staging and production region before the Q4 freeze?";
-    let ask = async_ask("s-long", SessionAttentionKind::Question, long_title);
+    let ask = async_ask("s-long", long_title);
     let open_id = "open-async-ask-s-long:async-question:Should we keep the legacy CSV export pipeline running alongside the new Parquet writer while migrating older customer workspaces across every staging and production region before the Q4 freeze?";
     let dismiss_id = "async-ask-toast-s-long:async-question:Should we keep the legacy CSV export pipeline running alongside the new Parquet writer while migrating older customer workspaces across every staging and production region before the Q4 freeze?-dismiss";
     view.update(cx, |view, cx| view.sync_async_asks(vec![ask], cx));

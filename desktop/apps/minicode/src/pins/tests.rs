@@ -9,10 +9,7 @@ use minicode_connection::minicode_protocol::sessions::{Block, TasksBlock};
 use minicode_ui::settled::click;
 use serde_json::json;
 
-use super::pill::{
-    BubbleTasks, LIST_MAX_HEIGHT, LIST_MAX_WIDTH, PINS_LIST, PINS_SCROLL, PINS_SWITCH,
-    PINS_TAB_NOTES, PINS_TAB_TASKS, PINS_TOGGLE, bubble_tasks, pill_label,
-};
+use super::pill::{LIST_MAX_HEIGHT, LIST_MAX_WIDTH, PINS_LIST, PINS_SCROLL, PINS_TOGGLE};
 use super::*;
 use crate::settings::appearance::{Preferences, TASKS_DOCKED, TASKS_FLOATING};
 use crate::task_card::FOLD_COMPLETED;
@@ -105,32 +102,6 @@ fn shown(cx: &mut VisualTestContext, selector: &'static str) -> bool {
     cx.debug_bounds(selector).is_some()
 }
 
-fn mixed() -> Vec<SessionNote> {
-    vec![
-        note("n1", "note", "open", json!({})),
-        note(
-            "q1",
-            "question",
-            "open",
-            json!({ "choices": ["Yes", "No"] }),
-        ),
-        note("q2", "question", "open", json!({})),
-        note("d1", "decision", "open", json!({})),
-        note(
-            "r1",
-            "decision",
-            "approved",
-            json!({ "resolvedBy": "user" }),
-        ),
-        note(
-            "rn1",
-            "note",
-            "resolved",
-            json!({ "resolvedBy": "agent", "response": "Done" }),
-        ),
-    ]
-}
-
 fn place(placement: &str, cx: &mut VisualTestContext) {
     cx.update(|_, cx| {
         cx.set_global(Preferences {
@@ -142,7 +113,7 @@ fn place(placement: &str, cx: &mut VisualTestContext) {
 }
 
 #[gpui::test]
-fn nothing_is_drawn_without_tasks_or_open_sticky_notes(cx: &mut TestAppContext) {
+fn nothing_is_drawn_without_tasks(cx: &mut TestAppContext) {
     let (pins, cx) = mount(cx, TASKS_DOCKED, Recorder::default());
     for placement in [TASKS_DOCKED, TASKS_FLOATING] {
         place(placement, cx);
@@ -150,7 +121,7 @@ fn nothing_is_drawn_without_tasks_or_open_sticky_notes(cx: &mut TestAppContext) 
         assert!(!shown(cx, "session-pins"), "{placement}: an empty dock");
         assert!(!shown(cx, PINS_TOGGLE), "{placement}: no pill");
         pins.update(cx, |pins, cx| {
-            pins.apply(vec![note("r1", "note", "dismissed", json!({}))], cx)
+            pins.apply(vec![note("r1", "question", "dismissed", json!({}))], cx)
         });
         assert!(
             !shown(cx, "session-pins") && !shown(cx, PINS_TOGGLE),
@@ -160,10 +131,9 @@ fn nothing_is_drawn_without_tasks_or_open_sticky_notes(cx: &mut TestAppContext) 
 }
 
 #[gpui::test]
-fn docked_sticky_notes_sit_above_tasks_that_start_open_while_in_progress(cx: &mut TestAppContext) {
+fn docked_tasks_start_open_while_in_progress(cx: &mut TestAppContext) {
     let (pins, cx) = mount(cx, TASKS_DOCKED, Recorder::default());
     pins.update(cx, |pins, cx| {
-        pins.apply(mixed(), cx);
         pins.set_tasks(Some(&tasks(&["in_progress", "pending", "pending"])), cx);
     });
     assert!(shown(cx, "session-pins"));
@@ -171,18 +141,9 @@ fn docked_sticky_notes_sit_above_tasks_that_start_open_while_in_progress(cx: &mu
         !shown(cx, PINS_TOGGLE),
         "the docked placement draws no pill"
     );
-    assert!(shown(cx, "pin-n1"), "plain sticky notes render in the dock");
-    assert!(
-        !shown(cx, "pin-q1") && !shown(cx, "pin-q2") && !shown(cx, "pin-d1"),
-        "questions and decisions stay out of the dock"
-    );
-    let notes = cx
-        .debug_bounds("sticky-notes")
-        .expect("the sticky notes section");
     let tasks_card = cx
         .debug_bounds("docked-tasks-k1")
         .expect("the docked task card");
-    assert!(notes.bottom() <= tasks_card.top());
     assert!(
         shown(cx, "tasks-k1-0"),
         "an active task list starts expanded when work begins"
@@ -241,10 +202,9 @@ fn docked_sticky_notes_sit_above_tasks_that_start_open_while_in_progress(cx: &mu
 }
 
 #[gpui::test]
-fn the_floating_pill_counts_and_opens_path_and_switch(cx: &mut TestAppContext) {
+fn the_floating_pill_counts_and_opens_the_task_list(cx: &mut TestAppContext) {
     let (pins, cx) = mount(cx, TASKS_FLOATING, Recorder::default());
     pins.update(cx, |pins, cx| {
-        pins.apply(mixed(), cx);
         pins.set_tasks(
             Some(&tasks(&[
                 "completed",
@@ -264,7 +224,6 @@ fn the_floating_pill_counts_and_opens_path_and_switch(cx: &mut TestAppContext) {
         "pins-count-in-progress",
         "pins-count-done",
         "pins-count-cancelled",
-        "pins-count-sticky-notes",
     ] {
         assert!(shown(cx, count), "{count} shows on the pill");
     }
@@ -273,34 +232,9 @@ fn the_floating_pill_counts_and_opens_path_and_switch(cx: &mut TestAppContext) {
     click(cx, PINS_TOGGLE);
     assert!(shown(cx, PINS_LIST));
     assert!(
-        shown(cx, PINS_SWITCH),
-        "mixed tasks and plain sticky notes show the segmented switch"
-    );
-    assert!(
         shown(cx, "tasks-k1-2") && !shown(cx, "docked-tasks-k1"),
-        "without waiting notes in the pill, mixed popover opens on Tasks first"
+        "the task list opens in the popover"
     );
-    assert!(!shown(cx, "sticky-notes"));
-    click(cx, PINS_TAB_NOTES);
-    assert!(shown(cx, "sticky-notes") && shown(cx, "pin-n1"));
-    assert!(
-        !shown(cx, "pin-q1") && !shown(cx, "pin-q2") && !shown(cx, "pin-d1"),
-        "Notes tab shows plain sticky notes only"
-    );
-    click(cx, "pins-resolved");
-    assert!(shown(cx, "pin-rn1"), "resolved plain notes stay accessible");
-    assert!(
-        !shown(cx, "pin-r1"),
-        "resolved decisions and questions stay out of the dock resolved list"
-    );
-    click(cx, PINS_TAB_TASKS);
-    assert!(
-        shown(cx, "tasks-k1-2"),
-        "switching back to Tasks shows the connected path rows directly"
-    );
-    assert!(!shown(cx, "sticky-notes"));
-
-    pins.update(cx, |pins, cx| pins.apply(Vec::new(), cx));
     pins.update(cx, |pins, cx| pins.set_tasks(None, cx));
     assert!(!shown(cx, PINS_TOGGLE));
     assert!(
@@ -309,173 +243,8 @@ fn the_floating_pill_counts_and_opens_path_and_switch(cx: &mut TestAppContext) {
     );
 }
 
-#[test]
-fn counts_count_only_plain_sticky_notes_and_exclude_questions_and_decisions() {
-    assert_eq!(
-        pin_counts(&mixed()),
-        PinCounts {
-            open: 1,
-            resolved: 1,
-        }
-    );
-    let quiet = pin_counts(&[
-        note("n1", "note", "open", json!({})),
-        note("q1", "question", "open", json!({})),
-        note("q2", "question", "answered", json!({ "response": "Yes" })),
-        note("x", "mystery", "mystery", json!({})),
-    ]);
-    assert_eq!(
-        quiet,
-        PinCounts {
-            open: 1,
-            resolved: 1,
-        },
-        "only plain notes count toward dock/pill counts"
-    );
-    assert_eq!(
-        bubble_tasks(&tasks(&[
-            "in_progress",
-            "completed",
-            "completed",
-            "cancelled",
-            "pending",
-            "unknown",
-        ])),
-        Some(BubbleTasks {
-            in_progress: 1,
-            done: 2,
-            cancelled: 1,
-            pending: 1,
-            total: 5,
-        })
-    );
-    assert_eq!(bubble_tasks(&tasks(&["unknown", "unknown"])), None);
-    assert_eq!(
-        pill_label(
-            Some(BubbleTasks {
-                in_progress: 1,
-                done: 2,
-                cancelled: 0,
-                pending: 2,
-                total: 5,
-            }),
-            PinCounts {
-                open: 3,
-                resolved: 0,
-            },
-            false,
-        ),
-        "Tasks and sticky notes: 5 tasks (1 working, 2 done, 2 pending), 3 open sticky notes"
-    );
-    assert_eq!(
-        pill_label(
-            None,
-            PinCounts {
-                open: 1,
-                resolved: 0,
-            },
-            false,
-        ),
-        "Tasks and sticky notes: 1 open sticky note"
-    );
-    assert_eq!(
-        pill_label(None, PinCounts::default(), true),
-        "Tasks and sticky notes: sticky notes unavailable"
-    );
-    assert_eq!(resolved_label(2), "2 resolved");
-}
-
 #[gpui::test]
-fn plain_note_dismiss_calls_dismiss_and_questions_stay_out_of_dock(cx: &mut TestAppContext) {
-    let link = Recorder::default();
-    let calls = link.calls.clone();
-    let (pins, cx) = mount(cx, TASKS_DOCKED, link);
-    pins.update(cx, |pins, cx| pins.apply(mixed(), cx));
-
-    assert!(shown(cx, "pin-n1"));
-    assert!(!shown(cx, "pin-q1") && !shown(cx, "pin-q2") && !shown(cx, "pin-d1"));
-
-    click(cx, "pin-n1-dismiss");
-    assert_eq!(
-        calls.borrow().last(),
-        Some(&PinCall::Dismiss {
-            note_id: "n1".into()
-        })
-    );
-}
-
-#[gpui::test]
-fn a_failed_feed_replaces_stale_actions_until_a_fresh_snapshot(cx: &mut TestAppContext) {
-    let (pins, cx) = mount(cx, TASKS_DOCKED, Recorder::default());
-    pins.update(cx, |pins, cx| {
-        pins.apply(mixed(), cx);
-        pins.fail("Disconnected".into(), cx);
-    });
-    assert!(shown(cx, "pins-error"));
-    assert!(!shown(cx, "pin-n1-dismiss"));
-    pins.update(cx, |pins, cx| pins.apply(vec![], cx));
-    assert!(!shown(cx, "session-pins"));
-}
-
-#[gpui::test]
-fn a_note_the_agent_already_resolved_settles_quietly(cx: &mut TestAppContext) {
-    let link = Recorder::default();
-    let answer = link.answer.clone();
-    let (pins, cx) = mount(cx, TASKS_DOCKED, link);
-    pins.update(cx, |pins, cx| pins.apply(mixed(), cx));
-    *answer.borrow_mut() = Some(CallError::Resolved);
-    click(cx, "pin-n1-dismiss");
-    assert_eq!(
-        pins.read_with(cx, |pins, _| pins.dock_error().map(str::to_owned)),
-        None
-    );
-    assert!(!shown(cx, "pins-error"));
-    *answer.borrow_mut() = Some(CallError::Failed("Couldn’t send your response.".into()));
-    click(cx, "pin-n1-dismiss");
-    assert!(shown(cx, "pins-error"), "any other failure is said");
-}
-
-#[gpui::test]
-fn the_changed_event_redraws_and_folds_resolved_plain_notes(cx: &mut TestAppContext) {
-    let (pins, cx) = mount(cx, TASKS_DOCKED, Recorder::default());
-    pins.update(cx, |pins, cx| {
-        pins.apply(vec![note("n1", "note", "open", json!({}))], cx)
-    });
-    assert!(shown(cx, "pin-n1"));
-    pins.update(cx, |pins, cx| {
-        pins.apply(
-            vec![
-                note(
-                    "n1",
-                    "note",
-                    "resolved",
-                    json!({ "resolvedBy": "agent",
-                    "response": "Shipped as proposed" }),
-                ),
-                note("n2", "note", "open", json!({})),
-                note("q1", "question", "answered", json!({ "response": "Yes" })),
-            ],
-            cx,
-        )
-    });
-    assert!(shown(cx, "pin-n2"), "a new plain note appears live");
-    assert!(!shown(cx, "pin-n1"), "resolved plain notes start folded");
-    assert!(shown(cx, "pins-resolved"));
-    click(cx, "pins-resolved");
-    assert!(shown(cx, "pin-n1"));
-    assert!(
-        !shown(cx, "pin-q1"),
-        "resolved questions do not appear in the dock resolved list"
-    );
-    let resolved = pins.read_with(cx, |pins, _| pins.notes()[0].clone());
-    assert_eq!(
-        rows::outcome(&resolved),
-        "Resolved by the agent: Shipped as proposed"
-    );
-}
-
-#[gpui::test]
-fn pending_only_note_only_and_feed_error_pills_hide_the_switch(cx: &mut TestAppContext) {
+fn pending_only_tasks_show_a_count_and_open_the_list(cx: &mut TestAppContext) {
     let (pins, cx) = mount(cx, TASKS_FLOATING, Recorder::default());
     pins.update(cx, |pins, cx| {
         pins.set_tasks(Some(&tasks(&["pending", "pending", "pending"])), cx);
@@ -486,52 +255,9 @@ fn pending_only_note_only_and_feed_error_pills_hide_the_switch(cx: &mut TestAppC
     assert!(!shown(cx, "pins-count-cancelled"));
     click(cx, PINS_TOGGLE);
     assert!(shown(cx, PINS_LIST));
-    assert!(
-        !shown(cx, PINS_SWITCH),
-        "tasks-only popover hides the segmented switch"
-    );
     assert!(shown(cx, "tasks-k1-0"));
     assert!(!shown(cx, "docked-tasks-k1"));
     click(cx, PINS_TOGGLE);
-
-    pins.update(cx, |pins, cx| {
-        pins.set_tasks(None, cx);
-        pins.apply(mixed(), cx);
-    });
-    assert!(shown(cx, "pins-count-sticky-notes"));
-    click(cx, PINS_TOGGLE);
-    assert!(shown(cx, PINS_LIST));
-    assert!(
-        !shown(cx, PINS_SWITCH),
-        "notes-only popover hides the segmented switch"
-    );
-    assert!(shown(cx, "sticky-notes") && shown(cx, "pin-n1"));
-    assert!(!shown(cx, "pin-q1"));
-    click(cx, PINS_TOGGLE);
-
-    pins.update(cx, |pins, cx| {
-        pins.fail("Daemon connection reset.".into(), cx);
-    });
-    assert!(shown(cx, "pins-count-notes-error"));
-    click(cx, PINS_TOGGLE);
-    assert!(shown(cx, "pins-error") && shown(cx, "pins-retry"));
-    assert!(!shown(cx, PINS_SWITCH));
-    click(cx, PINS_TOGGLE);
-
-    pins.update(cx, |pins, cx| {
-        pins.apply(vec![note("rn1", "note", "resolved", json!({}))], cx);
-        pins.set_tasks(Some(&tasks(&["in_progress", "pending"])), cx);
-    });
-    click(cx, PINS_TOGGLE);
-    assert!(
-        shown(cx, PINS_SWITCH),
-        "tasks with resolved plain notes show the switch so resolved history stays reachable"
-    );
-    assert!(shown(cx, "tasks-k1-0"), "mixed popover opens on Tasks");
-    click(cx, PINS_TAB_NOTES);
-    assert!(shown(cx, "pins-resolved"));
-    click(cx, "pins-resolved");
-    assert!(shown(cx, "pin-rn1"));
 }
 
 #[gpui::test]
@@ -606,7 +332,9 @@ fn long_floating_plan_folds_leading_completed_and_auto_collapses_on_finish(
 #[gpui::test]
 fn escape_dismisses_the_floating_popover(cx: &mut TestAppContext) {
     let (pins, cx) = mount(cx, TASKS_FLOATING, Recorder::default());
-    pins.update(cx, |pins, cx| pins.apply(mixed(), cx));
+    pins.update(cx, |pins, cx| {
+        pins.set_tasks(Some(&tasks(&["pending"])), cx)
+    });
     click(cx, PINS_TOGGLE);
     assert!(shown(cx, PINS_LIST));
 
@@ -657,43 +385,7 @@ fn floating_popover_caps_width_height_and_respects_reduced_motion(cx: &mut TestA
 }
 
 #[gpui::test]
-fn dock_and_pill_exclude_questions_and_decisions_from_counts_and_rows(cx: &mut TestAppContext) {
-    let (pins, cx) = mount(cx, TASKS_FLOATING, Recorder::default());
-    pins.update(cx, |pins, cx| {
-        pins.apply(
-            vec![
-                note(
-                    "q1",
-                    "question",
-                    "open",
-                    json!({ "choices": ["Keep it", "Drop it"] }),
-                ),
-                note("d1", "decision", "open", json!({})),
-                note(
-                    "q2",
-                    "question",
-                    "answered",
-                    json!({ "response": "Keep it" }),
-                ),
-            ],
-            cx,
-        );
-    });
-    assert_eq!(pins.read_with(cx, |pins, _| pins.counts().open), 0);
-    assert_eq!(pins.read_with(cx, |pins, _| pins.counts().resolved), 0);
-    assert!(
-        !shown(cx, PINS_TOGGLE),
-        "questions and decisions alone must never show the floating pill"
-    );
-    place(TASKS_DOCKED, cx);
-    assert!(
-        !shown(cx, "session-pins"),
-        "questions and decisions alone must never render in the dock"
-    );
-}
-
-#[gpui::test]
-fn bubble_07_counts_over_total_working_separator_and_popover_denominator(cx: &mut TestAppContext) {
+fn task_totals_include_cancelled_and_pending_and_exclude_unknown(cx: &mut TestAppContext) {
     let (pins, cx) = mount(cx, TASKS_FLOATING, Recorder::default());
     cx.simulate_a11y_activation();
     let mixed_with_unknown = tasks(&[
@@ -713,7 +405,6 @@ fn bubble_07_counts_over_total_working_separator_and_popover_denominator(cx: &mu
         "unknown",
     ]);
     pins.update(cx, |pins, cx| {
-        pins.apply(mixed(), cx);
         pins.set_tasks(Some(&mixed_with_unknown), cx);
     });
     cx.run_until_parked();
@@ -728,20 +419,12 @@ fn bubble_07_counts_over_total_working_separator_and_popover_denominator(cx: &mu
     let total = cx
         .debug_bounds("pins-count-total")
         .expect("slash and total must render on task bubble");
-    let sep = cx
-        .debug_bounds("pins-count-separator")
-        .expect("vertical separator must divide task total from sticky notes");
-    let notes = cx
-        .debug_bounds("pins-count-sticky-notes")
-        .expect("sticky notes count");
     assert!(!shown(cx, "pins-count-pending"));
     assert!(
         working.right() <= done.left()
             && done.right() <= cancelled.left()
-            && cancelled.right() <= total.left()
-            && total.right() <= sep.left()
-            && sep.right() <= notes.left(),
-        "bubble order must be working, done, cancelled, / total, separator, notes: {working:?} {done:?} {cancelled:?} {total:?} {sep:?} {notes:?}"
+            && cancelled.right() <= total.left(),
+        "task counts must precede the total"
     );
 
     click(cx, PINS_TOGGLE);
@@ -752,8 +435,10 @@ fn bubble_07_counts_over_total_working_separator_and_popover_denominator(cx: &mu
         .expect("a11y tree")
         .controls();
     assert!(
-        controls.iter().any(|control| control.name == "Tasks 7/12"),
-        "popover Tasks tab denominator must include pending and cancelled while excluding unknown (7/12): {controls:?}"
+        controls
+            .iter()
+            .any(|control| control.name.starts_with("Tasks: 12 tasks")),
+        "task total must exclude unknown statuses: {controls:?}"
     );
     click(cx, PINS_TOGGLE);
 
@@ -763,13 +448,6 @@ fn bubble_07_counts_over_total_working_separator_and_popover_denominator(cx: &mu
     large_statuses.extend(std::iter::repeat_n("cancelled", 2));
     large_statuses.extend(std::iter::repeat_n("pending", 11));
     pins.update(cx, |pins, cx| {
-        pins.apply(
-            vec![
-                note("n1", "note", "open", json!({})),
-                note("n2", "note", "open", json!({})),
-            ],
-            cx,
-        );
         pins.set_tasks(Some(&tasks(&large_statuses)), cx);
     });
     cx.run_until_parked();
@@ -783,8 +461,6 @@ fn bubble_07_counts_over_total_working_separator_and_popover_denominator(cx: &mu
         "pins-count-done",
         "pins-count-cancelled",
         "pins-count-total",
-        "pins-count-separator",
-        "pins-count-sticky-notes",
     ] {
         let part = cx
             .debug_bounds(sel)
@@ -802,8 +478,10 @@ fn bubble_07_counts_over_total_working_separator_and_popover_denominator(cx: &mu
         .expect("a11y tree")
         .controls();
     assert!(
-        controls.iter().any(|control| control.name == "Tasks 19/34"),
-        "large plan popover Tasks tab must show 19/34: {controls:?}"
+        controls
+            .iter()
+            .any(|control| control.name.starts_with("Tasks: 34 tasks")),
+        "large plan total must include every task: {controls:?}"
     );
     click(cx, PINS_TOGGLE);
 
@@ -822,8 +500,6 @@ fn bubble_07_counts_over_total_working_separator_and_popover_denominator(cx: &mu
     assert!(!shown(cx, "pins-count-in-progress"));
     assert!(!shown(cx, "pins-count-done"));
     assert!(!shown(cx, "pins-count-cancelled"));
-    assert!(!shown(cx, "pins-count-separator"));
-    assert!(!shown(cx, "pins-count-sticky-notes"));
 
     pins.update(cx, |pins, cx| {
         pins.set_tasks(
@@ -841,7 +517,6 @@ fn bubble_07_counts_over_total_working_separator_and_popover_denominator(cx: &mu
     assert!(shown(cx, "pins-count-pending"));
     assert!(shown(cx, "pins-count-total"));
     assert!(!shown(cx, "pins-count-orb-pending"));
-    assert!(!shown(cx, "pins-count-separator"));
 
     pins.update(cx, |pins, cx| {
         pins.set_tasks(Some(&tasks(&["completed", "completed", "completed"])), cx);
@@ -851,27 +526,6 @@ fn bubble_07_counts_over_total_working_separator_and_popover_denominator(cx: &mu
     assert!(!shown(cx, "pins-count-in-progress"));
     assert!(!shown(cx, "pins-count-pending"));
     assert!(!shown(cx, "pins-count-cancelled"));
-    assert!(!shown(cx, "pins-count-separator"));
-
-    pins.update(cx, |pins, cx| {
-        pins.set_tasks(None, cx);
-        pins.apply(vec![note("n1", "note", "open", json!({}))], cx);
-    });
-    assert!(shown(cx, "pins-count-sticky-notes"));
-    assert!(!shown(cx, "pins-count-total"));
-    assert!(!shown(cx, "pins-count-separator"));
-
-    pins.update(cx, |pins, cx| {
-        pins.fail("Feed lost".into(), cx);
-    });
-    assert!(shown(cx, "pins-count-notes-error"));
-    assert!(!shown(cx, "pins-count-total"));
-    assert!(!shown(cx, "pins-count-separator"));
-
-    pins.update(cx, |pins, cx| {
-        pins.set_tasks(Some(&tasks(&["in_progress", "completed"])), cx);
-    });
-    assert!(shown(cx, "pins-count-total"));
-    assert!(shown(cx, "pins-count-separator"));
-    assert!(shown(cx, "pins-count-notes-error"));
+    pins.update(cx, |pins, cx| pins.set_tasks(None, cx));
+    assert!(!shown(cx, PINS_TOGGLE));
 }

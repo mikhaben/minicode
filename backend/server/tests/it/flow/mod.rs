@@ -31,21 +31,16 @@ use crate::support::schema::{SchemaRef, assert_payload};
 use crate::workspace::fixtures::FakeGh;
 use minicode_testkit::gh::GhRule;
 
-pub const OWN_MODE_COMMANDS: [&str; 19] = [
+pub const OWN_MODE_COMMANDS: [&str; 14] = [
     "whoami",
     "deliveries get",
     "sessions read",
     "sessions ask",
     "sessions answer",
     "sessions send",
-    "artifacts write",
-    "artifacts list",
-    "artifacts read",
     "badge set",
     "badge clear",
-    "sticky add",
     "sticky async-ask",
-    "sticky decide",
     "sticky resolve",
     "sticky list",
     "visuals show",

@@ -1,0 +1,17 @@
+{"step":"connect","dir":"sent","frame":{"t":"hello","protocol":8,"client":{"id":"test-socket-<uuid:1>","kind":"cli","name":"test-socket"}}}
+{"step":"configure Claude's and Codex's paths","dir":"sent","frame":{"t":"req","id":1,"method":"settings.set","params":{"key":"providers.binaryPaths","value":{"claude":"<root>/configured/claude","codex":"<root>/configured/codex"}}}}
+{"step":"configure Claude's and Codex's paths","dir":"received","frame":{"t":"res","id":1,"ok":{"saved":{"key":"providers.binaryPaths","value":{"claude":"<root>/configured/claude","codex":"<root>/configured/codex"}},"revision":"<revision>"}}}
+{"step":"inspect the configured Claude","dir":"sent","frame":{"t":"req","id":2,"method":"providers.inspect","params":{"provider":"claude"}}}
+{"step":"inspect the configured Claude","dir":"received","frame":{"t":"res","id":2,"ok":{"path":"<root>/configured/claude","version":"2.0.0 (Claude Code)"}}}
+{"step":"inspect a typed path","dir":"sent","frame":{"t":"req","id":3,"method":"providers.inspect","params":{"provider":"claude","binaryPath":"<root>/typed/claude"}}}
+{"step":"inspect a typed path","dir":"received","frame":{"t":"res","id":3,"ok":{"path":"<root>/typed/claude","version":"2.0.0 (Claude Code)"}}}
+{"step":"inspect what lookup finds","dir":"sent","frame":{"t":"req","id":4,"method":"providers.inspect","params":{"provider":"claude","binaryPath":" "}}}
+{"step":"inspect what lookup finds","dir":"received","frame":{"t":"res","id":4,"ok":{"path":"<root>/harness-bin/claude","version":"2.0.0 (Claude Code)"}}}
+{"step":"inspect a configured Codex that names another CLI","dir":"sent","frame":{"t":"req","id":5,"method":"providers.inspect","params":{"provider":"codex"}}}
+{"step":"inspect a configured Codex that names another CLI","dir":"received","frame":{"t":"res","id":5,"err":{"code":"bad_request","reason":"harness_binary_invalid","message":"the configured codex binary returned an invalid version: \"2.0.0 (claude code)\"","retryable":false,"uncertain":false}}}
+{"step":"inspect a missing typed path","dir":"sent","frame":{"t":"req","id":6,"method":"providers.inspect","params":{"provider":"claude","binaryPath":"<root>/missing/claude"}}}
+{"step":"inspect a missing typed path","dir":"received","frame":{"t":"res","id":6,"err":{"code":"bad_request","reason":"harness_binary_invalid","message":"the configured path is not a valid claude binary: <root>/missing/claude","retryable":false,"uncertain":false}}}
+{"step":"configure a missing Claude","dir":"sent","frame":{"t":"req","id":7,"method":"settings.set","params":{"key":"providers.binaryPaths","value":{"claude":"<root>/missing/claude"}}}}
+{"step":"configure a missing Claude","dir":"received","frame":{"t":"res","id":7,"ok":{"saved":{"key":"providers.binaryPaths","value":{"claude":"<root>/missing/claude"}},"revision":"<revision>"}}}
+{"step":"inspect the missing configured Claude","dir":"sent","frame":{"t":"req","id":8,"method":"providers.inspect","params":{"provider":"claude"}}}
+{"step":"inspect the missing configured Claude","dir":"received","frame":{"t":"res","id":8,"err":{"code":"bad_request","reason":"harness_binary_invalid","message":"the configured path is not a valid claude binary: <root>/missing/claude","retryable":false,"uncertain":false}}}

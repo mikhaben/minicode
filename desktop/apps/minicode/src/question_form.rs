@@ -13,7 +13,7 @@ use gpui::{
     div, prelude::*, px, relative,
 };
 use minicode_app_client::rules::questions::{
-    CUSTOM_OPTION_ID, QuestionAnswer, QuestionPageMove, QuestionPages, WRITTEN_ANSWER_MAX_CHARS,
+    QuestionAnswer, QuestionPageMove, QuestionPages, WRITTEN_ANSWER_MAX_CHARS,
     choose_question_option, continue_question_page, previous_question_page, question_page,
     skip_question_page, write_question_answer,
 };
@@ -37,9 +37,7 @@ pub const QUESTION_BACK: &str = "question-back";
 pub const QUESTION_CONTINUE: &str = "question-continue";
 pub const QUESTION_TIMER: &str = "question-timer";
 pub const OTHER_ANSWER: &str = "Other answer";
-pub use compact::{
-    DECISION_CHANGE, QUESTION_COLLAPSE, QUESTION_ERROR, STICKY_DISMISS, STICKY_RESPONSE_MAX_CHARS,
-};
+pub use compact::{QUESTION_COLLAPSE, QUESTION_ERROR, STICKY_DISMISS, STICKY_RESPONSE_MAX_CHARS};
 pub use other::{
     ATTACH_FILES, QUESTION_ATTACH, QUESTION_LIMIT, QUESTION_OTHER_FIELD, reply_without_files,
     upload_answer,
@@ -124,7 +122,6 @@ pub struct QuestionForm {
     allow_files: bool,
     explicit_custom_option: bool,
     skip_label: &'static str,
-    custom_label: Option<&'static str>,
     scope_key: Option<String>,
     highlighted: usize,
     opened: bool,
@@ -261,7 +258,6 @@ impl QuestionForm {
             allow_files: true,
             explicit_custom_option: false,
             skip_label: SKIP,
-            custom_label: None,
             scope_key: None,
             highlighted: 0,
             opened: false,
@@ -420,6 +416,10 @@ impl QuestionForm {
             self.pages = choose_question_option(&self.pages, &question, &option.id);
         }
         self.discard_hidden_other_reads(&question);
+        if self.quick_choices(&question) && !self.is_custom_option(&question, &option.id) {
+            self.advance(true, cx);
+            return;
+        }
         if opens {
             self.opened = true;
             self.reveal_other();
@@ -437,7 +437,12 @@ impl QuestionForm {
             return;
         }
         self.highlighted = index;
-        self.list.scroll_to_item(PROMPT_PREFIX_ITEMS + index);
+        let row = if self.current().is_some_and(|q| self.quick_choices(q)) {
+            index.saturating_sub(1)
+        } else {
+            index
+        };
+        self.list.scroll_to_item(PROMPT_PREFIX_ITEMS + row);
         if let Some(handle) = self.options.get(index) {
             window.focus(handle, cx);
         }
@@ -655,6 +660,7 @@ impl QuestionForm {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        let quick = self.quick_choices(question);
         let options = self.display_options_for(question);
         let count = options.len();
         let chosen = self
@@ -716,12 +722,7 @@ impl QuestionForm {
                         mark.border_color(theme.stroke_strong)
                     }
                 });
-            let option_label = if !self.explicit_custom_option && option.id == CUSTOM_OPTION_ID {
-                self.custom_label
-                    .map_or_else(|| option.label.clone(), str::to_owned)
-            } else {
-                option.label.clone()
-            };
+            let option_label = option.label.clone();
             let scoped_option = format!("question-option-{}-{}", self.card_key(), option.id);
             let words = div()
                 .debug_selector(move || scoped_option.clone())
@@ -757,10 +758,12 @@ impl QuestionForm {
                 .id(("question-option", index))
                 .debug_selector(move || selector.clone())
                 .named(Role::Button, label)
-                .aria_toggled(if active {
-                    gpui::accesskit::Toggled::True
-                } else {
-                    gpui::accesskit::Toggled::False
+                .when(!quick, |button| {
+                    button.aria_toggled(if active {
+                        gpui::accesskit::Toggled::True
+                    } else {
+                        gpui::accesskit::Toggled::False
+                    })
                 })
                 .relative()
                 .flex()
@@ -791,10 +794,15 @@ impl QuestionForm {
                         )
                 })
                 .children(ring)
-                .child(mark)
+                .when(!quick, |button| button.child(mark))
+                .when(quick, |button| button.text_center().bg(theme.fill_hover))
                 .child(words);
             if !is_custom {
-                return div().flex_none().child(button).into_any_element();
+                return div()
+                    .when(quick, |row| row.flex_1().min_w_0())
+                    .when(!quick, |row| row.flex_none())
+                    .child(button)
+                    .into_any_element();
             }
             div()
                 .flex_none()
@@ -826,7 +834,16 @@ impl QuestionForm {
                 )
                 .into_any_element()
         });
-        let rows: Vec<AnyElement> = rows.collect();
+        let mut rows: Vec<AnyElement> = rows.collect();
+        if quick {
+            let pair = div()
+                .debug_selector(|| "question-quick-choices".to_owned())
+                .flex()
+                .flex_none()
+                .gap(px(LIST_GAP))
+                .children(rows.drain(..2));
+            rows.insert(0, pair.into_any_element());
+        }
         self.follow_reveal(question, window, cx);
         let edges = self.follow_edges(window);
         let fade = |shown: bool| px(if shown { LIST_FADE } else { 0. });
@@ -963,7 +980,10 @@ impl Render for QuestionForm {
                             .child(self.render_header(&question, &theme, cx))
                             .child(fields)
                             .children(self.render_error(&theme))
-                            .child(self.render_footer(&theme, cx)),
+                            .when(
+                                !self.quick_choices(&question) || self.written_selected(&question),
+                                |card| card.child(self.render_footer(&theme, cx)),
+                            ),
                     ),
             )
             .into_any_element()

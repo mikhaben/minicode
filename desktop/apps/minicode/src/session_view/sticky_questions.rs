@@ -25,8 +25,6 @@ pub const STICKY_QUESTIONS_ERROR: &str = "sticky-questions-error";
 pub const STICKY_QUESTIONS_RETRY: &str = "sticky-questions-retry";
 
 const STICKY_REQUEST_PREFIX: &str = "sticky-note:";
-const DECISION_APPROVE_ID: &str = "approve";
-const DECISION_APPROVE_LABEL: &str = "Approve";
 const CHOICE_PREFIX: &str = "choice-";
 const ERROR_OUTER_PAD: f32 = 6.;
 const ERROR_PAD_X: f32 = 12.;
@@ -59,28 +57,16 @@ pub fn sticky_request_id(note_id: &str) -> String {
 }
 
 pub fn sticky_note_to_prompt(note: &SessionNote) -> PendingQuestion {
-    let (title, options) = match note.kind {
-        NoteKind::Decision => (
-            "Decision",
-            vec![UserQuestionOption {
-                id: DECISION_APPROVE_ID.to_owned(),
-                label: DECISION_APPROVE_LABEL.to_owned(),
-                description: None,
-            }],
-        ),
-        _ => (
-            "Question",
-            choices(note)
-                .iter()
-                .enumerate()
-                .map(|(index, choice)| UserQuestionOption {
-                    id: format!("{CHOICE_PREFIX}{index}"),
-                    label: choice.clone(),
-                    description: None,
-                })
-                .collect(),
-        ),
-    };
+    let title = "Question";
+    let options = choices(note)
+        .iter()
+        .enumerate()
+        .map(|(index, choice)| UserQuestionOption {
+            id: format!("{CHOICE_PREFIX}{index}"),
+            label: choice.clone(),
+            description: None,
+        })
+        .collect();
     PendingQuestion {
         request_id: RequestId(sticky_request_id(&note.id)),
         title: Some(title.to_owned()),
@@ -135,26 +121,7 @@ pub fn sticky_answer_to_call(
                         }
                     })
                 }
-                NoteKind::Decision => {
-                    if custom_text.is_some() || has_files {
-                        return Some(PinCall::Respond {
-                            note_id: note_id.to_owned(),
-                            action: PinAction::Change,
-                            text: custom_text,
-                            choices: Vec::new(),
-                        });
-                    }
-                    let approved = answers
-                        .get(note_id)
-                        .is_some_and(|ids| ids.iter().any(|id| id == DECISION_APPROVE_ID));
-                    approved.then(|| PinCall::Respond {
-                        note_id: note_id.to_owned(),
-                        action: PinAction::Approve,
-                        text: None,
-                        choices: Vec::new(),
-                    })
-                }
-                NoteKind::Note | NoteKind::Unknown => None,
+                NoteKind::Unknown => None,
             }
         }
     }
@@ -235,11 +202,10 @@ impl SessionView {
             let (_, kinds, labels) = self.composer.read(cx).vocabulary(cx);
             (kinds.clone(), labels.clone())
         };
-        let is_decision = note.kind == NoteKind::Decision;
         let local_files = self.machine.id == MachineId::local();
         let form = cx.new(|cx| {
             let mut form = QuestionForm::new(prompt, pane, dock, cx);
-            form.configure_sticky(is_decision, cx);
+            form.configure_sticky(cx);
             form.local_files = local_files;
             form.host_file_drops();
             form.set_vocabulary(kinds, labels, cx);
@@ -345,7 +311,7 @@ impl SessionView {
                         div()
                             .min_w_0()
                             .flex_1()
-                            .child(format!("Sticky notes unavailable. {error}")),
+                            .child(format!("Async questions unavailable. {error}")),
                     )
                     .child(
                         div()
@@ -405,7 +371,7 @@ impl SessionView {
                 super::Shown::Actions(_) => None,
             })
             .collect();
-        let show_sticky_error = feed_error.is_some() && !self.sticky_questions.cards.is_empty();
+        let show_sticky_error = feed_error.is_some();
         if feed_error.is_none() {
             for card in &self.sticky_questions.cards {
                 forms.push((format!("sticky:{}", card.note_id), card.form.clone(), None));
@@ -484,7 +450,7 @@ mod unit_tests {
     }
 
     #[test]
-    fn sticky_answer_maps_choices_free_text_decisions_and_dismiss_to_pin_calls() {
+    fn sticky_answer_maps_choices_free_text_and_dismiss_to_pin_calls() {
         let q = note("q1", "question", Some(vec!["Keep it", "Drop it"]));
         let prompt = sticky_note_to_prompt(&q);
         assert_eq!(prompt.questions[0].options.len(), 2);
@@ -529,36 +495,6 @@ mod unit_tests {
             ),
             Some(PinCall::Dismiss {
                 note_id: "q1".into()
-            })
-        );
-
-        let approve_answer = QuestionAnswer::Answered {
-            answers: BTreeMap::from([("d1".into(), vec!["approve".into()])]),
-            custom: BTreeMap::new(),
-            files: BTreeMap::new(),
-        };
-        assert_eq!(
-            sticky_answer_to_call("d1", NoteKind::Decision, &[], &approve_answer),
-            Some(PinCall::Respond {
-                note_id: "d1".into(),
-                action: PinAction::Approve,
-                text: None,
-                choices: Vec::new(),
-            })
-        );
-
-        let change_answer = QuestionAnswer::Answered {
-            answers: BTreeMap::from([("d1".into(), vec!["__custom__".into()])]),
-            custom: BTreeMap::from([("d1".into(), "Split into three".into())]),
-            files: BTreeMap::new(),
-        };
-        assert_eq!(
-            sticky_answer_to_call("d1", NoteKind::Decision, &[], &change_answer),
-            Some(PinCall::Respond {
-                note_id: "d1".into(),
-                action: PinAction::Change,
-                text: Some("Split into three".into()),
-                choices: Vec::new(),
             })
         );
     }

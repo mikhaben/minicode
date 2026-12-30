@@ -11,8 +11,6 @@ use gpui::{
     Window, div, prelude::*, px,
 };
 use minicode_app_client::rules::agent_tree::ActiveAgentCounts;
-use minicode_app_client::rules::workspace_tabs::ArtifactTabSource;
-use minicode_connection::minicode_protocol::artifacts::ArtifactSummary;
 use minicode_connection::minicode_protocol::checkpoints::CheckpointFile;
 use minicode_connection::minicode_protocol::git::GitFileStatus;
 use minicode_connection::minicode_protocol::sessions::{
@@ -30,7 +28,6 @@ use minicode_ui::motion::{self, CubicBezier, Rate};
 use minicode_ui::tooltip::tooltip;
 use minicode_ui::{IconButton, theme};
 
-use crate::artifacts::{artifact_icon, artifact_label};
 use crate::new_session::NewSession;
 use crate::objective_editor::{
     EDIT_OBJECTIVE, Known, KnownObjective, NEW_OBJECTIVE, ObjectiveEditor, ObjectiveEditorEvent,
@@ -58,18 +55,14 @@ pub const DELETE_OBJECTIVE: &str = "Delete objective";
 pub const CLOSE_OVERVIEW: &str = "Close overview";
 pub const REVIEW_ALL_CHANGES: &str = "Review all changes";
 const CHANGE_ROW: f32 = 32.;
-const ARTIFACT_ICON_BOX: f32 = 28.;
 const META_TEXT: TextStep = PX_11;
-const META_LINE: f32 = 16.;
 const CHANGE_ICON: f32 = 15.;
 
 pub(crate) mod agents;
-mod artifacts;
 pub(crate) mod automations;
 mod change_rows;
 pub(crate) mod changes;
 mod objectives;
-mod producer;
 pub(crate) mod side_panel;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -77,15 +70,13 @@ pub enum Section {
     Objectives,
     Automations,
     Agents,
-    Artifacts,
     Changes,
 }
 
-pub const SECTIONS: [Section; 5] = [
+pub const SECTIONS: [Section; 4] = [
     Section::Objectives,
     Section::Automations,
     Section::Agents,
-    Section::Artifacts,
     Section::Changes,
 ];
 
@@ -95,7 +86,6 @@ impl Section {
             Section::Objectives => "Objectives",
             Section::Automations => "Automations",
             Section::Agents => "Agents",
-            Section::Artifacts => "Artifacts",
             Section::Changes => "Changes",
         }
     }
@@ -105,7 +95,6 @@ impl Section {
             Section::Objectives => HugeIcon::Target,
             Section::Automations => minicode_ui::icon::AUTOMATION_ICON,
             Section::Agents => HugeIcon::Bot,
-            Section::Artifacts => HugeIcon::File,
             Section::Changes => HugeIcon::FileDiff,
         }
     }
@@ -115,7 +104,6 @@ impl Section {
             Section::Objectives => "objectives",
             Section::Automations => "automations",
             Section::Agents => "agents",
-            Section::Artifacts => "artifacts",
             Section::Changes => "changes",
         }
     }
@@ -126,7 +114,6 @@ pub struct Counts {
     pub objectives: usize,
     pub automations: usize,
     pub agents: usize,
-    pub artifacts: usize,
     pub changes: usize,
 }
 
@@ -136,7 +123,6 @@ impl Counts {
             Section::Objectives => self.objectives,
             Section::Automations => self.automations,
             Section::Agents => self.agents,
-            Section::Artifacts => self.artifacts,
             Section::Changes => self.changes,
         }
     }
@@ -186,7 +172,6 @@ impl Tool {
     }
 }
 
-use artifacts::artifact_rows;
 pub use changes::changed_files;
 pub(crate) use changes::store_changes;
 use minicode_ui::a11y::Named;
@@ -491,7 +476,6 @@ impl SessionOverview {
             objectives: view.live().value().map_or(0, |host| host.objectives.len()),
             automations: view.linked_automations(cx).len(),
             changes: changed_files(view, cx).1.len(),
-            artifacts: view.artifacts().len(),
             agents: agents::agent_count(view),
         }
     }
@@ -801,12 +785,6 @@ impl Render for SessionOverview {
             .when_some(
                 self.view.clone().filter(|_| shown == Section::Automations),
                 |body, view| body.child(self.render_automations(&view, &theme, cx)),
-            )
-            .when_some(
-                self.view.clone().filter(|_| shown == Section::Artifacts),
-                |body, view| {
-                    body.child(self.render_artifacts(artifact_rows(view.read(cx)), &theme, cx))
-                },
             );
         let editor = self.editor.as_ref().map(|editing| editing.editor.clone());
         self.panel
@@ -858,10 +836,10 @@ mod tests {
     #[test]
     fn objectives_always_have_a_tab_and_other_sections_only_when_they_hold_something() {
         let counts = Counts {
-            artifacts: 2,
+            changes: 2,
             ..Counts::default()
         };
-        assert_eq!(counts.tabs(), [Section::Objectives, Section::Artifacts]);
-        assert_eq!(counts.non_empty(), [Section::Artifacts]);
+        assert_eq!(counts.tabs(), [Section::Objectives, Section::Changes]);
+        assert_eq!(counts.non_empty(), [Section::Changes]);
     }
 }

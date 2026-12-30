@@ -1444,21 +1444,6 @@ kind = "topic"
 task = "D237"
 
 [[new]]
-rust = "artifacts.get"
-kind = "method"
-task = "D240"
-
-[[new]]
-rust = "artifacts.list"
-kind = "method"
-task = "D240"
-
-[[new]]
-rust = "artifacts.revision"
-kind = "topic"
-task = "D240"
-
-[[new]]
 rust = "folders.reorder"
 kind = "method"
 task = "folder-reorder"

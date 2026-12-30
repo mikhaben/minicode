@@ -6,7 +6,6 @@
 
 pub mod accounts;
 pub mod agent;
-pub mod artifacts;
 pub mod auth;
 pub mod automations;
 pub mod backend;
@@ -59,7 +58,7 @@ pub use minicode_kernel::error::{ErrorCode, LimitInfo};
 
 /// The protocol generation this build speaks. A `hello` of another generation gets
 /// `bye {reason: "protocol_mismatch", supported: [7]}`; a breaking change bumps it (D63).
-pub const PROTOCOL_GENERATION: u32 = 7;
+pub const PROTOCOL_GENERATION: u32 = 8;
 
 /// The one WebSocket path both listeners serve (root §3.2).
 pub const WS_PATH: &str = "/ws";

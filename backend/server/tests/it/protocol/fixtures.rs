@@ -19,7 +19,7 @@ const FIXTURES: [&str; 6] = [
 ];
 
 fn dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/protocol/gen7")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/protocol/gen8")
 }
 
 pub fn read(name: &str) -> String {
@@ -32,7 +32,7 @@ fn json(name: &str) -> Value {
 
 pub fn expected_hello() -> Hello {
     Hello {
-        protocol: 7,
+        protocol: 8,
         client: HelloClient {
             id: "0199b2c4-7e10-7a3d-9c1e-5f8a2b3c4d5e".to_owned(),
             kind: ClientKind::Cli,
@@ -50,7 +50,7 @@ pub fn expected_hello() -> Hello {
 
 fn agent_hello() -> Hello {
     Hello {
-        protocol: 7,
+        protocol: 8,
         client: HelloClient {
             id: "0199b2c4-7e10-7a3d-9c1e-5f8a2b3c4d5e".to_owned(),
             kind: ClientKind::Agent,
@@ -68,7 +68,7 @@ fn agent_hello() -> Hello {
 
 pub fn expected_welcome() -> Welcome {
     Welcome {
-        protocol: 7,
+        protocol: 8,
         boot_id: "0199b2c3-0f4a-7c21-b5d6-8e9f0a1b2c3d".to_owned(),
         environment_id: "6f1c2a8e-3b4d-4e5f-9a0b-1c2d3e4f5a6b".to_owned(),
         namespace: Namespace::Dev,
@@ -87,7 +87,7 @@ pub fn expected_welcome() -> Welcome {
 fn hellos_decode_on_the_server_side() {
     let expected = ClientFrame::Hello(expected_hello());
     let text = read("hello_v2.json");
-    assert_eq!(hello_protocol(&text), Some(7));
+    assert_eq!(hello_protocol(&text), Some(8));
     let frame: ClientFrame = serde_json::from_str(&text).unwrap();
     assert_eq!(frame, expected);
     assert_frame(&json("hello_v2.json"));
@@ -111,7 +111,7 @@ fn hellos_decode_on_the_server_side() {
     let old = ClientFrame::Hello(agent_hello());
     for name in ["hello.json", "hello_future_field.json"] {
         let text = read(name);
-        assert_eq!(hello_protocol(&text), Some(7), "{name}");
+        assert_eq!(hello_protocol(&text), Some(8), "{name}");
         let frame: ClientFrame = serde_json::from_str(&text).unwrap();
         assert_eq!(frame, old, "{name}");
     }

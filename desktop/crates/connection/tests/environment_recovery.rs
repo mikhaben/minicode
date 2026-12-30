@@ -5,10 +5,8 @@ use std::time::Duration;
 
 use minicode_connection::link::{ConnectInfo, Link};
 use minicode_connection::minicode_client::Step;
-use minicode_connection::minicode_protocol::artifacts::{
-    ArtifactsRevisionParams, ArtifactsRevisionTopic,
-};
 use minicode_connection::minicode_protocol::backend::NoParams;
+use minicode_connection::minicode_protocol::context::{NotesListParams, NotesRevisionTopic};
 use minicode_connection::minicode_protocol::remote::{
     MachineIdParams, MachinesConnect, MachinesDisconnect, MachinesTopic,
 };
@@ -44,12 +42,15 @@ async fn a_following_remote_subscription_reopens_after_environment_offline_witho
     let machine = data.first().expect("a demo remote");
     let remote = link.bridged(&machine.environment_id);
     let mut revisions = remote
-        .subscribe::<ArtifactsRevisionTopic>(ArtifactsRevisionParams {})
-        .expect("artifact revisions");
+        .subscribe::<NotesRevisionTopic>(NotesListParams {
+            source_session_id: None,
+            project_id: None,
+        })
+        .expect("note revisions");
     assert!(matches!(
         timeout(WAIT, revisions.next())
             .await
-            .expect("first artifact revision"),
+            .expect("first note revision"),
         Some(Ok(Step::Snapshot { .. }))
     ));
     let before = link.status();
@@ -58,7 +59,7 @@ async fn a_following_remote_subscription_reopens_after_environment_offline_witho
     })
     .await
     .expect("disconnect remote only");
-    link.request::<MockFault>(json!({"action":"end", "topic":"artifacts.revision", "env":machine.environment_id,
+    link.request::<MockFault>(json!({"action":"end", "topic":"notes.revision", "env":machine.environment_id,
         "error":{"code":"unavailable","message":"remote offline","retryable":true,"uncertain":false}, "end":"environment_offline"})).await.expect("end the remote topic");
     assert!(
         timeout(Duration::from_millis(150), revisions.next())
@@ -74,7 +75,7 @@ async fn a_following_remote_subscription_reopens_after_environment_offline_witho
     assert!(matches!(
         timeout(WAIT, revisions.next())
             .await
-            .expect("artifact revisions recover"),
+            .expect("note revisions recover"),
         Some(Ok(Step::Snapshot { .. } | Step::Event { .. }))
     ));
     assert_eq!(

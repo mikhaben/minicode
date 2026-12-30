@@ -68,7 +68,7 @@ function open(feed: Feed) {
         return;
       }
       feed.abort?.abort();
-      set(feed, { ...feed.state, error: `Sticky notes unavailable: ${reasonText(reason)}` });
+      set(feed, { ...feed.state, error: `Questions unavailable: ${reasonText(reason)}` });
     },
   }, { env: feed.machineKey });
 }

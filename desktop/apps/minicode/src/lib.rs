@@ -3,8 +3,6 @@ pub mod activity;
 pub mod app;
 pub mod app_menu;
 #[cfg(target_os = "macos")]
-pub mod artifact_window;
-pub mod artifacts;
 pub mod automations;
 pub mod composer;
 pub mod composer_files;

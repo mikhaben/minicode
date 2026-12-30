@@ -1,6 +1,5 @@
 use std::collections::HashSet;
 
-use minicode_protocol::artifacts::ArtifactKind;
 use serde::{Deserialize, Serialize};
 
 use super::paths::path_key;
@@ -44,16 +43,6 @@ pub struct SessionChangesSource {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct ArtifactTabSource {
-    pub id: String,
-    pub title: String,
-    pub kind: ArtifactKind,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub env: Option<String>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub struct SubagentTabSource {
     pub session_id: String,
     pub block_id: String,
@@ -87,8 +76,6 @@ pub struct FilePaneTab {
     pub cwd: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub project_cwd: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub artifact: Option<ArtifactTabSource>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub subagent: Option<SubagentTabSource>,
     #[serde(default, skip_serializing_if = "is_false")]
@@ -301,19 +288,6 @@ pub fn new_commit_tab(
     }
 }
 
-pub fn new_artifact_tab(id: String, artifact: ArtifactTabSource, cwd: &str) -> FilePaneTab {
-    FilePaneTab {
-        id,
-        path: format!("artifact:{}", artifact.id),
-        cwd: cwd.to_owned(),
-        artifact: Some(ArtifactTabSource {
-            env: artifact.env.filter(|env| !env.is_empty()),
-            ..artifact
-        }),
-        ..FilePaneTab::default()
-    }
-}
-
 pub fn new_subagent_tab(id: String, subagent: SubagentTabSource, cwd: &str) -> FilePaneTab {
     let agent_id = subagent.agent_id.filter(|agent| !agent.is_empty());
     let path = match &agent_id {
@@ -406,10 +380,6 @@ pub fn preview_workspace_file(tab: &WorkspaceTab) -> Option<&FilePaneTab> {
     pane.files.first().filter(|file| file.preview)
 }
 
-pub fn is_artifact_tab(file: &FilePaneTab) -> bool {
-    file.artifact.is_some()
-}
-
 pub fn is_subagent_tab(file: &FilePaneTab) -> bool {
     file.subagent.is_some()
 }
@@ -423,7 +393,7 @@ pub fn is_terminal_tab(file: &FilePaneTab) -> bool {
 }
 
 pub fn is_virtual_document_tab(file: &FilePaneTab) -> bool {
-    is_commit_tab(file) || is_artifact_tab(file) || is_subagent_tab(file)
+    is_commit_tab(file) || is_subagent_tab(file)
 }
 
 pub fn is_filesystem_tab(file: &FilePaneTab) -> bool {
@@ -465,13 +435,6 @@ pub fn files_in_workspace_tabs(tabs: &[WorkspaceTab]) -> Vec<&FilePaneTab> {
 pub fn editor_tab_key(file: &FilePaneTab) -> String {
     if file.terminal {
         return format!("terminal:{}", file.id);
-    }
-    if let Some(artifact) = &file.artifact {
-        return format!(
-            "artifact:{}:{}",
-            artifact.env.as_deref().unwrap_or(""),
-            artifact.id
-        );
     }
     if let Some(subagent) = &file.subagent {
         let agent = subagent

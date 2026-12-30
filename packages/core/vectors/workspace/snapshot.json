@@ -168,27 +168,6 @@
                     }
                   },
                   {
-                    "id": "art",
-                    "path": "artifact:a",
-                    "cwd": "/w",
-                    "artifact": {
-                      "id": "a",
-                      "title": "Doc",
-                      "kind": "html",
-                      "env": "m2"
-                    }
-                  },
-                  {
-                    "id": "art2",
-                    "path": "artifact:b",
-                    "cwd": "/w",
-                    "artifact": {
-                      "id": "b",
-                      "title": "Doc",
-                      "kind": "pdf"
-                    }
-                  },
-                  {
                     "id": "sub",
                     "path": "subagent:s:b",
                     "cwd": "/w",
@@ -493,17 +472,6 @@
                   "cwd": "/w",
                   "terminal": true,
                   "terminalDetached": true
-                },
-                {
-                  "id": "art",
-                  "path": "artifact:a",
-                  "cwd": "/w",
-                  "artifact": {
-                    "id": "a",
-                    "title": "Doc",
-                    "kind": "html",
-                    "env": "m2"
-                  }
                 },
                 {
                   "id": "sub",

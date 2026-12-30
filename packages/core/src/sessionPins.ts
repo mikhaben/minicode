@@ -4,7 +4,7 @@ import { taskListCounts, type TaskList, type TaskListCounts } from "./taskList";
 
 type Host = Pick<HostDataSource, "call">;
 
-export type PinAction = "answer" | "approve" | "change";
+export type PinAction = "answer";
 export type PinResponse = { noteId: string; action: PinAction; text?: string; choices?: string[] };
 export type PinGroups = { open: SessionNote[]; resolved: SessionNote[] };
 export type PinnedSummary = { tasks?: TaskListCounts & { total: number }; open: number; waiting: number; resolved: number };
@@ -32,13 +32,13 @@ export function pinAlreadyResolved(error: unknown): boolean {
 }
 
 export function pinWaitsOnUser(note: Pick<SessionNote, "kind" | "state">): boolean {
-  return note.state === "open" && (note.kind === "question" || note.kind === "decision");
+  return note.state === "open" && note.kind === "question";
 }
 
 export function sessionPinGroups(notes: readonly SessionNote[]): PinGroups {
   const open = notes
-    .filter((note) => note.state === "open")
-    .sort((a, b) => Number(pinWaitsOnUser(b)) - Number(pinWaitsOnUser(a)) || a.createdAt - b.createdAt);
+    .filter(pinWaitsOnUser)
+    .sort((a, b) => a.createdAt - b.createdAt);
   const resolved = notes
     .filter((note) => note.state !== "open")
     .sort((a, b) => (b.resolvedAt ?? b.createdAt) - (a.resolvedAt ?? a.createdAt));
@@ -71,25 +71,17 @@ export function pinnedPillLabel(summary: PinnedSummary): string {
     parts.push(`Tasks, ${counted.join(", ")}`);
   }
   if (summary.open) {
-    parts.push(`Sticky notes, ${summary.open} open${summary.waiting ? `, ${summary.waiting} waiting for you` : ""}`);
+    parts.push(`Questions, ${summary.open} open${summary.waiting ? `, ${summary.waiting} waiting for you` : ""}`);
   } else if (summary.resolved) {
-    parts.push(`Sticky notes, ${summary.resolved} resolved`);
+    parts.push(`Questions, ${summary.resolved} resolved`);
   }
   return parts.join(". ");
-}
-
-export function pinKindLabel(kind: SessionNote["kind"]): string {
-  if (kind === "question") return "Question";
-  if (kind === "decision") return "Decision";
-  return "Note";
 }
 
 export function pinOutcome(note: Pick<SessionNote, "state" | "response">): string {
   const response = note.response?.trim();
   switch (note.state) {
     case "answered": return response ? `Answered: ${response.split("\n").join(", ")}` : "Answered";
-    case "approved": return "Approved";
-    case "changed": return response ? `Changed: ${response}` : "Changed";
     case "dismissed": return "Dismissed";
     case "resolved": return response ? `Resolved: ${response}` : "Resolved";
     case "open": return "Open";
@@ -109,11 +101,6 @@ export function pinResponse(
 ): PinResponse | undefined {
   if (note.state !== "open") return undefined;
   const trimmed = text?.trim() ?? "";
-  if (action === "answer") {
-    if (note.kind !== "question" || (!trimmed && !choices.length)) return undefined;
-    return { noteId: note.id, action, ...(trimmed ? { text: trimmed } : {}), ...(choices.length ? { choices: [...choices] } : {}) };
-  }
-  if (note.kind !== "decision") return undefined;
-  if (action === "approve") return { noteId: note.id, action };
-  return trimmed ? { noteId: note.id, action, text: trimmed } : undefined;
+  if (note.kind !== "question" || (!trimmed && !choices.length)) return undefined;
+  return { noteId: note.id, action, ...(trimmed ? { text: trimmed } : {}), ...(choices.length ? { choices: [...choices] } : {}) };
 }

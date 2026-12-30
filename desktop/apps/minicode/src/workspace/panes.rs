@@ -17,7 +17,6 @@ impl Workspace {
         self.sync_editor_activity(window, cx);
         self.sync_subagent_tabs(window, cx);
         self.sync_session_changes_tabs(window, cx);
-        self.sync_artifact_tabs(window, cx);
         self.reviews.retain(|id, _| open.contains(id));
         if self.sync_review(window, cx) {
             return;
@@ -264,10 +263,6 @@ impl Workspace {
             )
             .children(
                 self.session_changes_view()
-                    .map(|view| AnyView::from(view).cached(pane())),
-            )
-            .children(
-                self.artifact_view()
                     .map(|view| AnyView::from(view).cached(pane())),
             )
             .relative()

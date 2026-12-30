@@ -48,7 +48,6 @@ jiff.workspace = true
 libc.workspace = true
 minicode-accounts.workspace = true
 minicode-agents.workspace = true
-minicode-artifacts.workspace = true
 minicode-automations.workspace = true
 minicode-client.workspace = true
 minicode-context.workspace = true

@@ -337,7 +337,7 @@ pub struct HostSessionSummary {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub attention: Option<SessionAttention>,
     #[schemars(
-        description = "The oldest open async question (`question`) or decision (`approval`) among the session's notes, with its text as the title, cut as `attention`'s is. The agent works on while it waits, so `needsInput` doesn't count it. Only `sessions.list` rows carry it; absent on an archived session."
+        description = "The session's oldest open async question (`question`), with its text as the title, cut as `attention`'s is. The agent works on while it waits, so `needsInput` doesn't count it. Only `sessions.list` rows carry it; absent on an archived session."
     )]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub open_ask: Option<SessionAttention>,

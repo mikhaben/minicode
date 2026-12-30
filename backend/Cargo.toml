@@ -104,7 +104,6 @@ tar = { version = "0.4.46", default-features = false }
 # workspace members
 minicode-accounts = { path = "crates/features/accounts" }
 minicode-agents = { path = "crates/workflows/agents" }
-minicode-artifacts = { path = "crates/features/artifacts" }
 minicode-automations = { path = "crates/workflows/automations" }
 minicode-client = { path = "crates/core/client" }
 minicode-context = { path = "crates/features/context" }

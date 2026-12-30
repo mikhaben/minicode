@@ -32,8 +32,6 @@
 2480398f687a780d56f9f025c1c43c9c87454e66:apps/minicode-pc/src/app/shell/TitleBar.tsx
 2480398f687a780d56f9f025c1c43c9c87454e66:apps/minicode-pc/src/app/shell/UsageFooter.tsx
 2480398f687a780d56f9f025c1c43c9c87454e66:apps/minicode-pc/src/app/shell/useProjectMenu.tsx
-2480398f687a780d56f9f025c1c43c9c87454e66:apps/minicode-pc/src/features/artifacts/ui/ArtifactView.tsx
-2480398f687a780d56f9f025c1c43c9c87454e66:apps/minicode-pc/src/features/artifacts/ui/HtmlArtifactFrame.tsx
 2480398f687a780d56f9f025c1c43c9c87454e66:apps/minicode-pc/src/features/automations/ui/AutomationsView.tsx
 2480398f687a780d56f9f025c1c43c9c87454e66:apps/minicode-pc/src/features/connections/ui/ComposerMachineChip.tsx
 2480398f687a780d56f9f025c1c43c9c87454e66:apps/minicode-pc/src/features/connections/ui/RemoteSession.tsx

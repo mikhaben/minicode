@@ -5016,7 +5016,6 @@ dependencies = [
  "tokio-tungstenite",
  "tracing",
  "uuid",
- "wry",
 ]
 
 [[package]]

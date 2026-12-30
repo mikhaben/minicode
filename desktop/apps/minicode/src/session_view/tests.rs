@@ -705,14 +705,6 @@ fn a_chosen_tab_opens_its_label_over_the_motion_as_the_last_one_folds(
     cx: &mut gpui::TestAppContext,
 ) {
     let mut opened = opened(cx);
-    opened.view.update(opened.cx, |view, cx| {
-        view.artifacts = serde_json::from_value(json!([{
-            "id": "a1", "kind": "document", "title": "Plan", "sessionId": "s-1",
-            "createdAt": 0, "updatedAt": 0
-        }]))
-        .expect("artifact summaries");
-        cx.notify();
-    });
     open_overview(&mut opened);
     let width = |cx: &mut gpui::VisualTestContext, key: &str| {
         cx.debug_bounds(format!("overview-tab-label-{key}").leak())
@@ -722,17 +714,14 @@ fn a_chosen_tab_opens_its_label_over_the_motion_as_the_last_one_folds(
     };
     let objectives = width(opened.cx, "objectives");
     assert!(objectives > px(0.));
-    assert_eq!(width(opened.cx, "artifacts"), px(0.));
-    click(opened.cx, "overview-tab-artifacts");
+    assert_eq!(width(opened.cx, "changes"), px(0.));
+    click(opened.cx, "overview-tab-changes");
     opened
         .cx
         .executor()
         .advance_clock(minicode_theme::MOTION.base / 2);
     settle(opened.cx);
-    let (opening, folding) = (
-        width(opened.cx, "artifacts"),
-        width(opened.cx, "objectives"),
-    );
+    let (opening, folding) = (width(opened.cx, "changes"), width(opened.cx, "objectives"));
     assert!(
         opening > px(0.) && folding > px(0.) && folding < objectives,
         "{opening:?} {folding:?}"
@@ -742,36 +731,8 @@ fn a_chosen_tab_opens_its_label_over_the_motion_as_the_last_one_folds(
         .executor()
         .advance_clock(minicode_theme::MOTION.base);
     settle(opened.cx);
-    assert!(width(opened.cx, "artifacts") > opening);
+    assert!(width(opened.cx, "changes") > opening);
     assert_eq!(width(opened.cx, "objectives"), px(0.));
-}
-
-#[gpui::test]
-fn an_artifact_row_opens_its_tab_with_its_title_and_kind(cx: &mut gpui::TestAppContext) {
-    let mut opened = opened(cx);
-    opened.view.update(opened.cx, |view, cx| {
-        view.artifacts = serde_json::from_value(json!([{
-            "id": "a1", "kind": "html", "title": "Chart", "sessionId": "s-1",
-            "createdAt": 0, "updatedAt": 0
-        }]))
-        .expect("artifact summaries");
-        cx.notify();
-    });
-    open_overview(&mut opened);
-    assert!(opened.cx.debug_bounds("overview-count-artifacts").is_some());
-    click(opened.cx, "overview-tab-artifacts");
-    click(opened.cx, "overview-artifact-a1");
-    let events = opened.events.borrow();
-    assert!(
-        events.iter().any(|event| matches!(
-            event,
-            SessionEvent::OpenArtifact(source)
-                if source.id == "a1" && source.title == "Chart"
-                    && source.kind == minicode_connection::minicode_protocol::artifacts::ArtifactKind::Html
-                    && source.env.is_none()
-        )),
-        "{events:?}"
-    );
 }
 
 fn asking() -> Result<Step<SessionTopic>, CommandError> {
@@ -851,7 +812,6 @@ mod agents;
 mod agents_head;
 mod appends;
 mod approvals;
-mod artifact_chips;
 mod drop_light;
 mod feed_edges;
 mod feed_questions;

@@ -309,8 +309,7 @@ pub(crate) fn outcome_message(value: &HostSession, anchor: &str, state: TurnStat
     let mut reply: String = result.chars().take(OUTCOME_CHARS).collect();
     if length > OUTCOME_CHARS {
         reply.push_str(&format!(
-            "\n\n[cut: outcome_chars={OUTCOME_CHARS}, the reply has {length}; write long reports \
-             with minicode-cli artifacts write and name the id]"
+            "\n\n[cut: outcome_chars={OUTCOME_CHARS}, the reply has {length}; save the report to a file and share its path]"
         ));
     }
     let body = [error.unwrap_or_default(), reply]

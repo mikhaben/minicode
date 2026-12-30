@@ -45,7 +45,7 @@ test('a sticky answer follows its response time and survives deferred, queued an
     text: 'Which files should we export?', choices: ['CSV', 'PDF', 'JSON'], multiSelect: true };
   const answered: SessionNote = { ...open, state: 'answered', resolvedBy: 'user', resolvedAt: 30, response: 'CSV\nPDF\nInclude the totals.' };
   const skipped: SessionNote = { ...open, id: 'skipped', text: 'Discard the exports?', state: 'dismissed', resolvedAt: 32 };
-  const changed: SessionNote = { ...open, id: 'change', kind: 'decision', text: 'Keep original filenames?', state: 'changed',
+  const changed: SessionNote = { ...open, id: 'change', kind: 'question', text: 'Keep original filenames?', state: 'answered',
     response: 'Use dates instead.', resolvedAt: 35 };
   const packet: AgentMessage = { version: 1, kind: 'notice', from: 'parity', to: 'parity', deliveryId: 'sticky:exports',
     origin: { kind: 'user' }, body: 'Async ask exports answered:\nCSV\nPDF\nInclude the totals.' };
@@ -80,7 +80,7 @@ test('a sticky answer follows its response time and survives deferred, queued an
   expect(screen.getByText('Include the totals.', { exact: true })).toBeOnTheScreen();
   await fireEvent.press(native());
   expect(screen.getByText('example.csv')).toBeOnTheScreen();
-  await fireEvent.press(screen.getByRole('button', { name: /Decision.*Keep original filenames/ }));
+  await fireEvent.press(screen.getByRole('button', { name: /Answered question.*Keep original filenames/ }));
   expect(screen.getByText('Use dates instead.', { exact: true })).toBeOnTheScreen();
 
   for (const [index, stage] of (['queued', 'accepted'] as const).entries()) {

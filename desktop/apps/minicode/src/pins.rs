@@ -12,36 +12,16 @@ use crate::settings::appearance::{TasksPlacement, tasks_placement};
 
 mod dock;
 mod pill;
-mod rows;
 mod wire;
 
 pub use pill::pins_pill;
-pub use rows::{kind_name, outcome};
 pub use wire::{NoteKind, NoteState, SessionNote, choices};
 
-pub const STICKY_NOTES: &str = "Sticky notes";
-
 pub fn is_feed_note(kind: NoteKind) -> bool {
-    matches!(kind, NoteKind::Question | NoteKind::Decision)
+    kind == NoteKind::Question
 }
 
-pub fn is_dock_note(kind: NoteKind) -> bool {
-    !is_feed_note(kind)
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PopoverTab {
-    Tasks,
-    Notes,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PinAction {
-    Answer,
-    Approve,
-    Change,
-}
-
+pub use minicode_connection::minicode_protocol::session_notes::SessionNoteAction as PinAction;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PinCall {
     Respond {
@@ -73,35 +53,6 @@ pub trait PinsLink {
     fn call(&self, call: PinCall, files: Vec<DraftFile>, cx: &App) -> Task<Result<(), CallError>>;
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct PinCounts {
-    pub open: usize,
-    pub resolved: usize,
-}
-
-pub fn pin_counts(notes: &[SessionNote]) -> PinCounts {
-    notes.iter().filter(|note| is_dock_note(note.kind)).fold(
-        PinCounts::default(),
-        |counts, note| {
-            if note.state == NoteState::Open {
-                PinCounts {
-                    open: counts.open + 1,
-                    ..counts
-                }
-            } else {
-                PinCounts {
-                    resolved: counts.resolved + 1,
-                    ..counts
-                }
-            }
-        },
-    )
-}
-
-pub fn resolved_label(count: usize) -> String {
-    format!("{count} resolved")
-}
-
 pub struct SessionPins {
     link: Rc<dyn PinsLink>,
     notes: Vec<SessionNote>,
@@ -109,13 +60,11 @@ pub struct SessionPins {
     tasks: Option<TasksBlock>,
     tasks_open: Option<bool>,
     tasks_scroll: ScrollHandle,
-    resolved_open: bool,
     pending: HashSet<String>,
     note_errors: HashMap<String, String>,
     feed_error: Option<String>,
     source: Option<(Machine, String)>,
     pill_open: bool,
-    popover_tab: Option<PopoverTab>,
     fold_done: Option<bool>,
     pill_anchor: AnchorSlot,
     popover_focus: Option<FocusHandle>,
@@ -131,13 +80,11 @@ impl SessionPins {
             tasks: None,
             tasks_open: None,
             tasks_scroll: ScrollHandle::new(),
-            resolved_open: false,
             pending: HashSet::new(),
             note_errors: HashMap::new(),
             feed_error: None,
             source: None,
             pill_open: false,
-            popover_tab: None,
             fold_done: None,
             pill_anchor: AnchorSlot::default(),
             popover_focus: None,
@@ -215,7 +162,6 @@ impl SessionPins {
         });
         self.notes = notes;
         self.notes_generation = self.notes_generation.wrapping_add(1);
-        self.close_pill_when_empty();
         cx.notify();
     }
 
@@ -236,12 +182,11 @@ impl SessionPins {
             self.tasks_open = None;
             self.fold_done = None;
         }
-        if was_unfinished && !now_unfinished && self.counts().open == 0 && self.feed_error.is_none()
-        {
+        if was_unfinished && !now_unfinished {
             self.pill_open = false;
         }
         self.tasks = tasks.cloned();
-        if self.is_tasks_open() || (self.pill_open && self.active_tab() == PopoverTab::Tasks) {
+        if self.is_tasks_open() || self.pill_open {
             self.reveal_active_task(cx);
         }
         self.close_pill_when_empty();
@@ -259,42 +204,9 @@ impl SessionPins {
         })
     }
 
-    pub(super) fn has_notes(&self) -> bool {
-        self.feed_error.is_some() || self.notes.iter().any(|note| is_dock_note(note.kind))
-    }
-
-    pub(super) fn active_tab(&self) -> PopoverTab {
-        let has_tasks = self.has_tasks();
-        let has_notes = self.has_notes();
-        if has_tasks && has_notes {
-            self.popover_tab.unwrap_or_else(|| {
-                if self.feed_error.is_some() {
-                    PopoverTab::Notes
-                } else {
-                    PopoverTab::Tasks
-                }
-            })
-        } else if has_tasks {
-            PopoverTab::Tasks
-        } else {
-            PopoverTab::Notes
-        }
-    }
-
     pub(super) fn is_fold_done(&self, tasks: &TasksBlock) -> bool {
         self.fold_done
             .unwrap_or_else(|| crate::task_card::default_fold_done(tasks))
-    }
-
-    pub(crate) fn set_popover_tab(&mut self, tab: PopoverTab, cx: &mut Context<Self>) {
-        if self.active_tab() == tab && self.popover_tab == Some(tab) {
-            return;
-        }
-        self.popover_tab = Some(tab);
-        if tab == PopoverTab::Tasks {
-            self.reveal_active_task(cx);
-        }
-        cx.notify();
     }
 
     pub(super) fn toggle_fold_done(&mut self, cx: &mut Context<Self>) {
@@ -322,9 +234,8 @@ impl SessionPins {
     }
 
     fn close_pill_when_empty(&mut self) {
-        if !self.has_content() {
+        if !self.has_tasks() {
             self.pill_open = false;
-            self.popover_tab = None;
         }
     }
 
@@ -358,21 +269,6 @@ impl SessionPins {
 
     pub fn note_error(&self, note_id: &str) -> Option<&str> {
         self.note_errors.get(note_id).map(String::as_str)
-    }
-
-    pub(super) fn dock_error(&self) -> Option<&str> {
-        self.notes
-            .iter()
-            .filter(|note| is_dock_note(note.kind))
-            .find_map(|note| self.note_errors.get(&note.id).map(String::as_str))
-    }
-
-    pub fn counts(&self) -> PinCounts {
-        pin_counts(&self.notes)
-    }
-
-    pub fn has_content(&self) -> bool {
-        self.feed_error.is_some() || self.has_tasks() || self.counts().open > 0
     }
 
     pub fn send(&mut self, call: PinCall, files: Vec<DraftFile>, cx: &mut Context<Self>) {
@@ -415,7 +311,7 @@ impl SessionPins {
             return;
         }
         self.pill_open = open;
-        if open && self.active_tab() == PopoverTab::Tasks {
+        if open {
             self.reveal_active_task(cx);
         }
         cx.notify();

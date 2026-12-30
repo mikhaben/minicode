@@ -64,7 +64,6 @@ fn help_lists_what_the_session_may_do_with_an_example_each() {
         "sessions start",
         "sessions send",
         "worktrees remove",
-        "artifacts write",
         "accounts usage",
     ] {
         assert!(orchestrate.contains(&name.to_owned()), "{name}");
@@ -93,14 +92,9 @@ fn help_lists_what_the_session_may_do_with_an_example_each() {
             "sessions ask",
             "sessions answer",
             "sessions send",
-            "artifacts write",
-            "artifacts list",
-            "artifacts read",
             "badge set",
             "badge clear",
-            "sticky add",
             "sticky async-ask",
-            "sticky decide",
             "sticky resolve",
             "sticky list",
             "visuals show",
@@ -389,16 +383,10 @@ fn sticky_notes_serve_every_minicode_mode_and_say_how_responses_arrive() {
             .collect();
         assert_eq!(
             listed,
-            [
-                "sticky add",
-                "sticky async-ask",
-                "sticky decide",
-                "sticky resolve",
-                "sticky list"
-            ]
+            ["sticky async-ask", "sticky resolve", "sticky list"]
         );
         let refused =
-            validate_agent_input(mode, MINIBOT_APP, "sticky.add", &Map::new()).unwrap_err();
+            validate_agent_input(mode, MINIBOT_APP, "sticky.async-ask", &Map::new()).unwrap_err();
         assert_eq!(refused.data.unwrap()["reason"], "minicode_app_only");
     }
     let ask = command_help(AgentMode::Own, MINICODE, "sticky.async-ask").unwrap();

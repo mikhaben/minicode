@@ -212,7 +212,7 @@ fn the_home_drafts_overview_adds_an_objective_that_its_first_send_creates_with(
     });
     click(&mut flow, "overview-toggle");
     until_drawn(&mut flow, "overview-section-objectives");
-    for section in ["agents", "artifacts", "changes"] {
+    for section in ["agents", "changes"] {
         let tab: &'static str = format!("overview-tab-{section}").leak();
         assert!(
             flow.cx.debug_bounds(tab).is_none(),

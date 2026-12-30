@@ -356,38 +356,3 @@ fn agents_opens_an_agent_from_the_overview_in_a_new_active_title_tab(cx: &mut Te
         "the strip draws only the atlas project's two tabs"
     );
 }
-
-#[gpui::test]
-fn agents_opens_an_agents_report_from_the_overview_in_its_own_tab(cx: &mut TestAppContext) {
-    let Some((mut flow, _server, _runtime)) = demo_flow(cx, "agents") else {
-        return;
-    };
-    open_agent_parent(&mut flow);
-    click(&mut flow, "overview-tab-artifacts");
-    click(&mut flow, "overview-artifact-token-race-report");
-    flow.until("the report's tab opens", |workspace, _| {
-        title_tabs(workspace)
-            .iter()
-            .any(|(title, active)| *active && title == "Token refresh race")
-            .then_some(())
-    });
-    flow.until("the report is the active tab's file", |workspace, _| {
-        workspace
-            .decks
-            .active_file()
-            .and_then(|file| file.artifact.as_ref())
-            .filter(|artifact| artifact.id == "token-race-report")
-            .map(|_| ())
-    });
-    until_drawn(&mut flow, "artifact-view-token-race-report");
-    let started = Instant::now();
-    while flow.cx.debug_bounds("artifact-state").is_some() {
-        assert!(
-            started.elapsed() < WAIT,
-            "the report never left its loading or error state"
-        );
-        std::thread::sleep(POLL);
-        flow.cx.update(|window, _| window.refresh());
-        flow.cx.run_until_parked();
-    }
-}

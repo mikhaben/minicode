@@ -195,7 +195,6 @@ impl Workspace {
             previews: HashMap::new(),
             subagent_tabs: Default::default(),
             session_changes_tabs: Default::default(),
-            artifact_tabs: Default::default(),
             editors: HashMap::new(),
             reviews: HashMap::new(),
             new_sessions: HashMap::new(),

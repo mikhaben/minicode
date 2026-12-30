@@ -90,8 +90,7 @@ impl AgentStore<'_> {
         while let Some(row) = rows.next()? {
             let kind = match word::<SessionNoteKind>(row.get(1)?)? {
                 SessionNoteKind::Question => SessionAttentionKind::Question,
-                SessionNoteKind::Decision => SessionAttentionKind::Approval,
-                SessionNoteKind::Note | SessionNoteKind::Unknown => continue,
+                SessionNoteKind::Unknown => continue,
             };
             let text: String = row.get(2)?;
             oldest

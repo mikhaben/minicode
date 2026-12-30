@@ -32,7 +32,7 @@ async fn answer_with(
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn an_answer_and_a_change_carry_files_the_agent_can_read() {
+async fn answers_with_and_without_words_carry_files_the_agent_can_read() {
     let flow = sticky_flow(&["agents/operator.jsonl"], HELD_TURNS[0]);
     let client = flow.daemon.connect().await;
     let project = flow.open_project(&client).await;
@@ -43,11 +43,14 @@ async fn an_answer_and_a_change_carry_files_the_agent_can_read() {
             "sticky.async-ask",
             json!({ "prompt": "What do you see?", "choices": ["Black", "Spinner"] }),
         ),
-        ("sticky.decide", json!({ "prompt": "Ship the player" })),
+        (
+            "sticky.async-ask",
+            json!({ "prompt": "Ship the player", "choices": ["Ship","Hold"] }),
+        ),
     ] {
         notes.push(id(&cli_ok(&flow, &env, action, input, None).await));
     }
-    let (question, decision) = (&notes[0], &notes[1]);
+    let (question, proposal) = (&notes[0], &notes[1]);
     let folder = tempfile::tempdir().unwrap();
     let shot = folder.path().join("shot.png");
     std::fs::write(&shot, b"ab").unwrap();
@@ -90,17 +93,6 @@ async fn an_answer_and_a_change_carry_files_the_agent_can_read() {
     let unknown =
         refused(answer_with(&client, question, SessionNoteAction::Answer, None, half).await);
     assert_eq!(unknown.code, ErrorCode::NotFound);
-    let approved = refused(
-        answer_with(
-            &client,
-            decision,
-            SessionNoteAction::Approve,
-            None,
-            vec![local()],
-        )
-        .await,
-    );
-    assert_eq!(approved.reason.as_deref(), Some("session_note_action"));
     let owners = || {
         let db = rusqlite::Connection::open(flow.daemon.data("db/host.db")).unwrap();
         let mut rows = db
@@ -157,20 +149,20 @@ async fn an_answer_and_a_change_carry_files_the_agent_can_read() {
 
     let changed = answer_with(
         &client,
-        decision,
-        SessionNoteAction::Change,
+        proposal,
+        SessionNoteAction::Answer,
         None,
         vec![local()],
     )
     .await
     .unwrap();
-    assert_eq!(changed.state, SessionNoteState::Changed);
+    assert_eq!(changed.state, SessionNoteState::Answered);
     assert_eq!(changed.response.as_deref(), Some("shot.png"));
     assert_eq!(
-        delivered_body(&flow, decision),
+        delivered_body(&flow, proposal),
         format!(
-            "Decision {decision} changed:\nAttached file (read from disk): {}\n\n\
-             You proposed: Ship the player",
+            "Async ask {proposal} answered:\nAttached file (read from disk): {}\n\n\
+             You asked: Ship the player",
             json!(shot)
         )
     );

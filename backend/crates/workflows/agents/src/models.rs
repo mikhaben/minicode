@@ -44,12 +44,51 @@ impl AgentService {
         caller: &HostSession,
         input: &Map<String, Value>,
     ) -> Result<Value, AgentFailure> {
-        if let Some(command) = input.get("command").and_then(Value::as_str) {
-            let action = contract::action_name(command);
-            if let Some(help) = crate::visuals::visuals_help(grant.mode, grant.app, &action) {
+        let action = input
+            .get("command")
+            .and_then(Value::as_str)
+            .map(contract::action_name);
+        if let Some(action) = &action {
+            if let Some(help) = crate::visuals::visuals_help(grant.mode, grant.app, action) {
                 return help;
             }
-            return contract::command_help(grant.mode, grant.app, &action);
+            if action != "team" && !action.starts_with("team.") {
+                return contract::command_help(grant.mode, grant.app, action);
+            }
+        }
+        let caller_id = caller.session.id.clone();
+        let mode = grant.mode;
+        let team = self
+            .sessions
+            .store()
+            .read(move |conn| {
+                let store = AgentStore::new(conn);
+                Ok(TeamAccess::read(
+                    &store,
+                    &caller_id,
+                    mode,
+                    store.active_team_of(&caller_id)?.is_some(),
+                )?)
+            })
+            .await?;
+        if let Some(action) = action {
+            let mut help = contract::command_help(grant.mode, grant.app, &action)?;
+            if action == "team" && team == TeamAccess::Parent {
+                if let Some(commands) = help["commands"].as_array_mut() {
+                    commands.retain(|item| team.allows(&item["command"]));
+                }
+                if let Some(group) = help.as_object_mut() {
+                    group.remove("examples");
+                }
+            } else if team == TeamAccess::None
+                || (action != "team" && !team.allows(&help["command"]))
+            {
+                return Err(AgentFailure::new(
+                    AgentErrorCode::Forbidden,
+                    "This command requires an active team.",
+                ));
+            }
+            return Ok(help);
         }
         let mut you = json!({ "sessionId": caller.session.id, "name": caller.session.title });
         if let Some(parent) = caller.session.parent_session_id.clone() {
@@ -61,20 +100,13 @@ impl AgentService {
             you["startedBy"] = json!({ "sessionId": parent, "name": name });
         }
         let has_parent = caller.session.parent_session_id.is_some();
-        let caller_id = caller.session.id.clone();
-        let active_team = self
-            .sessions
-            .store()
-            .read(move |conn| Ok(AgentStore::new(conn).active_team_of(&caller_id)?))
-            .await?;
-        let has_team = active_team.is_some();
-        let commands = scoped_commands(grant.mode, grant.app, has_parent, has_team);
+        let commands = scoped_commands(grant.mode, grant.app, has_parent, team);
         let mut help = json!({
             "you": you,
             "usage": USAGE,
             "commands": commands,
             "more": "minicode-cli help <command> lists a command's fields, e.g. minicode-cli help \
-                     artifacts write.",
+                     sessions read.",
         });
         if contract::allows(grant.mode, grant.app, "sessions.start") {
             help["reports"] = json!(REPORTS);
@@ -97,15 +129,18 @@ impl AgentService {
         let mut identity = self.identity(caller).await?;
         let read = caller.clone();
         let id = caller.session.id.clone();
-        let (turn, work, active_team) = SessionStore::read(self.sessions.store(), move |conn| {
-            let agents = AgentStore::new(conn);
-            let turn = agents.latest_turn(&id)?;
-            let work = agents.work_status(&read, session_needs_input(&read.session), &id)?;
-            let active_team = agents.active_team_of(&id)?;
-            Ok((turn, work, active_team))
-        })
-        .await
-        .map_err(|error| from_backend(error.into()))?;
+        let mode = grant.mode;
+        let (turn, work, active_team, team) =
+            SessionStore::read(self.sessions.store(), move |conn| {
+                let agents = AgentStore::new(conn);
+                let turn = agents.latest_turn(&id)?;
+                let work = agents.work_status(&read, session_needs_input(&read.session), &id)?;
+                let active_team = agents.active_team_of(&id)?;
+                let team = TeamAccess::read(&agents, &id, mode, active_team.is_some())?;
+                Ok((turn, work, active_team, team))
+            })
+            .await
+            .map_err(|error| from_backend(error.into()))?;
         let state = match turn {
             Some(turn) => to_value(turn.state),
             None if caller.run_id.is_some() => to_value(TurnState::Unknown),
@@ -122,7 +157,7 @@ impl AgentService {
             grant.mode,
             grant.app,
             caller.session.parent_session_id.is_some(),
-            active_team.is_some(),
+            team,
         );
         identity["coordination"] = self.inspect(caller, &grant.session_id).await?;
         self.guard(grant)?;
@@ -378,11 +413,40 @@ async fn write_catalogs(dir: PathBuf, catalog: &HostModelCatalog) -> BTreeMap<Ha
     .unwrap_or_default()
 }
 
-fn scoped_commands(mode: AgentMode, app: AppId, has_parent: bool, has_team: bool) -> Value {
-    let all = contract::commands(mode, app);
-    if mode != AgentMode::Own || (has_parent && has_team) {
-        return all;
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum TeamAccess {
+    None,
+    Parent,
+    Member,
+}
+
+impl TeamAccess {
+    fn read(
+        store: &AgentStore<'_>,
+        id: &str,
+        mode: AgentMode,
+        member: bool,
+    ) -> rusqlite::Result<Self> {
+        if member {
+            Ok(Self::Member)
+        } else if mode == AgentMode::Orchestrate && !store.parent_team_names(id)?.is_empty() {
+            Ok(Self::Parent)
+        } else {
+            Ok(Self::None)
+        }
     }
+
+    fn allows(self, command: &Value) -> bool {
+        match command.as_str() {
+            Some("team list" | "team read") => self != Self::None,
+            Some(name) if name.starts_with("team ") => self == Self::Member,
+            _ => true,
+        }
+    }
+}
+
+fn scoped_commands(mode: AgentMode, app: AppId, has_parent: bool, team: TeamAccess) -> Value {
+    let all = contract::commands(mode, app);
     let filtered: Vec<Value> = all
         .as_array()
         .into_iter()
@@ -391,26 +455,26 @@ fn scoped_commands(mode: AgentMode, app: AppId, has_parent: bool, has_team: bool
             let Some(name) = item["command"].as_str() else {
                 return true;
             };
-            if !has_parent && matches!(name, "sessions send" | "sessions ask" | "sessions answer") {
+            if mode == AgentMode::Own
+                && !has_parent
+                && matches!(name, "sessions send" | "sessions ask" | "sessions answer")
+            {
                 return false;
             }
-            if !has_team && name.starts_with("team ") {
-                return false;
-            }
-            true
+            team.allows(&item["command"])
         })
         .cloned()
         .collect();
     Value::Array(filtered)
 }
 
-fn capabilities(mode: AgentMode, app: AppId, has_parent: bool, has_team: bool) -> Value {
+fn capabilities(mode: AgentMode, app: AppId, has_parent: bool, team: TeamAccess) -> Value {
     let minicode = app == AppId::MINICODE;
     let orchestrate = mode == AgentMode::Orchestrate;
     let operator = mode == AgentMode::Operator;
     let can_send_parent = has_parent && !operator;
     let can_ask_parent = has_parent && !operator;
-    let commands: Vec<String> = scoped_commands(mode, app, has_parent, has_team)
+    let commands: Vec<String> = scoped_commands(mode, app, has_parent, team)
         .as_array()
         .into_iter()
         .flatten()
@@ -429,7 +493,7 @@ fn capabilities(mode: AgentMode, app: AppId, has_parent: bool, has_team: bool) -
         "canAskParent": can_ask_parent,
         "canAskChildren": orchestrate,
         "canInspectDeliveries": true,
-        "canUseTeam": minicode && (orchestrate || has_team),
+        "canUseTeam": minicode && team != TeamAccess::None,
         "canManageAutomations": orchestrate || operator,
         "canUseStickyNotes": minicode,
         "canUseBadges": minicode,

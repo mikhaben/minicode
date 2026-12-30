@@ -1,0 +1,10 @@
+{
+  "t": "hello",
+  "protocol": 8,
+  "client": {
+    "id": "0199b2c4-7e10-7a3d-9c1e-5f8a2b3c4d5e",
+    "kind": "cli",
+    "name": "minicode-host"
+  },
+  "features": ["binary"]
+}

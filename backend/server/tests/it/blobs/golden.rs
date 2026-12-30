@@ -86,5 +86,5 @@ async fn attachments() {
     };
     client.call::<BlobsRead>(params).await.unwrap_err();
 
-    assert_golden("blobs", "attachments_g7", &recorder);
+    assert_golden("blobs", "attachments_g8", &recorder);
 }

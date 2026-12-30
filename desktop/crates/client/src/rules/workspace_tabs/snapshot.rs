@@ -1,7 +1,6 @@
 use std::collections::{BTreeMap, HashSet};
 
 use minicode_protocol::HarnessId;
-use minicode_protocol::artifacts::ArtifactKind;
 use minicode_protocol::sessions::RuntimeMode;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -10,10 +9,10 @@ use super::super::appearance_prefs::js_value_number;
 use super::super::paths::{path_key, trim_slash};
 use super::project_return::memory_set;
 use super::{
-    ArtifactTabSource, BackendTerminal, ChangeKind, CommitTabSource, DOCK_VIEWPORT, DockSide,
-    EditorPane, FilePaneTab, ProjectReturnMemory, ProjectTerminalDock, SessionChangesSource,
-    SubagentTabSource, TabSession, WorkspaceTab, clamp_dock_size, is_false, is_terminal_tab,
-    new_tab, normalize_workspace_tabs, reconcile_project_return,
+    BackendTerminal, ChangeKind, CommitTabSource, DOCK_VIEWPORT, DockSide, EditorPane, FilePaneTab,
+    ProjectReturnMemory, ProjectTerminalDock, SessionChangesSource, SubagentTabSource, TabSession,
+    WorkspaceTab, clamp_dock_size, is_false, is_terminal_tab, new_tab, normalize_workspace_tabs,
+    reconcile_project_return,
 };
 use minicode_kernel::js_trim;
 
@@ -478,10 +477,6 @@ fn sanitize_file(raw: &Value) -> Option<FilePaneTab> {
     let path = non_empty_str(value.get("path")?)?;
     let cwd = non_empty_str(value.get("cwd")?)?;
     let flag = |name: &str| value.get(name) == Some(&Value::Bool(true));
-    let artifact = value.get("artifact").map(sanitize_artifact);
-    if artifact.as_ref().is_some_and(Option::is_none) {
-        return None;
-    }
     let subagent = value.get("subagent").map(sanitize_subagent);
     if subagent.as_ref().is_some_and(Option::is_none) {
         return None;
@@ -494,8 +489,7 @@ fn sanitize_file(raw: &Value) -> Option<FilePaneTab> {
     if session_changes.as_ref().is_some_and(Option::is_none) {
         return None;
     }
-    let (artifact, subagent, commit, session_changes) = (
-        artifact.flatten(),
+    let (subagent, commit, session_changes) = (
         subagent.flatten(),
         commit.flatten(),
         session_changes.flatten(),
@@ -540,7 +534,6 @@ fn sanitize_file(raw: &Value) -> Option<FilePaneTab> {
         change_kind,
         session_changes,
         commit,
-        artifact,
         subagent,
         terminal_detached: terminal && backend_terminal.is_none(),
         backend_terminal,
@@ -573,21 +566,6 @@ fn optional_name(value: Option<&Value>) -> Result<Option<String>, ()> {
             .map(|text| Some(text.to_owned()))
             .ok_or(()),
     }
-}
-
-fn sanitize_artifact(raw: &Value) -> Option<ArtifactTabSource> {
-    let value = raw.as_object()?;
-    let kind = match value.get("kind")?.as_str()? {
-        "document" => ArtifactKind::Document,
-        "html" => ArtifactKind::Html,
-        _ => return None,
-    };
-    Some(ArtifactTabSource {
-        id: non_empty_str(value.get("id")?)?.to_owned(),
-        title: value.get("title")?.as_str()?.to_owned(),
-        kind,
-        env: optional_name(value.get("env")).ok()?,
-    })
 }
 
 fn sanitize_subagent(raw: &Value) -> Option<SubagentTabSource> {

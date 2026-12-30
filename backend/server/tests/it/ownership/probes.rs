@@ -29,7 +29,6 @@ const MINIBOT: AppId = AppId::new("minibot");
 const BLOB: &str = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const UPLOADING_BLOB: &str = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const AUTOMATION: &str = "minicode-only-automation";
-const ARTIFACT: &str = "minicode-only-artifact";
 const FOLDER: &str = "minicode-only-folder";
 const DOCUMENT: &str = "minicode-only-document";
 const SESSION_NOTE: &str = "minicode-only-session-note";
@@ -49,7 +48,6 @@ struct Ids {
     blob: String,
     terminal: String,
     automation: String,
-    artifact: String,
     notification: String,
     folder: String,
     document: String,
@@ -69,7 +67,6 @@ impl Ids {
             &self.blob,
             &self.terminal,
             &self.automation,
-            &self.artifact,
             &self.notification,
             &self.folder,
             &self.document,
@@ -92,7 +89,6 @@ impl Ids {
             blob: like(&self.blob),
             terminal: like(&self.terminal),
             automation: like(&self.automation),
-            artifact: like(&self.artifact),
             notification: like(&self.notification),
             folder: like(&self.folder),
             document: like(&self.document),
@@ -142,8 +138,7 @@ fn params(method: &str, ids: &Ids) -> Value {
             "time": "09:00", "dayOfWeek": 1 }]
     });
     match method {
-        "artifacts.list"
-        | "automations.links"
+        "automations.links"
         | "commands.list"
         | "sessions.cancel"
         | "sessions.compact"
@@ -233,7 +228,6 @@ fn params(method: &str, ids: &Ids) -> Value {
         "automations.grant" => json!({ "id": ids.automation, "sessionId": session }),
         "automations.markIssueSeen" => json!({ "id": ids.automation, "at": 1 }),
         "automations.upsert" => json!({ "automation": automation, "mustExist": true }),
-        "artifacts.get" => json!({ "id": ids.artifact }),
         "sessionNotes.respond" => {
             json!({ "noteId": ids.session_note, "action": "answer", "text": "yes" })
         }
@@ -371,7 +365,6 @@ async fn records(client: &TestClient, states: &[&Ids]) -> Value {
     for method in [
         "reminders.list",
         "terminals.status",
-        "artifacts.get",
         "client.document.get",
         "sessionNotes.list",
     ] {
@@ -498,7 +491,6 @@ async fn minicodes_records(flow: &Flow, minicode: &TestClient) -> (Ids, Ids) {
         blob: BLOB.to_owned(),
         terminal,
         automation: AUTOMATION.to_owned(),
-        artifact: ARTIFACT.to_owned(),
         notification: String::new(),
         folder: FOLDER.to_owned(),
         document: DOCUMENT.to_owned(),
@@ -532,12 +524,6 @@ async fn minicodes_records(flow: &Flow, minicode: &TestClient) -> (Ids, Ids) {
     )
     .await;
     let db = rusqlite::Connection::open(flow.daemon.data("db/host.db")).unwrap();
-    db.execute(
-        "INSERT INTO artifacts (id, session_id, kind, title, body, source_cwd, created_at, \
-         updated_at) VALUES (?1, ?2, 'document', 'Report', '# Report', NULL, 1, 1)",
-        [ARTIFACT, settled.as_str()],
-    )
-    .unwrap();
     db.execute(
         "INSERT INTO agent_session_notes (id, session_id, kind, text, multi_select, state, \
          created_at) VALUES (?1, ?2, 'question', 'Ship it?', 0, 'open', 1)",

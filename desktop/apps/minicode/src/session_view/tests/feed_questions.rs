@@ -129,7 +129,7 @@ fn place(placement: &str, cx: &mut gpui::VisualTestContext) {
 }
 
 #[gpui::test]
-fn async_question_and_decision_actions_limits_errors_and_resolved_history_in_feed(
+fn async_question_actions_limits_errors_and_resolved_history_in_feed(
     cx: &mut gpui::TestAppContext,
 ) {
     let opened = opened(cx);
@@ -158,9 +158,9 @@ fn async_question_and_decision_actions_limits_errors_and_resolved_history_in_fee
                     ),
                     note(
                         "d-split",
-                        "decision",
+                        "question",
                         "open",
-                        json!({ "text": "Split migration into two commits" }),
+                        json!({ "text": "Split migration into two commits", "choices": ["Split", "Keep together"] }),
                     ),
                     note(
                         "q-done",
@@ -180,7 +180,7 @@ fn async_question_and_decision_actions_limits_errors_and_resolved_history_in_fee
 
     assert!(
         opened.cx.debug_bounds("pins-pill").is_none(),
-        "only async questions/decisions must keep the floating pill hidden"
+        "only async questions must keep the floating pill hidden"
     );
     assert!(
         opened.cx.debug_bounds(QUESTION_ATTACH).is_none(),
@@ -207,8 +207,15 @@ fn async_question_and_decision_actions_limits_errors_and_resolved_history_in_fee
     settle(opened.cx);
     assert!(opened.cx.debug_bounds("qa-body-qa:sticky:q-done").is_none());
 
+    assert!(opened.cx.debug_bounds("question-quick-choices").is_some());
+    assert!(
+        opened
+            .cx
+            .debug_bounds("question-continue-sticky-note:q-choice")
+            .is_none()
+    );
     click(opened.cx, "question-option-sticky-note:q-choice-choice-1");
-    click(opened.cx, "question-continue-sticky-note:q-choice");
+    assert_eq!(calls.borrow().len(), 1);
     settle(opened.cx);
     assert_eq!(
         calls.borrow().last(),
@@ -288,16 +295,15 @@ fn async_question_and_decision_actions_limits_errors_and_resolved_history_in_fee
     );
 
     click(opened.cx, crate::question_form::QUESTION_QUEUE_NEXT);
-    click(opened.cx, "question-option-sticky-note:d-split-approve");
-    click(opened.cx, "question-continue-sticky-note:d-split");
+    click(opened.cx, "question-option-sticky-note:d-split-choice-0");
     settle(opened.cx);
     assert_eq!(
         calls.borrow().last(),
         Some(&PinCall::Respond {
             note_id: "d-split".into(),
-            action: PinAction::Approve,
+            action: PinAction::Answer,
             text: None,
-            choices: Vec::new(),
+            choices: vec!["Split".into()],
         })
     );
 
@@ -309,7 +315,7 @@ fn async_question_and_decision_actions_limits_errors_and_resolved_history_in_fee
     assert_eq!(
         calls.borrow().len(),
         before,
-        "Change without text sends nothing"
+        "Other without text sends nothing"
     );
     let d_form = opened
         .view
@@ -326,7 +332,7 @@ fn async_question_and_decision_actions_limits_errors_and_resolved_history_in_fee
         calls.borrow().last(),
         Some(&PinCall::Respond {
             note_id: "d-split".into(),
-            action: PinAction::Change,
+            action: PinAction::Answer,
             text: Some("Keep it in one atomic migration".into()),
             choices: Vec::new(),
         })
@@ -355,9 +361,9 @@ fn async_question_and_decision_actions_limits_errors_and_resolved_history_in_fee
             pins.apply(
                 vec![note(
                     "d-split",
-                    "decision",
+                    "question",
                     "open",
-                    json!({ "text": "Split migration into two commits" }),
+                    json!({ "text": "Split migration into two commits", "choices": ["Split", "Keep together"] }),
                 )],
                 cx,
             );
@@ -370,7 +376,7 @@ fn async_question_and_decision_actions_limits_errors_and_resolved_history_in_fee
             .cx
             .debug_bounds("question-card-sticky-note:d-split")
             .is_some(),
-        "fresh snapshot restores the open decision card"
+        "fresh snapshot restores the open question card"
     );
     assert_eq!(
         d_field.read_with(opened.cx, |field, _| field.text().to_owned()),
@@ -404,15 +410,9 @@ fn mixed_sync_and_async_questions_collapse_independently_and_keep_composer_visib
                     ),
                     note(
                         "d1",
-                        "decision",
+                        "question",
                         "open",
-                        json!({ "text": "Drop queued calls on disconnect" }),
-                    ),
-                    note(
-                        "n1",
-                        "note",
-                        "open",
-                        json!({ "text": "ACPI outlier filter is enabled" }),
+                        json!({ "choices": ["Drop","Keep"], "text": "Drop queued calls on disconnect" }),
                     ),
                 ],
                 cx,
@@ -427,13 +427,6 @@ fn mixed_sync_and_async_questions_collapse_independently_and_keep_composer_visib
             .read_with(opened.cx, |view, _| view.question_forms().len()),
         3,
         "1 native blocking + 2 async sticky cards share the sticky feed area"
-    );
-    assert_eq!(
-        opened
-            .view
-            .read_with(opened.cx, |view, cx| view.pins.read(cx).counts().open),
-        1,
-        "floating pill counts only the 1 plain sticky note"
     );
 
     let native_expanded = opened
@@ -477,7 +470,7 @@ fn mixed_sync_and_async_questions_collapse_independently_and_keep_composer_visib
             .cx
             .debug_bounds("question-option-sticky-note:d1-approve")
             .is_some(),
-        "sibling decision stays expanded independently"
+        "sibling question stays expanded independently"
     );
     assert!(
         opened
@@ -656,18 +649,10 @@ fn capture_feed_questions_and_compact_cards() {
             ),
             note(
                 "d-queue",
-                "decision",
+                "question",
                 "open",
                 json!({
-                    "text": "Drop queued calls immediately when a client disconnects before hitting the admission gate."
-                }),
-            ),
-            note(
-                "n-acpi",
-                "note",
-                "open",
-                json!({
-                    "text": "ACPI sensor outlier filter is active on both boxes; transient thermal spikes stay ignored."
+                    "choices": ["Drop","Keep"], "text": "Drop queued calls immediately when a client disconnects before hitting the admission gate."
                 }),
             ),
             note(
@@ -686,7 +671,7 @@ fn capture_feed_questions_and_compact_cards() {
                        lightness: u8,
                        box_size: Option<(f32, f32)>,
                        collapse_indices: &[usize],
-                       open_pill_notes: bool,
+                       open_tasks: bool,
                        expand_resolved: bool| {
         let runtime = minicode_connection::runtime().expect("capture runtime");
         let mut capture = Capture::new(minicode_ui::IconAssets);
@@ -764,10 +749,9 @@ fn capture_feed_questions_and_compact_cards() {
                     view.transcript.toggle_row("qa:sticky:q-port", true);
                     cx.notify();
                 }
-                if open_pill_notes {
+                if open_tasks {
                     view.pins.update(cx, |pins, cx| {
                         pins.set_pill_open(true, cx);
-                        pins.set_popover_tab(crate::pins::PopoverTab::Notes, cx);
                     });
                 }
             });
@@ -885,7 +869,12 @@ fn files_pasted_into_an_async_answer_send_with_it_and_need_no_words(cx: &mut gpu
                 "open",
                 json!({ "choices": ["Black", "Spinner"] }),
             ),
-            note("d-ship", "decision", "open", json!({})),
+            note(
+                "d-ship",
+                "question",
+                "open",
+                json!({"choices":["Ship","Wait"]}),
+            ),
         ],
     );
     let dir = tempfile::tempdir().expect("a temporary folder");
@@ -927,7 +916,6 @@ fn files_pasted_into_an_async_answer_send_with_it_and_need_no_words(cx: &mut gpu
     );
 
     click(opened.cx, "question-option-choice-0");
-    click(opened.cx, "question-continue-sticky-note:q-look");
     settle(opened.cx);
     assert!(
         recorder.files.borrow().is_empty(),
@@ -936,7 +924,15 @@ fn files_pasted_into_an_async_answer_send_with_it_and_need_no_words(cx: &mut gpu
 
     opened.view.update(opened.cx, |view, cx| {
         view.pins.update(cx, |pins, cx| {
-            pins.apply(vec![note("d-ship", "decision", "open", json!({}))], cx)
+            pins.apply(
+                vec![note(
+                    "d-ship",
+                    "question",
+                    "open",
+                    json!({"choices":["Ship","Wait"]}),
+                )],
+                cx,
+            )
         });
     });
     settle(opened.cx);
@@ -948,7 +944,7 @@ fn files_pasted_into_an_async_answer_send_with_it_and_need_no_words(cx: &mut gpu
         recorder.calls.borrow().last(),
         Some(&PinCall::Respond {
             note_id: "d-ship".into(),
-            action: PinAction::Change,
+            action: PinAction::Answer,
             text: None,
             choices: Vec::new(),
         })

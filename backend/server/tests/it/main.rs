@@ -4,7 +4,6 @@
 )]
 
 mod accounts;
-mod artifacts;
 mod automations;
 mod backend;
 mod blobs;

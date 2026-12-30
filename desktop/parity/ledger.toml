@@ -1347,30 +1347,6 @@ behavior = [
 native = "wip"
 
 [[row]]
-id = "minicode-artifacts"
-app = "minicode"
-area = "HTML artifacts"
-source = "2480398f687a780d56f9f025c1c43c9c87454e66:apps/minicode-pc/src/features/artifacts/ui/HtmlArtifactFrame.tsx"
-state_ids = []
-behavior = [
-  "minicode-native artifact_window::page::tests::the_bootstrap_leads_the_head_and_never_precedes_the_doctype",
-  "minicode-native artifact_window::page::tests::the_page_carries_the_app_theme_as_its_named_colors",
-  "minicode-native artifact_window::page::tests::the_policy_names_no_network_source",
-  "minicode-native artifact_window::page::tests::only_the_page_itself_serves_and_loads",
-  "minicode-native artifact_window::page::tests::only_a_web_link_the_reader_clicked_opens",
-  "minicode-native artifact_window::page::tests::a_page_over_the_daemons_cap_names_the_cap_and_its_length",
-  "minicode-native artifact_window::tests::a_visual_shows_its_page_and_a_later_failure_keeps_it",
-  "minicode-native artifact_window::tests::a_visual_that_cannot_show_says_why",
-  "minicode-connection::environment_recovery a_following_remote_subscription_reopens_after_environment_offline_without_redialing_local",
-  "minicode-native workspace::flow::mock::shell_routing::a_visual_handed_to_the_browser_is_written_into_the_data_root_and_opened_from_there",
-]
-native = "wip"
-notes = [
-  "A visual opens in its own wry window on macOS (root plan HTML artifacts decision); the webview itself needs an owner check in a real session at the end-of-port pass. Linux writes its body to <data-root>/visuals/<id>.html and opens that in the system browser (captain decision, shell audit row 9).",
-  "Native exception (captain decision, shell audit row 16): React shows a visual in a tab; native keeps the separate Visual window on macOS.",
-]
-
-[[row]]
 id = "minicode-shortcuts"
 app = "minicode"
 area = "Keyboard shortcuts and double-Escape stop"
@@ -3309,7 +3285,6 @@ area = "Behavior"
 source = "2480398f687a780d56f9f025c1c43c9c87454e66:apps/minicode-pc/src/app/App.characterization.test.ts: agents: opens an agent's report from the overview in its own tab"
 state_ids = []
 behavior = [
-  "minicode-native workspace::flow::mock::journeys::agents_opens_an_agents_report_from_the_overview_in_its_own_tab",
 ]
 native = "wip"
 
@@ -4331,21 +4306,6 @@ behavior = [
 ]
 native = "wip"
 phase = 3
-
-[[row]]
-id = "minicode-document-artifacts"
-app = "minicode"
-area = "Artifacts: read-only markdown documents and retained errors"
-source = "2480398f687a780d56f9f025c1c43c9c87454e66:apps/minicode-pc/src/features/artifacts/ui/ArtifactView.tsx"
-state_ids = [
-  "minicode-view-long-session",
-]
-behavior = [
-  "minicode-native artifacts::tests::a_document_shows_its_lines_as_written_and_a_later_failure_keeps_it",
-  "minicode-native workspace::artifact_tabs::tests::artifact_file_links_keep_the_artifacts_machine_instead_of_opening_a_local_twin",
-]
-native = "wip"
-phase = 2
 
 [[row]]
 id = "minicode-notification-delivery"

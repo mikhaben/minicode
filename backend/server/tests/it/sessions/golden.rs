@@ -163,7 +163,7 @@ async fn chat_view() {
         )
         .await;
     golden.read_transcript(&session).await;
-    assert_golden("sessions", "chat_view_g7", &golden.recorder);
+    assert_golden("sessions", "chat_view_g8", &golden.recorder);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -183,7 +183,7 @@ async fn compact() {
     follower.until("the second compaction", settled(2)).await;
     golden.read_transcript(&session).await;
     golden.read_list().await;
-    assert_golden("sessions", "compact_g7", &golden.recorder);
+    assert_golden("sessions", "compact_g8", &golden.recorder);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -215,7 +215,7 @@ async fn configure_d230() {
     golden.read_transcript(&session).await;
     let starts = golden.flow.fake.starts();
     assert_eq!(starts.len(), 2, "{starts:#?}");
-    assert_golden("sessions", "configure_d230_g7", &golden.recorder);
+    assert_golden("sessions", "configure_d230_g8", &golden.recorder);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -257,7 +257,7 @@ async fn drafts_cards_v2_d230() {
         .await;
     follower.until("the note's turn", settled(1)).await;
     golden.read_transcript(&session).await;
-    assert_golden("sessions", "drafts_cards_v2_d230_g7", &golden.recorder);
+    assert_golden("sessions", "drafts_cards_v2_d230_g8", &golden.recorder);
 }
 
 fn alias_root(flow: &Flow, recorder: &Recorder) {
@@ -344,7 +344,7 @@ async fn search() {
     };
     client.call::<SessionsSearch>(unknown).await.unwrap_err();
 
-    assert_golden("sessions", "search_g7", &recorder);
+    assert_golden("sessions", "search_g8", &recorder);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -417,7 +417,7 @@ async fn folders() {
     drop(topic);
     mirror.flush(&recorder, 1).await;
 
-    assert_golden("sessions", "folders_g7", &recorder);
+    assert_golden("sessions", "folders_g8", &recorder);
 }
 
 async fn read_transcript(client: &TestClient, recorder: &Recorder, session: &str, ends: usize) {
@@ -512,7 +512,7 @@ async fn restart_continue() {
         crate::support::fake::user_texts(&log),
         ["Count", "Continue from where you left off."]
     );
-    assert_golden("sessions", "restart_continue_g7", &recorder);
+    assert_golden("sessions", "restart_continue_g8", &recorder);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -604,7 +604,7 @@ async fn delete() {
     client.call::<BlobsRead>(read).await.unwrap_err();
     mirror.flush(&recorder, 0).await;
 
-    assert_golden("sessions", "delete_g7", &recorder);
+    assert_golden("sessions", "delete_g8", &recorder);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -689,7 +689,7 @@ async fn metadata() {
     recorder.step("list the project's sessions");
     read_list(&client, &recorder, &project, 1).await;
 
-    assert_golden("sessions", "metadata_g7", &recorder);
+    assert_golden("sessions", "metadata_g8", &recorder);
 }
 
 async fn queue_follow_ups(client: &TestClient) {
@@ -772,7 +772,7 @@ async fn queue_stop_resume() {
             "Now count back"
         ]
     );
-    assert_golden("sessions", "queue_stop_resume_g7", &golden.recorder);
+    assert_golden("sessions", "queue_stop_resume_g8", &golden.recorder);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -814,7 +814,7 @@ async fn queue_steer_turn_metrics() {
         .filter(|line| line["priority"] == "now")
         .collect();
     assert_eq!(steered.len(), 1, "{steered:#?}");
-    assert_golden("sessions", "queue_steer_turn_metrics_g7", &golden.recorder);
+    assert_golden("sessions", "queue_steer_turn_metrics_g8", &golden.recorder);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -884,5 +884,5 @@ async fn queue_hold() {
         crate::support::fake::user_texts(&golden.flow.fake.log()),
         ["List the files", "Then read the README"]
     );
-    assert_golden("sessions", "queue_hold_g7", &golden.recorder);
+    assert_golden("sessions", "queue_hold_g8", &golden.recorder);
 }

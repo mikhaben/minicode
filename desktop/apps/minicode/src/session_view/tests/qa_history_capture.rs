@@ -100,10 +100,10 @@ fn capture_answered_question_history() {
             ),
             note(
                 "d-queue",
-                "decision",
-                "approved",
+                "question",
+                "answered",
                 json!({
-                    "text": "Drop queued calls immediately on disconnect",
+                    "text": "Drop queued calls immediately on disconnect", "response":"Drop","choices":["Drop","Keep"],
                     "resolvedBy": "user",
                     "resolvedAt": 2_500
                 }),

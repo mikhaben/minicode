@@ -15,7 +15,6 @@ use crate::{
     AgentAccountUsage, AgentAutomations, AgentCaller, AgentMachines, AgentRemoteChildren,
     AgentsDeps, RemoteChildrenDb,
 };
-use minicode_artifacts::ArtifactsService;
 use minicode_context::notes::NotesService;
 use minicode_git::removal::SessionsOf;
 use minicode_git::worktrees::WorktreeService;
@@ -68,7 +67,6 @@ pub(crate) struct AgentService {
     pub(crate) settings: SettingsService,
     pub(crate) presentation: Presentation,
     receipts: AgentReceipts,
-    pub(crate) artifacts: ArtifactsService,
     pub(crate) models_dir: PathBuf,
     pub(crate) attributes: ModuleAttributes,
     pub(crate) badges: Badges,
@@ -92,7 +90,6 @@ impl AgentService {
             settings,
             presentation,
             links: _,
-            artifacts,
             models_dir,
             attributes,
             badges,
@@ -113,7 +110,6 @@ impl AgentService {
             notes,
             settings,
             presentation,
-            artifacts,
             models_dir,
             attributes,
             badges,
@@ -334,11 +330,6 @@ impl AgentService {
             AgentAction::MachinesList => self.machines_list(grant).await,
             AgentAction::MachinesStatus => self.machines_status(grant, input).await,
             AgentAction::ModelsList => self.models(grant, &caller, input).await,
-            AgentAction::ArtifactsWrite => {
-                self.write_artifact(grant, &caller, input, request_id).await
-            }
-            AgentAction::ArtifactsList => self.list_artifacts(grant).await,
-            AgentAction::ArtifactsRead => self.read_artifact(grant, input).await,
             AgentAction::SessionsRead => self.read_session(grant, &caller, input).await,
             AgentAction::SessionsPause => {
                 let (owner, request) = (grant.session_id.clone(), request_id.to_owned());
@@ -509,9 +500,7 @@ impl AgentService {
             AgentAction::BadgeSet => self.set_badge(grant, input).await,
             AgentAction::BadgeClear => self.clear_badge(grant, input).await,
             AgentAction::VisualsShow => self.show_visual(grant, input).await,
-            AgentAction::StickyAdd | AgentAction::StickyAsyncAsk | AgentAction::StickyDecide => {
-                self.add_sticky(grant, action, input).await
-            }
+            AgentAction::StickyAsyncAsk => self.add_sticky(grant, input).await,
             AgentAction::StickyResolve => self.resolve_sticky(grant, input).await,
             AgentAction::StickyList => self.list_stickies(grant, input).await,
         }

@@ -19,10 +19,8 @@ function pin(id: string, kind: SessionNote["kind"], state: SessionNote["state"] 
 }
 
 describe("which pin waits on the user", () => {
-  it("counts open questions and decisions, never a plain note or a resolved ask", () => {
+  it("counts open questions and skips resolved questions", () => {
     expect(pinWaitsOnUser(pin("1", "question"))).toBe(true);
-    expect(pinWaitsOnUser(pin("2", "decision"))).toBe(true);
-    expect(pinWaitsOnUser(pin("3", "note"))).toBe(false);
     expect(pinWaitsOnUser(pin("4", "question", "answered"))).toBe(false);
   });
 });
@@ -30,13 +28,12 @@ describe("which pin waits on the user", () => {
 describe("pin groups", () => {
   it("leads open pins with those waiting on the user, oldest first, and folds the rest newest first", () => {
     const groups = sessionPinGroups([
-      pin("1", "note"),
-      pin("2", "decision"),
+      pin("2", "question"),
       pin("3", "question", "answered", { resolvedAt: 10 }),
       pin("4", "question"),
-      pin("5", "note", "dismissed", { resolvedAt: 20 }),
+      pin("5", "question", "dismissed", { resolvedAt: 20 }),
     ]);
-    expect(groups.open.map((note) => note.id)).toEqual(["2", "4", "1"]);
+    expect(groups.open.map((note) => note.id)).toEqual(["2", "4"]);
     expect(groups.resolved.map((note) => note.id)).toEqual(["5", "3"]);
   });
 });
@@ -57,19 +54,19 @@ describe("pinned summary", () => {
   });
 
   it("counts tasks by state and open, waiting and resolved pins", () => {
-    expect(pinnedSummary(tasks, [pin("1", "question"), pin("2", "note"), pin("3", "decision", "approved")])).toEqual({
+    expect(pinnedSummary(tasks, [pin("1", "question"), pin("2", "question"), pin("3", "question", "answered")])).toEqual({
       tasks: { completed: 1, in_progress: 1, cancelled: 1, pending: 1, total: 4 },
       open: 2,
-      waiting: 1,
+      waiting: 2,
       resolved: 1,
     });
   });
 
   it("reads the pill's counts for VoiceOver", () => {
-    const summary = pinnedSummary(tasks, [pin("1", "question"), pin("2", "note")])!;
-    expect(pinnedPillLabel(summary)).toBe("Tasks, 4 total, 1 in progress, 1 done, 1 canceled, 1 to do. Sticky notes, 2 open, 1 waiting for you");
-    expect(pinnedPillLabel(pinnedSummary({ items: [{ text: "a", status: "pending" }] }, [pin("1", "note", "dismissed")])!))
-      .toBe("Tasks, 1 total, 1 to do. Sticky notes, 1 resolved");
+    const summary = pinnedSummary(tasks, [pin("1", "question"), pin("2", "question")])!;
+    expect(pinnedPillLabel(summary)).toBe("Tasks, 4 total, 1 in progress, 1 done, 1 canceled, 1 to do. Questions, 2 open, 2 waiting for you");
+    expect(pinnedPillLabel(pinnedSummary({ items: [{ text: "a", status: "pending" }] }, [pin("1", "question", "dismissed")])!))
+      .toBe("Tasks, 1 total, 1 to do. Questions, 1 resolved");
   });
 });
 
@@ -82,34 +79,23 @@ describe("pin responses", () => {
     expect(pinResponse(pin("1", "question"), "answer", "", [])).toBeUndefined();
   });
 
-  it("approves a decision without text and changes it only with text", () => {
-    expect(pinResponse(pin("2", "decision"), "approve")).toEqual({ noteId: "2", action: "approve" });
-    expect(pinResponse(pin("2", "decision"), "change", "")).toBeUndefined();
-    expect(pinResponse(pin("2", "decision"), "change", "Use 24-hour")).toEqual({ noteId: "2", action: "change", text: "Use 24-hour" });
-  });
-
-  it("refuses actions of the wrong kind and any response to a resolved pin", () => {
-    expect(pinResponse(pin("3", "note"), "approve")).toBeUndefined();
-    expect(pinResponse(pin("1", "question"), "approve")).toBeUndefined();
-    expect(pinResponse(pin("2", "decision"), "answer", "x")).toBeUndefined();
+  it("refuses a response to a resolved question", () => {
     expect(pinResponse(pin("1", "question", "dismissed"), "answer", "x")).toBeUndefined();
   });
 
   it("words a resolved pin's outcome", () => {
     expect(pinOutcome(pin("1", "question", "answered", { response: "Fall back" }))).toBe("Answered: Fall back");
     expect(pinOutcome(pin("1", "question", "answered", { response: "CSV\nJSON\nLater" }))).toBe("Answered: CSV, JSON, Later");
-    expect(pinOutcome(pin("2", "decision", "changed", { response: "Grey it" }))).toBe("Changed: Grey it");
-    expect(pinOutcome(pin("2", "decision", "approved"))).toBe("Approved");
-    expect(pinOutcome(pin("3", "note", "dismissed"))).toBe("Dismissed");
-    expect(pinOutcome(pin("3", "note", "resolved"))).toBe("Resolved");
+    expect(pinOutcome(pin("3", "question", "dismissed"))).toBe("Dismissed");
+    expect(pinOutcome(pin("3", "question", "resolved"))).toBe("Resolved");
   });
 });
 
 describe("pin wire calls", () => {
   it("lists, responds and dismisses through the session pin methods on the given machine", async () => {
-    const call = vi.fn(async (method: string) => (method === "sessionNotes.list" ? { notes: [pin("1", "note")] } : null));
+    const call = vi.fn(async (method: string) => (method === "sessionNotes.list" ? { notes: [pin("1", "question")] } : null));
     const host = { call } as unknown as Pick<HostDataSource, "call">;
-    await expect(listSessionPins(host, "s1", { env: "m1" })).resolves.toEqual([pin("1", "note")]);
+    await expect(listSessionPins(host, "s1", { env: "m1" })).resolves.toEqual([pin("1", "question")]);
     await respondSessionPin(host, { noteId: "1", action: "answer", text: "yes" }, { env: "m1" });
     await dismissSessionPin(host, "1", { env: "m1" });
     expect(call.mock.calls).toEqual([

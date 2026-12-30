@@ -22,7 +22,7 @@ use minicode_ui::popover::{Align, Anchor, AnchorSlot, PopoverOptions};
 use minicode_ui::type_scale::{PX_12, TypeScaled};
 
 pub use crate::device::APPEARANCE_STORAGE_KEY as STORAGE_KEY;
-pub const TASKS_PLACEMENT: &str = "Tasks and sticky notes";
+pub const TASKS_PLACEMENT: &str = "Tasks";
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -602,7 +602,7 @@ impl Render for AppearancePage {
                             &[(TASKS_DOCKED, "Docked"), (TASKS_FLOATING, "Floating")],
                             |p, value| p.tasks_placement = value,
                             cx,
-                        ).description("Docked shows the agent's tasks and sticky notes under the conversation. Floating keeps them behind a pill at the top right.")),
+                        ).description("Docked shows the agent's tasks under the conversation. Floating keeps them behind a pill at the top right.")),
                 )
                 .into_any_element();
         }

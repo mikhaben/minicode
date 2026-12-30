@@ -161,17 +161,14 @@ fn top_right_controls_order_prompts_then_pins_then_overview_with_and_without_abs
         .cx
         .debug_bounds("prompt-history")
         .expect("prompt history pill");
-    let pins = opened
-        .cx
-        .debug_bounds("pins-pill")
-        .expect("tasks and notes pill");
+    let pins = opened.cx.debug_bounds("pins-pill").expect("tasks pill");
     let overview = opened
         .cx
         .debug_bounds("overview-toggle")
         .expect("overview toggle");
     assert!(
         prompt.right() <= pins.left() && pins.right() <= overview.left(),
-        "top-right order must be prompt history, tasks+notes, overview: {prompt:?} {pins:?} {overview:?}"
+        "top-right order must be prompt history, tasks, overview: {prompt:?} {pins:?} {overview:?}"
     );
 
     opened.view.update(opened.cx, |view, cx| {
@@ -198,7 +195,7 @@ fn top_right_controls_order_prompts_then_pins_then_overview_with_and_without_abs
     settle(opened.cx);
     assert!(
         opened.cx.debug_bounds("pins-pill").is_none(),
-        "absent tasks and notes hide pins pill"
+        "absent tasks hide pins pill"
     );
     let prompt = opened
         .cx
@@ -252,9 +249,7 @@ fn floating_popover_stays_above_the_composer_dock_in_a_small_session_pane(
 }
 
 #[gpui::test]
-fn async_questions_and_decisions_render_in_sticky_feed_area_and_not_in_pill(
-    cx: &mut gpui::TestAppContext,
-) {
+fn async_questions_render_in_sticky_feed_area_and_not_in_pill(cx: &mut gpui::TestAppContext) {
     let opened = opened(cx);
     opened.cx.update(|_, cx| cx.set_reduce_motion(true));
     opened.cx.simulate_resize(gpui::size(px(1280.), px(820.)));
@@ -274,7 +269,7 @@ fn async_questions_and_decisions_render_in_sticky_feed_area_and_not_in_pill(
             {
                 "id": "d-async",
                 "sessionId": "s-1",
-                "kind": "decision",
+                "kind": "question", "choices": ["Drop","Keep"],
                 "text": "Split migration into two commits",
                 "state": "open",
                 "createdAt": 2
@@ -286,7 +281,7 @@ fn async_questions_and_decisions_render_in_sticky_feed_area_and_not_in_pill(
     settle(opened.cx);
     assert!(
         opened.cx.debug_bounds("pins-pill").is_none(),
-        "async questions and decisions alone must not show the floating pill"
+        "async questions alone must not show the floating pill"
     );
     assert!(
         opened
@@ -305,7 +300,7 @@ fn async_questions_and_decisions_render_in_sticky_feed_area_and_not_in_pill(
             .cx
             .debug_bounds("question-card-sticky-note:d-async")
             .is_some(),
-        "the next arrow shows the waiting decision"
+        "the next arrow shows the waiting question"
     );
     assert_eq!(
         opened
@@ -358,12 +353,6 @@ fn large_plan_bubble_stays_on_one_row_without_overflowing_top_controls(
     });
     opened.view.update(opened.cx, |view, cx| {
         view.step(snap, cx);
-        let notes: Vec<crate::pins::SessionNote> = serde_json::from_value(json!([
-            { "id": "n1", "sessionId": "s-1", "kind": "note", "text": "First sticky note", "state": "open", "createdAt": 1 },
-            { "id": "n2", "sessionId": "s-1", "kind": "note", "text": "Second sticky note", "state": "open", "createdAt": 2 }
-        ]))
-        .expect("plain notes");
-        view.pins.update(cx, |pins, cx| pins.apply(notes, cx));
     });
     settle(opened.cx);
 
@@ -392,8 +381,6 @@ fn large_plan_bubble_stays_on_one_row_without_overflowing_top_controls(
             "pins-count-done",
             "pins-count-cancelled",
             "pins-count-total",
-            "pins-count-separator",
-            "pins-count-sticky-notes",
         ] {
             let part = opened
                 .cx
@@ -433,18 +420,10 @@ fn capture_floating_path_and_switch_sheets() {
             {
                 "id": "d-queue",
                 "sessionId": "s-1",
-                "kind": "decision",
+                "kind": "question", "choices": ["Drop","Keep"],
                 "text": "Drop queued calls immediately when a client disconnects before hitting the admission gate.",
                 "state": "open",
                 "createdAt": 2
-            },
-            {
-                "id": "n-acpi",
-                "sessionId": "s-1",
-                "kind": "note",
-                "text": "ACPI sensor outlier filter is active on both boxes; transient thermal spikes stay ignored.",
-                "state": "open",
-                "createdAt": 3
             },
             {
                 "id": "q-port",
@@ -598,34 +577,11 @@ fn capture_floating_path_and_switch_sheets() {
         })
     };
 
-    let two_plain_notes = || -> Vec<crate::pins::SessionNote> {
-        serde_json::from_value(json!([
-            {
-                "id": "n-acpi",
-                "sessionId": "s-1",
-                "kind": "note",
-                "text": "ACPI sensor outlier filter is active on both boxes; transient thermal spikes stay ignored.",
-                "state": "open",
-                "createdAt": 1
-            },
-            {
-                "id": "n-seat",
-                "sessionId": "s-1",
-                "kind": "note",
-                "text": "Keep dynamic-seat telemetry pinned to port 9410 across both nodes.",
-                "state": "open",
-                "createdAt": 2
-            }
-        ]))
-        .expect("two plain notes")
-    };
-
     let render_case = |name: &str,
                        box_size: Option<(f32, f32)>,
                        snap: Result<Step<SessionTopic>, CommandError>,
                        notes: Vec<crate::pins::SessionNote>,
-                       open_pill: bool,
-                       tab: Option<crate::pins::PopoverTab>| {
+                       open_pill: bool| {
         let runtime = minicode_connection::runtime().expect("capture runtime");
         let mut capture = Capture::new(minicode_ui::IconAssets);
         let theme = minicode_theme::derive_theme(&minicode_theme::DEFAULT_APPEARANCE);
@@ -701,9 +657,6 @@ fn capture_floating_path_and_switch_sheets() {
                 view.update(cx, |view, cx| {
                     view.pins.update(cx, |pins, cx| {
                         pins.set_pill_open(true, cx);
-                        if let Some(tab) = tab {
-                            pins.set_popover_tab(tab, cx);
-                        }
                     });
                 });
             });
@@ -713,20 +666,11 @@ fn capture_floating_path_and_switch_sheets() {
     };
 
     render_case(
-        "clean-mixed-notes.png",
-        None,
-        mixed_snapshot(),
-        synthetic_notes(),
-        true,
-        Some(crate::pins::PopoverTab::Notes),
-    );
-    render_case(
         "clean-mixed-tasks.png",
         None,
         mixed_snapshot(),
         synthetic_notes(),
         true,
-        Some(crate::pins::PopoverTab::Tasks),
     );
     render_case(
         "clean-long-tasks.png",
@@ -734,7 +678,6 @@ fn capture_floating_path_and_switch_sheets() {
         long_snapshot(),
         Vec::new(),
         true,
-        None,
     );
     render_case(
         "clean-small-viewport.png",
@@ -742,22 +685,19 @@ fn capture_floating_path_and_switch_sheets() {
         long_snapshot(),
         synthetic_notes(),
         true,
-        Some(crate::pins::PopoverTab::Tasks),
     );
     render_case(
         "bubble07-large-plan-closed.png",
         None,
         large_plan_snapshot(),
-        two_plain_notes(),
+        Vec::new(),
         false,
-        None,
     );
     render_case(
         "bubble07-large-plan-open.png",
         None,
         large_plan_snapshot(),
-        two_plain_notes(),
+        Vec::new(),
         true,
-        Some(crate::pins::PopoverTab::Tasks),
     );
 }

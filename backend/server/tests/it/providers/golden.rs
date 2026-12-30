@@ -115,7 +115,7 @@ async fn models() {
 
     let starts = [&claude, &codex, &opencode, &pi].map(|fake| fake.catalog_starts().len());
     assert_eq!(starts, [1, 1, 1, 2], "{}", daemon.output());
-    assert_golden("providers", "models_g7", &recorder);
+    assert_golden("providers", "models_g8", &recorder);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -161,5 +161,5 @@ async fn inspect() {
     recorder.step("inspect the missing configured Claude");
     inspect(json!({ "provider": "claude" })).await.unwrap_err();
 
-    assert_golden("providers", "inspect_g7", &recorder);
+    assert_golden("providers", "inspect_g8", &recorder);
 }

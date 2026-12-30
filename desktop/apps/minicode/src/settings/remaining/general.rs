@@ -209,13 +209,13 @@ impl Render for General {
                     super::toggle(
                         &self.reveal,
                         "suppress-async-ask-notices",
-                        "Suppress async question and decision notifications",
+                        "Suppress async question notifications",
                         prefs.suppress_async_ask_notices,
                         false,
                         cx,
                         |page, on, cx| page.flag(local::SUPPRESS_ASYNC_ASK_NOTICES, on, cx),
                     )
-                    .description("Hides in-app alerts for sticky questions and decisions. Sidebar badges stay visible."),
+                    .description("Hides in-app alerts for async questions. Sidebar badges stay visible."),
                 ))
             .child(SettingsGroup::new(super::look(cx)).title("Workspace").description("Project navigation and quick access.")
                 .row(super::toggle(&self.reveal,"notes", "Notes", prefs.notes, false, cx, |page, on, cx| page.flag(local::NOTES, on, cx)).description("A global markdown notebook on the project rail. Save a finished turn from the transcript, then mention it later with @note or add it to chat."))

@@ -22,7 +22,6 @@ tempfile.workspace = true
 [dependencies]
 futures.workspace = true
 hex.workspace = true
-minicode-artifacts.workspace = true
 minicode-context.workspace = true
 minicode-git.workspace = true
 minicode-kernel.workspace = true

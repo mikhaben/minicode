@@ -33,7 +33,6 @@ features = [
     "minicode-forges",
     "minicode-notifications",
     "minicode-remote",
-    "minicode-artifacts",
     "minicode-push",
     "minicode-plugins",
     "minicode-jobs",
@@ -92,7 +91,6 @@ minicode-automations = ["schema.sql"]
 minicode-inbox = ["schema.sql"]
 minicode-agents = ["schema.sql"]
 minicode-organization = ["schema.sql"]
-minicode-artifacts = ["schema.sql"]
 minicode-jobs = ["schema.sql"]
 minicode-remote-agents = ["schema.sql"]
 minicode-push = ["schema.sql"]

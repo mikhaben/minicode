@@ -38,9 +38,6 @@ tokio.workspace = true
 tracing.workspace = true
 uuid.workspace = true
 
-[target.'cfg(target_os = "macos")'.dependencies]
-wry.workspace = true
-
 [dev-dependencies]
 minicode-app-core = { workspace = true, features = ["testing"] }
 minicode-files = { workspace = true, features = ["testing"] }

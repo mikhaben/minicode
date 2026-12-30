@@ -30,7 +30,6 @@ use minicode_accounts::usage::{ProviderTokenProbe, UsageService};
 use minicode_accounts::{AccountEvents, AccountServices, AccountsModule, Watcher};
 use minicode_agents::verifier::AgentGrantVerifier;
 use minicode_agents::{AgentsDeps, AgentsModule};
-use minicode_artifacts::{ArtifactsModule, ArtifactsService};
 use minicode_automations::AutomationsModule;
 use minicode_automations::service::{AutomationDeps, AutomationOutcomes, AutomationsService};
 use minicode_automations::targets::AutomationWorktrees;
@@ -134,7 +133,6 @@ pub(crate) const MODULES: &[ModuleType] = &[
     ModuleType::of::<HarnessUpdatesModule>(),
     ModuleType::of::<CheckpointsModule>(),
     ModuleType::of::<AutomationsModule>(),
-    ModuleType::of::<ArtifactsModule>(),
     ModuleType::of::<JobsModule>(),
     ModuleType::of::<RemoteAgentsModule>(),
     ModuleType::of::<AgentsModule>(),
@@ -460,11 +458,6 @@ pub(crate) async fn modules(deps: &Deps) -> Result<Composed, BackendError> {
     )));
     let links = ledger.links();
     let links_tx = ledger.links_sender();
-    let artifacts = ArtifactsService::new(
-        deps.store.clone(),
-        deps.clock.clone(),
-        Arc::clone(&ledger) as Arc<dyn AgentLedger>,
-    );
     let agent_cli = AgentCli::link(
         DataDir::new(deps.data_dir.clone()).agent_cli(),
         deps.guard.guard_exe.clone(),
@@ -708,7 +701,6 @@ pub(crate) async fn modules(deps: &Deps) -> Result<Composed, BackendError> {
         settings: settings.clone(),
         presentation: presentation.clone(),
         links,
-        artifacts: artifacts.clone(),
         models_dir: DataDir::new(deps.data_dir.clone()).models(),
         attributes: sessions
             .api()
@@ -769,7 +761,6 @@ pub(crate) async fn modules(deps: &Deps) -> Result<Composed, BackendError> {
         updates,
         CheckpointsModule::new(checkpoints, deps.store.clone()),
         AutomationsModule::new(automations),
-        ArtifactsModule::new(artifacts),
         jobs_module,
         remote_agents_module,
         agents,

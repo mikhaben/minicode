@@ -13,7 +13,7 @@ the running app, and its traps. The tools that drive the app are in
 | Create, edit and attach saved notes on Minicode desktop | [notes.md](notes.md) | the Notes sidebar, editor or its entry points change |
 | Review and act on connected items on Minicode desktop | [inbox.md](inbox.md) | the Inbox sidebar, filters, item details or actions change |
 | Show session badges, enable local machine plugins and use their buttons and settings | [plugins.md](plugins.md) | badge commands, composer pills, plugin buttons in the toolbar or composer, plugin manifests, execution or Settings > Plugins changes |
-| Leave sticky notes, async questions and decisions beside a Minicode session, and answer them | [session-notes.md](session-notes.md) | `minicode-cli sticky`, `sessionNotes.*`, the Sticky notes section or how a response reaches the agent changes |
+| Ask and answer async questions in a Minicode session | [session-notes.md](session-notes.md) | `minicode-cli sticky`, `sessionNotes.*`, question cards or how a response reaches the agent changes |
 | Approve a tool call in either native app | [approval.md](approval.md) | approval requests, Allow or Deny, or Stop during a request change |
 | Detect, configure, and update coding-agent CLIs, pick models and access modes, and handle harness capabilities | [providers.md](providers.md) | Settings > Providers, binary discovery, CLI updates, model or access pickers, `steer`, `text_runs`, `tool_preview`, or a harness descriptor changes |
 | Sign in to an account or recover browser and account-access failures | [accounts.md](accounts.md) | Claude browser callbacks, manual codes, sign-in expiry or account restrictions change |

@@ -18,14 +18,14 @@ export const AnsweredQuestionRow = memo(function AnsweredQuestionRow({ answer }:
   const theme = useTheme();
   const styles = useStyles(makeStyles);
   const [expanded, setExpanded] = useState(false);
-  const kind = answer.kind === 'question' ? 'Answered question' : 'Decision';
+  const kind = 'Answered question';
   const prompt = answer.answers[0]?.prompt;
   const title = [answer.from, answer.title].filter(Boolean).join(' · ');
   const preview = answer.answers.map(item => [...item.selected ?? [], item.custom, ...item.files ?? []].filter(Boolean).join(', ')).join(' · ');
   return <View style={styles.card}>
     <Pressable accessibilityRole="button" accessibilityLabel={[kind, title, prompt, !expanded && preview].filter(Boolean).join(', ')} accessibilityState={{ expanded }}
       onPress={() => setExpanded(open => !open)} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-      <Icon name={answer.kind === 'question' ? 'help' : 'check'} size={size.icon} color={theme.textSecondary} />
+      <Icon name="help" size={size.icon} color={theme.textSecondary} />
       <View style={styles.summary}>
         <Text numberOfLines={1} style={styles.prompt}>{expanded ? title || kind : prompt ?? kind}</Text>
         {!expanded && <Text numberOfLines={1} style={styles.meta}>{preview}</Text>}

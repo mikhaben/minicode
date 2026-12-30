@@ -16,7 +16,7 @@ use serde_json::{Map, Value};
 pub const SPEC_BYTES: usize = 65_536;
 /// The most blocks in one visual, those inside rows included. Policy: the catalog
 /// mock's longest conversation shows 4 in one reply; a visual sits between prose, not instead of
-/// a page (an artifact).
+/// a page.
 pub const BLOCKS: usize = 20;
 /// The most tiles a `stats` block holds: the mock's row fits 4 at 700 px; two rows of 4.
 pub const TILES: usize = 8;
@@ -31,7 +31,7 @@ pub const SPARK_POINTS: usize = 64;
 /// The most meters of a meters block. Policy: the catalog mock shows 3; 12 fill 360 px at its
 /// 30 px a meter.
 pub const METERS: usize = 12;
-/// The longest title, label, name or short value, in characters: an artifact's title limit.
+/// The longest title, label, name or short value, in characters: the visual title limit.
 pub const LABEL_CHARS: usize = 200;
 /// The longest text of a callout, in characters.
 /// Policy: about a paragraph.

@@ -23,7 +23,6 @@ mod window_title;
 
 use std::collections::{HashMap, HashSet};
 mod agent_memo;
-mod artifact_tabs;
 mod automation_confirm;
 mod automations;
 mod cached_parts;
@@ -423,7 +422,6 @@ pub struct Workspace {
     previews: HashMap<String, Entity<ImageFile>>,
     subagent_tabs: subagent_tabs::SubagentTabs,
     session_changes_tabs: session_changes_tabs::SessionChangesTabs,
-    artifact_tabs: artifact_tabs::ArtifactTabs,
     editors: HashMap<String, (Entity<EditorPane>, Subscription)>,
     reviews: HashMap<String, Review>,
     new_sessions: HashMap<String, (Entity<NewSession>, Subscription)>,

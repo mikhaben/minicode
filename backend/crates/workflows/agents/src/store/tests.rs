@@ -229,8 +229,7 @@ fn a_final_reply_past_the_limit_is_cut_with_a_note() {
     assert_eq!(
         cut.body,
         format!(
-            "{}\n\n[cut: outcome_chars=16000, the reply has 20000; write long reports with \
-                 minicode-cli artifacts write and name the id]",
+            "{}\n\n[cut: outcome_chars=16000, the reply has 20000; save the report to a file and share its path]",
             "x".repeat(16_000)
         )
     );

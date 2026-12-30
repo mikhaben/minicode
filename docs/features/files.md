@@ -64,7 +64,7 @@ read-only previews from chat. Paths belong to the session's machine.
   [chrome.rs](../../desktop/crates/files/src/editor_pane/chrome.rs) and serves the editor
   context menu; [DocumentPreview](../../desktop/crates/files/src/document_preview.rs)
   draws Markdown and SVG, its Markdown as rows of the shared
-  [DocumentList](../../desktop/crates/ui/src/document.rs), which the artifact pane also uses.
+  [DocumentList](../../desktop/crates/ui/src/document.rs).
 - [file_actions](../../desktop/crates/files/src/file_actions.rs) and
   [default_browser](../../desktop/crates/platform/src/default_browser.rs) handle explicit local
   `Open in Default Browser` launches with encoded `file://` URLs via `local_file_url`.

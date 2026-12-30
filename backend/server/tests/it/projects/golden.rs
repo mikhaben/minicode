@@ -43,5 +43,5 @@ async fn browse() {
     recorder.step("refuse a missing path");
     list(&client, Some(&folder.join("missing"))).await;
 
-    assert_golden("projects", "browse_g7", &recorder);
+    assert_golden("projects", "browse_g8", &recorder);
 }

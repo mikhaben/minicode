@@ -67,9 +67,9 @@ pub(super) const ROWS: &[(&str, &str, Option<&str>, &str)] = &[
     ),
     (
         "general",
-        "Suppress async question and decision notifications",
+        "Suppress async question notifications",
         Some("suppress-async-ask-notices"),
-        "async ask sticky question decision popup toast notice suppress alert",
+        "async ask sticky question popup toast notice suppress alert",
     ),
     (
         "general",
@@ -200,9 +200,9 @@ pub(super) const ROWS: &[(&str, &str, Option<&str>, &str)] = &[
     ),
     (
         "chat",
-        "Tasks and sticky notes",
+        "Tasks",
         Some("tasks-placement"),
-        "todo todos task list pins questions decisions docked floating pill",
+        "todo todos task list docked floating pill",
     ),
     (
         "chat",

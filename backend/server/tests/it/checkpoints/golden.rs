@@ -181,6 +181,6 @@ async fn review_v3_d269() {
         .await;
     assert!(refused.is_err());
 
-    assert_golden("checkpoints", "review_v3_d269_g7", &recorder);
+    assert_golden("checkpoints", "review_v3_d269_g8", &recorder);
     daemon.stop();
 }

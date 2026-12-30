@@ -112,7 +112,7 @@ function QuestionCard({ question, operation, disabled, accepted, answering, answ
 }
 
 export function QuestionFrame({ title, from, trailing, children, actions, disabled, onContinue, inSheet, busy }: {
-  title: string; from?: ReactNode; trailing?: ReactNode; children: ReactNode; actions?: ReactNode; disabled: boolean; onContinue: () => void;
+  title: string; from?: ReactNode; trailing?: ReactNode; children: ReactNode; actions?: ReactNode; disabled: boolean; onContinue?: () => void;
   inSheet?: boolean; busy?: boolean;
 }) {
   const styles = useStyles(makeStyles);
@@ -125,10 +125,10 @@ export function QuestionFrame({ title, from, trailing, children, actions, disabl
       {trailing}
     </View>
     {children}
-    <View style={styles.buttons}>
+    {onContinue && <View style={styles.buttons}>
       {actions}
       <View style={styles.flex}><Button variant={inSheet && disabled && !busy ? 'secondary' : 'primary'} label="Continue" loading={busy} disabled={disabled && !busy} onPress={onContinue} /></View>
-    </View>
+    </View>}
   </View>;
 }
 

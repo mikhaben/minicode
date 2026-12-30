@@ -90,7 +90,7 @@ async fn the_hooks_setting_reaches_the_cli() {
 }
 
 #[tokio::test]
-async fn the_subagent_setting_reaches_the_cli() {
+async fn task_tracking_remains_available_with_or_without_native_subagents() {
     for off in [true, false] {
         let lab = Lab::new();
         let mut fixture = lab.fixture(
@@ -100,12 +100,24 @@ async fn the_subagent_setting_reaches_the_cli() {
             Start::Fresh,
         );
         fixture.request.disable_builtin_subagents = off;
+        Lab::log_env(&mut fixture.request, &["CLAUDE_CODE_ENABLE_TODO_TOOLS"]);
         let direct = Direct::open(fixture.request).await;
         direct.close().await;
         let log = scenario::read_log(&lab.path("turn.log")).expect("log");
         let [(_, args)] = started(&log)[..] else {
             panic!("{log:?}");
         };
+        let env = log
+            .iter()
+            .find_map(|event| match event {
+                FakeLogRecord::Started { env, .. } => Some(env),
+                _ => None,
+            })
+            .unwrap();
+        assert_eq!(
+            env.get("CLAUDE_CODE_ENABLE_TODO_TOOLS").map(String::as_str),
+            Some("1")
+        );
         let denied =
             scenario::args_contain(args, &["--disallowedTools".into(), "Agent,Workflow".into()]);
         assert_eq!(denied, off, "{args:?}");

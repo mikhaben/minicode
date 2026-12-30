@@ -244,7 +244,7 @@ fn agent_questions_with_duplicate_ids_stay_sticky_when_scrolled_preserve_sender_
 }
 
 #[gpui::test]
-fn long_multiline_decision_and_free_text_remain_scrollable_and_submittable_in_short_window(
+fn long_multiline_question_and_free_text_remain_scrollable_and_submittable_in_short_window(
     cx: &mut gpui::TestAppContext,
 ) {
     let opened = opened(cx);
@@ -267,9 +267,9 @@ fn long_multiline_decision_and_free_text_remain_scrollable_and_submittable_in_sh
             pins.apply(
                 vec![note(
                     "d-long",
-                    "decision",
+                    "question",
                     "open",
-                    json!({ "text": long_lines }),
+                    json!({ "text": long_lines, "choices": ["Approve","Reject"] }),
                 )],
                 cx,
             );
@@ -295,23 +295,22 @@ fn long_multiline_decision_and_free_text_remain_scrollable_and_submittable_in_sh
 
     let approve = opened
         .cx
-        .debug_bounds("question-option-sticky-note:d-long-approve")
+        .debug_bounds("question-option-sticky-note:d-long-choice-0")
         .expect("Approve option must be reachable after scrolling");
     assert!(
         approve.bottom() <= options_box.bottom() + px(2.)
             && approve.top() >= options_box.top() - px(2.),
         "Approve option must lie inside visible options viewport: approve={approve:?} box={options_box:?}"
     );
-    click(opened.cx, "question-option-sticky-note:d-long-approve");
-    click(opened.cx, "question-continue-sticky-note:d-long");
+    click(opened.cx, "question-option-sticky-note:d-long-choice-0");
     settle(opened.cx);
     assert_eq!(
         calls.borrow().last(),
         Some(&PinCall::Respond {
             note_id: "d-long".into(),
-            action: PinAction::Approve,
+            action: PinAction::Answer,
             text: None,
-            choices: Vec::new(),
+            choices: vec!["Approve".into()],
         })
     );
 
@@ -421,8 +420,6 @@ fn literal_other_sticky_choice_submits_directly_while_custom_answer_stays_separa
             .is_none(),
         "selecting literal Other choice must not require opening the custom text field"
     );
-    click(opened.cx, "question-continue-sticky-note:q-other");
-    settle(opened.cx);
     assert_eq!(
         calls.borrow().last(),
         Some(&PinCall::Respond {

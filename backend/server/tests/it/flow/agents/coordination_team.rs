@@ -39,6 +39,8 @@ async fn teamed_siblings_share_summaries_exchange_passive_handoffs_and_isolate_o
             .env
     };
 
+    let ungrouped = cli_ok(&flow, &captain, "whoami", json!({}), None).await;
+    assert_eq!(ungrouped["capabilities"]["canUseTeam"], false);
     let worker_a = cli_ok(
         &flow,
         &captain,
@@ -90,6 +92,16 @@ async fn teamed_siblings_share_summaries_exchange_passive_handoffs_and_isolate_o
     reached(&flow, "agents.tab_turn");
     let env_out = env_for(&flow, &id_out);
 
+    let (parent_help, ok) = cli_args(&flow, &captain, &["help", "team"]).await;
+    assert!(ok, "{parent_help}");
+    let commands = parent_help["result"]["commands"].as_array().unwrap();
+    assert_eq!(
+        commands
+            .iter()
+            .map(|cmd| cmd["command"].as_str().unwrap())
+            .collect::<Vec<_>>(),
+        ["team list", "team read"]
+    );
     let whoami_a = cli_ok(&flow, &env_a, "whoami", json!({}), None).await;
     assert_eq!(whoami_a["team"], "core");
     assert_eq!(whoami_a["capabilities"]["canUseTeam"], true);
@@ -109,6 +121,10 @@ async fn teamed_siblings_share_summaries_exchange_passive_handoffs_and_isolate_o
                 .is_some_and(|n| n.starts_with("team "))),
         "isolated reviewer help must omit team commands: {rev_help}"
     );
+    for command in [vec!["help", "team"], vec!["help", "team", "send"]] {
+        let (help, ok) = cli_args(&flow, &env_rev, &command).await;
+        assert!(!ok, "{help}");
+    }
     let rev_list = cli_refused(&flow, &env_rev, "team.list", json!({}), None, "forbidden").await;
     assert_eq!(rev_list["data"]["reason"], "not_in_team");
     cli_refused(
@@ -484,6 +500,8 @@ async fn team_revocation_prevents_late_delivery_and_operator_minibot_stay_refuse
             .env
     };
 
+    let ungrouped = cli_ok(&flow, &captain, "whoami", json!({}), None).await;
+    assert_eq!(ungrouped["capabilities"]["canUseTeam"], false);
     let worker_a = cli_ok(
         &flow,
         &captain,

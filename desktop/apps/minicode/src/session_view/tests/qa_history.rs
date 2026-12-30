@@ -104,7 +104,7 @@ fn async_answered_question_renders_compact_in_place_at_answer_moment_without_dup
         "q1",
         "Machine formatted sticky response text that must not duplicate",
     );
-    let sticky_d1 = sticky_notice_envelope("d1", "Machine formatted decision approved text");
+    let sticky_d1 = sticky_notice_envelope("d1", "Machine formatted question answer text");
     let blocks = vec![
         json!({
             "id": "u0",
@@ -146,7 +146,7 @@ fn async_answered_question_renders_compact_in_place_at_answer_moment_without_dup
         json!({
             "id": "u-sticky-d1",
             "role": "user",
-            "text": "raw decision envelope",
+            "text": "raw question envelope",
             "startedAt": 4_000,
             "acceptedAt": 4_000,
             "agentMessages": [sticky_d1]
@@ -184,18 +184,18 @@ fn async_answered_question_renders_compact_in_place_at_answer_moment_without_dup
         ),
         note(
             "d1",
-            "decision",
-            "approved",
+            "question",
+            "answered",
             json!({
-                "text": "Drop queued calls immediately on disconnect",
+                "text": "Drop queued calls immediately on disconnect", "response":"Drop","choices":["Drop","Keep"],
                 "resolvedBy": "user",
                 "resolvedAt": 4_000
             }),
         ),
         note(
             "d2",
-            "decision",
-            "changed",
+            "question",
+            "answered",
             json!({
                 "text": "Use 30s admission timeout",
                 "response": "Use 15s instead",
@@ -212,12 +212,6 @@ fn async_answered_question_renders_compact_in_place_at_answer_moment_without_dup
                 "resolvedBy": "user",
                 "resolvedAt": 4_600
             }),
-        ),
-        note(
-            "n-plain",
-            "note",
-            "open",
-            json!({ "text": "Plain sticky note stays in dock" }),
         ),
         note(
             "q-open",
@@ -246,11 +240,11 @@ fn async_answered_question_renders_compact_in_place_at_answer_moment_without_dup
     let d1_toggle = opened
         .cx
         .debug_bounds("qa-toggle-qa:sticky:d1")
-        .expect("approved decision d1 must render inline as compact toggle");
+        .expect("answered question d1 must render inline as compact toggle");
     let d2_toggle = opened
         .cx
         .debug_bounds("qa-toggle-qa:sticky:d2")
-        .expect("unanchored changed decision d2 must render chronologically before u2");
+        .expect("unanchored answered question d2 must render chronologically before u2");
     let u0_bubble = opened.cx.debug_bounds("bubble-user:u0").expect("u0");
     let u1_bubble = opened.cx.debug_bounds("bubble-user:u1").expect("u1");
     let u2_bubble = opened.cx.debug_bounds("bubble-user:u2").expect("u2");
@@ -298,13 +292,6 @@ fn async_answered_question_renders_compact_in_place_at_answer_moment_without_dup
             .debug_bounds("qa-card-qa:sticky:q-dismissed")
             .is_none(),
         "dismissed questions must stay out of answered history"
-    );
-    assert!(
-        opened
-            .cx
-            .debug_bounds("qa-card-qa:sticky:n-plain")
-            .is_none(),
-        "plain sticky notes must stay out of answered Q&A history"
     );
     assert!(
         opened.cx.debug_bounds(SESSION_QUESTIONS).is_some()

@@ -336,6 +336,8 @@ async fn start(
     });
     let mut env = spawner.env.clone();
     env.0
+        .insert("CLAUDE_CODE_ENABLE_TODO_TOOLS".into(), "1".into());
+    env.0
         .insert("CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS".into(), "1".into());
     if spawner.isolated {
         for (key, value) in ISOLATED_ENV {

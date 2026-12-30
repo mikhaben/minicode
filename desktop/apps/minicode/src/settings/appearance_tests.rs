@@ -296,7 +296,7 @@ fn the_chat_page_switches_tasks_and_sticky_notes_between_docked_and_floating(
     assert_eq!(
         cx.update(|_, cx| tasks_placement(cx)),
         TasksPlacement::Docked,
-        "a fresh install docks tasks and sticky notes"
+        "a fresh install docks tasks"
     );
     click(cx, "Floating");
     assert_eq!(

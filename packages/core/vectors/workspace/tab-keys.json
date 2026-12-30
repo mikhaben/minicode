@@ -13,37 +13,6 @@
   {
     "input": {
       "file": {
-        "id": "a",
-        "path": "artifact:x",
-        "cwd": "/w",
-        "artifact": {
-          "id": "x",
-          "title": "X",
-          "kind": "document"
-        }
-      }
-    },
-    "output": "artifact::x"
-  },
-  {
-    "input": {
-      "file": {
-        "id": "a2",
-        "path": "artifact:x",
-        "cwd": "/w",
-        "artifact": {
-          "id": "x",
-          "title": "X",
-          "kind": "html",
-          "env": "m2"
-        }
-      }
-    },
-    "output": "artifact:m2:x"
-  },
-  {
-    "input": {
-      "file": {
         "id": "s",
         "path": "subagent:s:b",
         "cwd": "/w",

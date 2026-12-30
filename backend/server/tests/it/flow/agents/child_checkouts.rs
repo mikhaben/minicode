@@ -186,7 +186,7 @@ async fn child_lifecycle(checkout: ChildCheckout) {
         .map(|command| command["command"].as_str().unwrap())
         .collect();
     assert!(commands.contains(&"sessions start"), "{help}");
-    assert!(commands.contains(&"artifacts write"), "{help}");
+    assert!(!commands.contains(&"artifacts write"), "{help}");
     assert!(!commands.contains(&"projects list"), "{help}");
     assert!(
         !commands.iter().any(|name| name.contains("respond")),
@@ -627,89 +627,6 @@ async fn child_lifecycle(checkout: ChildCheckout) {
     let (refused, _) = cli_args(&flow, child_env, &["sessions", "list"]).await;
     assert_eq!(refused["code"], "forbidden", "{refused}");
     assert_eq!(refused["data"]["permission"], "start-agents", "{refused}");
-    let mut revisions = client
-        .subscribe::<ArtifactsRevisionTopic>(ArtifactsRevisionParams {})
-        .await
-        .unwrap();
-    match revisions.next().await {
-        minicode_client::Step::Snapshot { data, .. } => assert_eq!(data.revision, 0),
-        other => panic!("expected the revision, got {other:?}"),
-    }
-    let page = flow.daemon.sandbox().root().join("chart.html");
-    std::fs::write(&page, "<h1>Chart</h1>").unwrap();
-    let page = page.display().to_string();
-    let (chart, ok) = cli_args(
-        &flow,
-        child_env,
-        &[
-            "artifacts",
-            "write",
-            "--kind",
-            "html",
-            "--title",
-            "Chart",
-            "--body-file",
-            &page,
-        ],
-    )
-    .await;
-    assert!(ok, "{chart}");
-    assert_eq!(chart["result"]["created"], true, "{chart}");
-    let chart_id = chart["result"]["id"].as_str().unwrap().to_owned();
-    match revisions.next().await {
-        minicode_client::Step::Event { data, .. } => assert_eq!(data.revision, 1),
-        other => panic!("expected a new revision, got {other:?}"),
-    }
-    let (report, ok) = cli_args(
-        &flow,
-        env,
-        &["artifacts", "write", "--body", "# Review\n\nAll good."],
-    )
-    .await;
-    assert!(ok, "{report}");
-    assert_eq!(report["result"]["title"], "Review", "{report}");
-    assert_eq!(report["result"]["kind"], "document", "{report}");
-    let (foreign, _) = cli_args(
-        &flow,
-        env,
-        &["artifacts", "write", "--id", &chart_id, "--body", "mine"],
-    )
-    .await;
-    assert_eq!(foreign["code"], "not_found", "{foreign}");
-    let (mine, _) = cli_args(&flow, env, &["artifacts", "list"]).await;
-    let mine = mine["result"]["artifacts"].as_array().unwrap().clone();
-    assert_eq!(mine.len(), 2, "{mine:?}");
-    let (read, _) = cli_args(&flow, env, &["artifacts", "read", "--id", &chart_id]).await;
-    assert_eq!(read["result"]["body"], "<h1>Chart</h1>", "{read}");
-    let (theirs, _) = cli_args(&flow, child_env, &["artifacts", "list"]).await;
-    assert_eq!(
-        theirs["result"]["artifacts"].as_array().unwrap().len(),
-        1,
-        "{theirs}"
-    );
-    let listed = client
-        .call::<ArtifactsList>(ArtifactsListParams {
-            app: None,
-            session_id: parent.clone(),
-        })
-        .await
-        .unwrap();
-    let writers: Vec<&str> = listed
-        .artifacts
-        .iter()
-        .map(|artifact| artifact.session_id.as_str())
-        .collect();
-    assert_eq!(writers.len(), 2, "{listed:?}");
-    assert!(writers.contains(&child.as_str()) && writers.contains(&parent.as_str()));
-    let got = client
-        .call::<ArtifactsGet>(ArtifactIdParams {
-            app: None,
-            id: chart_id.clone(),
-        })
-        .await
-        .unwrap();
-    assert_eq!(got.summary.kind, ArtifactKind::Html);
-    assert_eq!(got.body, "<h1>Chart</h1>");
 
     command::<SessionsUpdate>(
         &client,

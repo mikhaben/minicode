@@ -118,7 +118,7 @@ fn delivered_texts(flow: &Flow) -> Vec<String> {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn an_agent_sticks_each_kind_and_the_clients_see_them_live() {
+async fn an_agent_asks_a_question_and_the_clients_see_it_live() {
     let flow = sticky_flow(&["agents/operator.jsonl"], HELD_TURNS[0]);
     let client = flow.daemon.connect().await;
     let project = flow.open_project(&client).await;
@@ -134,13 +134,6 @@ async fn an_agent_sticks_each_kind_and_the_clients_see_them_live() {
         Step::Snapshot { data, .. } => assert!(data.notes.is_empty(), "{data:?}"),
         other => panic!("expected the empty snapshot, got {other:?}"),
     }
-    let (note, ok) = cli_args(
-        &flow,
-        &env,
-        &["sticky", "add", "--text", "Staging resets at 02:00"],
-    )
-    .await;
-    assert!(ok, "{note}");
     let (question, ok) = cli_args(
         &flow,
         &env,
@@ -155,45 +148,22 @@ async fn an_agent_sticks_each_kind_and_the_clients_see_them_live() {
     )
     .await;
     assert!(ok, "{question}");
-    let (decision, ok) = cli_args(
-        &flow,
-        &env,
-        &["sticky", "decide", "--prompt", "Split the migration in two"],
-    )
-    .await;
-    assert!(ok, "{decision}");
     assert_eq!(question["result"]["choices"], json!(["Keep it", "Drop it"]));
     assert_eq!(question["result"]["state"], "open");
     assert_eq!(question["result"]["sessionId"], session.as_str());
 
     let notes = listed(&client, &session).await;
-    let kinds: Vec<_> = notes.iter().map(|note| note.kind).collect();
-    assert_eq!(
-        kinds,
-        [
-            SessionNoteKind::Note,
-            SessionNoteKind::Question,
-            SessionNoteKind::Decision
-        ]
-    );
-    assert_eq!(
-        notes.iter().map(|note| note.id.clone()).collect::<Vec<_>>(),
-        [
-            id(&note["result"]),
-            id(&question["result"]),
-            id(&decision["result"])
-        ]
-    );
+    assert_eq!(notes.len(), 1);
+    assert_eq!(notes[0].kind, SessionNoteKind::Question);
+    assert_eq!(notes[0].id, id(&question["result"]));
     assert!(
         notes
             .iter()
             .all(|note| note.state == SessionNoteState::Open && note.resolved_at.is_none())
     );
-    assert_eq!(notes[0].text, "Staging resets at 02:00");
-    assert_eq!(notes[2].choices, None);
 
     let mut seen = Vec::new();
-    while seen.len() < 3 {
+    while seen.is_empty() {
         match live.next().await {
             Step::Event { data, .. } => seen = data.notes,
             other => panic!("expected the sticky notes to arrive live, got {other:?}"),
@@ -201,7 +171,7 @@ async fn an_agent_sticks_each_kind_and_the_clients_see_them_live() {
     }
     assert_eq!(seen, notes);
     let own = cli_ok(&flow, &env, "sticky.list", json!({}), None).await;
-    assert_eq!(own["notes"].as_array().unwrap().len(), 3, "{own}");
+    assert_eq!(own["notes"].as_array().unwrap().len(), 1, "{own}");
     release(&flow, HELD_TURNS[0]);
 }
 
@@ -248,14 +218,13 @@ async fn a_session_row_carries_its_oldest_open_ask_until_it_closes() {
         .await
         .unwrap();
     assert!(matches!(list.next().await, Step::Snapshot { .. }));
-    let note = json!({ "text": "Staging resets at 02:00" });
-    cli_ok(&flow, &env, "sticky.add", note, None).await;
     let question = json!({ "prompt": "Keep the CSV export?", "choices": ["Keep it", "Drop it"] });
     let question = id(&cli_ok(&flow, &env, "sticky.async-ask", question, None).await);
     let asked = Some((SessionAttentionKind::Question, "Keep the CSV export?"));
     open_ask_becomes(&mut list, &session, asked).await;
-    let decision = json!({ "prompt": "Split the migration in two" });
-    let decision = id(&cli_ok(&flow, &env, "sticky.decide", decision, None).await);
+    let proposal =
+        json!({ "prompt": "Split the migration in two", "choices": ["Split","Keep together"] });
+    let proposal = id(&cli_ok(&flow, &env, "sticky.async-ask", proposal, None).await);
     let row = crate::flow::summary(&client, &project, &session).await;
     assert_eq!(row.status, SessionStatus::Running);
     assert_eq!(
@@ -264,9 +233,9 @@ async fn a_session_row_carries_its_oldest_open_ask_until_it_closes() {
     );
 
     dismiss(&client, &question).await.unwrap();
-    let proposed = Some((SessionAttentionKind::Approval, "Split the migration in two"));
+    let proposed = Some((SessionAttentionKind::Question, "Split the migration in two"));
     open_ask_becomes(&mut list, &session, proposed).await;
-    dismiss(&client, &decision).await.unwrap();
+    dismiss(&client, &proposal).await.unwrap();
     open_ask_becomes(&mut list, &session, None).await;
     release(&flow, HELD_TURNS[0]);
 }
@@ -294,15 +263,15 @@ async fn a_response_steers_a_running_turn_and_starts_an_idle_one() {
         Some("ask-1"),
     )
     .await;
-    let decision = cli_ok(
+    let proposal = cli_ok(
         &flow,
         &env,
-        "sticky.decide",
-        json!({ "prompt": "Split the migration in two" }),
+        "sticky.async-ask",
+        json!({ "prompt": "Split the migration in two", "choices": ["Split","Keep together"] }),
         Some("decide-1"),
     )
     .await;
-    let (question, decision) = (id(&question), id(&decision));
+    let (question, proposal) = (id(&question), id(&proposal));
 
     let answered = respond(
         &client,
@@ -368,13 +337,13 @@ async fn a_response_steers_a_running_turn_and_starts_an_idle_one() {
 
     let changed = respond(
         &client,
-        &decision,
-        SessionNoteAction::Change,
+        &proposal,
+        SessionNoteAction::Answer,
         Some("One commit is enough"),
     )
     .await
     .unwrap();
-    assert_eq!(changed.state, SessionNoteState::Changed);
+    assert_eq!(changed.state, SessionNoteState::Answered);
     let woken = feed
         .until("the change starts a turn in the idle session", |value| {
             idle(value)
@@ -387,7 +356,7 @@ async fn a_response_steers_a_running_turn_and_starts_an_idle_one() {
     assert_eq!(blocks.len(), 2, "{blocks:?}");
     assert!(
         blocks[1].agent_messages[0].body.starts_with(&format!(
-            "Decision {decision} changed: One commit is enough"
+            "Async ask {proposal} answered: One commit is enough"
         )),
         "{:?}",
         blocks[1].agent_messages
@@ -395,13 +364,13 @@ async fn a_response_steers_a_running_turn_and_starts_an_idle_one() {
     assert!(
         delivered_texts(&flow)
             .iter()
-            .any(|text| text.contains(&format!("Decision {decision} changed"))),
+            .any(|text| text.contains(&format!("Async ask {proposal} answered"))),
         "{:?}",
         delivered_texts(&flow)
     );
     assert_eq!(
         sticky_deliveries(&flow),
-        [format!("sticky:{question}"), format!("sticky:{decision}")]
+        [format!("sticky:{question}"), format!("sticky:{proposal}")]
     );
 }
 
@@ -414,8 +383,8 @@ async fn dismissing_sends_nothing_and_the_agent_resolves_its_own_sticky_notes() 
     let note = id(&cli_ok(
         &flow,
         &env,
-        "sticky.add",
-        json!({ "text": "Remember the flag" }),
+        "sticky.async-ask",
+        json!({ "prompt": "Keep the flag?", "choices": ["Keep","Drop"] }),
         None,
     )
     .await);
@@ -427,11 +396,11 @@ async fn dismissing_sends_nothing_and_the_agent_resolves_its_own_sticky_notes() 
         None,
     )
     .await);
-    let decision = id(&cli_ok(
+    let proposal = id(&cli_ok(
         &flow,
         &env,
-        "sticky.decide",
-        json!({ "prompt": "Rename the table" }),
+        "sticky.async-ask",
+        json!({ "prompt": "Rename the table", "choices": ["Rename","Keep"] }),
         None,
     )
     .await);
@@ -476,16 +445,11 @@ async fn dismissing_sends_nothing_and_the_agent_resolves_its_own_sticky_notes() 
     .await;
     assert_eq!(again["data"]["reason"], "session_note_resolved", "{again}");
 
-    let wrong = refused(respond(&client, &decision, SessionNoteAction::Answer, Some("yes")).await);
-    assert_eq!(wrong.code, ErrorCode::BadRequest);
-    assert_eq!(wrong.reason.as_deref(), Some("session_note_action"));
-    let bare = refused(respond(&client, &decision, SessionNoteAction::Change, None).await);
+    let bare = refused(respond(&client, &proposal, SessionNoteAction::Answer, None).await);
     assert_eq!(bare.reason.as_deref(), Some("session_note_action"));
-    let approved = respond(&client, &decision, SessionNoteAction::Approve, None)
-        .await
-        .unwrap();
-    assert_eq!(approved.state, SessionNoteState::Approved);
-    assert_eq!(approved.response, None);
+    let answered = pick(&client, &proposal, &["Rename"], None).await.unwrap();
+    assert_eq!(answered.state, SessionNoteState::Answered);
+    assert_eq!(answered.response.as_deref(), Some("Rename"));
 
     let open = cli_ok(&flow, &env, "sticky.list", json!({}), None).await;
     assert_eq!(open["notes"], json!([]), "{open}");
@@ -496,8 +460,8 @@ async fn dismissing_sends_nothing_and_the_agent_resolves_its_own_sticky_notes() 
         .iter()
         .map(|note| note["state"].as_str().unwrap().to_owned())
         .collect();
-    assert_eq!(states, ["dismissed", "resolved", "approved"]);
-    assert_eq!(sticky_deliveries(&flow), [format!("sticky:{decision}")]);
+    assert_eq!(states, ["dismissed", "resolved", "answered"]);
+    assert_eq!(sticky_deliveries(&flow), [format!("sticky:{proposal}")]);
     assert_eq!(listed(&client, &session).await.len(), 3);
     release(&flow, HELD_TURNS[0]);
 }
@@ -620,18 +584,8 @@ async fn each_sticky_limit_fails_naming_the_limit_and_the_value() {
     let reply = cli_refused(
         &flow,
         &env,
-        "sticky.add",
-        json!({ "text": long }),
-        None,
-        "limit",
-    )
-    .await;
-    limited(&reply, "session_note_text_chars", 1000, 1001);
-    let reply = cli_refused(
-        &flow,
-        &env,
-        "sticky.decide",
-        json!({ "prompt": long }),
+        "sticky.async-ask",
+        json!({ "prompt": long, "choices": ["Yes", "No"] }),
         None,
         "limit",
     )
@@ -660,8 +614,8 @@ async fn each_sticky_limit_fails_naming_the_limit_and_the_value() {
     cli_refused(
         &flow,
         &env,
-        "sticky.add",
-        json!({ "text": "  " }),
+        "sticky.async-ask",
+        json!({ "prompt": "  ", "choices": ["Yes","No"] }),
         None,
         "invalid_input",
     )
@@ -670,15 +624,8 @@ async fn each_sticky_limit_fails_naming_the_limit_and_the_value() {
     let mut question = String::new();
     for index in 0..20 {
         let text = format!("Sticky {index}");
-        let (action, input) = if index == 0 {
-            (
-                "sticky.async-ask",
-                json!({ "prompt": text, "choices": ["Yes", "No"] }),
-            )
-        } else {
-            ("sticky.add", json!({ "text": text }))
-        };
-        let added = cli_ok(&flow, &env, action, input, None).await;
+        let input = json!({ "prompt": text, "choices": ["Yes", "No"] });
+        let added = cli_ok(&flow, &env, "sticky.async-ask", input, None).await;
         if index == 0 {
             question = id(&added);
         }
@@ -686,8 +633,8 @@ async fn each_sticky_limit_fails_naming_the_limit_and_the_value() {
     let reply = cli_refused(
         &flow,
         &env,
-        "sticky.add",
-        json!({ "text": "One more" }),
+        "sticky.async-ask",
+        json!({ "prompt": "One more", "choices": ["Yes","No"] }),
         None,
         "limit",
     )
@@ -713,8 +660,8 @@ async fn each_sticky_limit_fails_naming_the_limit_and_the_value() {
     cli_ok(
         &flow,
         &env,
-        "sticky.add",
-        json!({ "text": "Room again" }),
+        "sticky.async-ask",
+        json!({ "prompt": "Room again", "choices": ["Yes","No"] }),
         None,
     )
     .await;
@@ -807,8 +754,8 @@ async fn sticky_notes_survive_a_daemon_restart_and_answers_still_reach_the_sessi
     let note = cli_ok(
         &flow,
         &env,
-        "sticky.add",
-        json!({ "text": "Staging resets nightly" }),
+        "sticky.async-ask",
+        json!({ "prompt": "Reset nightly?", "choices": ["Yes","No"] }),
         None,
     )
     .await;

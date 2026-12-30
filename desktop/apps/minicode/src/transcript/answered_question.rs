@@ -30,12 +30,6 @@ const LABEL_TEXT: TextStep = PX_11;
 const BODY_TEXT: TextStep = PX_13;
 const BODY_LINE: f32 = 19.;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum AnsweredKind {
-    Question,
-    Decision,
-}
-
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AnsweredPair {
     pub header: Option<String>,
@@ -48,7 +42,6 @@ pub struct AnsweredPair {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AnsweredQuestion {
     pub key: String,
-    pub kind: AnsweredKind,
     pub title: Option<String>,
     pub from: Option<String>,
     pub pairs: Vec<AnsweredPair>,
@@ -69,11 +62,9 @@ pub fn sticky_note_delivery_id(message: &AgentMessage) -> Option<&str> {
 }
 
 pub fn answered_from_sticky_note(note: &SessionNote) -> Option<AnsweredQuestion> {
-    let kind = match note.kind {
-        NoteKind::Question => AnsweredKind::Question,
-        NoteKind::Decision => AnsweredKind::Decision,
-        NoteKind::Note | NoteKind::Unknown => return None,
-    };
+    if note.kind != NoteKind::Question {
+        return None;
+    }
     let response = note
         .response
         .as_deref()
@@ -98,15 +89,12 @@ pub fn answered_from_sticky_note(note: &SessionNote) -> Option<AnsweredQuestion>
                 (!words.is_empty()).then_some(words),
             )
         }
-        NoteState::Approved => (vec!["Approved".to_owned()], response),
-        NoteState::Changed => (vec!["Changed".to_owned()], response),
         NoteState::Open | NoteState::Dismissed | NoteState::Resolved | NoteState::Unknown => {
             return None;
         }
     };
     Some(AnsweredQuestion {
         key: format!("{QA_STICKY_PREFIX}{}", note.id),
-        kind,
         title: None,
         from: None,
         pairs: vec![AnsweredPair {
@@ -169,7 +157,6 @@ pub fn answered_from_system_block(
     }
     Some(AnsweredQuestion {
         key: format!("{QA_SYSTEM_PREFIX}{block_id}"),
-        kind: AnsweredKind::Question,
         title: answer
             .title
             .as_deref()
@@ -229,10 +216,7 @@ fn expanded_header_parts<'a>(
     item: &'a AnsweredQuestion,
     question_summary: &str,
 ) -> (Option<&'a str>, &'a str) {
-    let fallback = match item.kind {
-        AnsweredKind::Decision => "Decision",
-        AnsweredKind::Question => "Answered question",
-    };
+    let fallback = "Answered question";
     let title = item
         .title
         .as_deref()
@@ -253,10 +237,7 @@ fn render_pair(
     paint: &Paint,
 ) -> AnyElement {
     let theme = paint.theme;
-    let answer_label = match item.kind {
-        AnsweredKind::Decision => "Your response",
-        AnsweredKind::Question => "Your answer",
-    };
+    let answer_label = "Your answer";
     let pair_header = pair
         .header
         .as_deref()
@@ -425,10 +406,7 @@ pub fn render_answered_question(
     } else {
         format!("{} answers", item.pairs.len())
     };
-    let kind_word = match item.kind {
-        AnsweredKind::Decision => "Decision",
-        AnsweredKind::Question => "Question",
-    };
+    let kind_word = "Question";
     let accessible = match (&item.from, answer_summary.is_empty()) {
         (Some(from), false) => {
             format!("{kind_word} from {from}: {question_summary} — {answer_summary}")
@@ -441,10 +419,7 @@ pub fn render_answered_question(
     let toggle_key = item.key.clone();
     let toggle = paint.actions.toggle_row.clone();
     let tone = CardTone::Past;
-    let icon = match item.kind {
-        AnsweredKind::Decision => HugeIcon::CheckCircle,
-        AnsweredKind::Question => HugeIcon::MessageSquare,
-    };
+    let icon = HugeIcon::MessageSquare;
 
     let (expanded_prefix, expanded_title) = expanded_header_parts(item, &question_summary);
     let prefix = if expanded {
@@ -529,25 +504,7 @@ mod tests {
         let answered = answered_from_sticky_note(&note("q1", "question", "answered", Some("Yes")))
             .expect("answered question");
         assert_eq!(answered.key, "qa:sticky:q1");
-        assert_eq!(answered.kind, AnsweredKind::Question);
         assert_eq!(answered.pairs[0].custom.as_deref(), Some("Yes"));
-
-        let approved = answered_from_sticky_note(&note("d1", "decision", "approved", None))
-            .expect("approved decision");
-        assert_eq!(approved.kind, AnsweredKind::Decision);
-        assert_eq!(approved.pairs[0].selected, vec!["Approved"]);
-        assert!(approved.pairs[0].custom.is_none());
-
-        let reasoned =
-            answered_from_sticky_note(&note("d3", "decision", "approved", Some("QA passed")))
-                .expect("approved with a reason");
-        assert_eq!(reasoned.pairs[0].custom.as_deref(), Some("QA passed"));
-
-        let changed =
-            answered_from_sticky_note(&note("d2", "decision", "changed", Some("Use 15s")))
-                .expect("changed decision");
-        assert_eq!(changed.pairs[0].selected, vec!["Changed"]);
-        assert_eq!(changed.pairs[0].custom.as_deref(), Some("Use 15s"));
 
         assert!(answered_from_sticky_note(&note("q2", "question", "dismissed", None)).is_none());
         assert!(answered_from_sticky_note(&note("q3", "question", "open", None)).is_none());
@@ -647,7 +604,6 @@ mod tests {
         let prompt = "Keep CSV export in v2?";
         let mut item = AnsweredQuestion {
             key: "qa:sticky:q1".into(),
-            kind: AnsweredKind::Question,
             title: None,
             from: None,
             pairs: vec![AnsweredPair {
@@ -663,10 +619,6 @@ mod tests {
             (None, "Answered question")
         );
 
-        item.kind = AnsweredKind::Decision;
-        assert_eq!(expanded_header_parts(&item, prompt), (None, "Decision"));
-
-        item.kind = AnsweredKind::Question;
         item.title = Some("Deployment target".into());
         assert_eq!(
             expanded_header_parts(&item, prompt),

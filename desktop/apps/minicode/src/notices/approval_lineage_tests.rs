@@ -80,10 +80,10 @@ fn async_asks_preserve_machine_scope_lineage_and_open_their_own_session(cx: &mut
         })
     };
     let question = json!({ "kind": "question", "title": "Keep CSV?" });
-    let decision = json!({ "kind": "approval", "title": "Split migration?" });
+    let child_question = json!({ "kind": "question", "title": "Split migration?" });
     let rows = serde_json::from_value(json!([
         row("root", None, Some(question.clone()), false),
-        row("child", Some("root"), Some(decision.clone()), false),
+        row("child", Some("root"), Some(child_question), false),
         row("plain", None, None, false),
         row("archived", None, Some(question.clone()), true),
         row(r#"["detached","remote-1"]"#, None, Some(question), false),
@@ -109,7 +109,6 @@ fn async_asks_preserve_machine_scope_lineage_and_open_their_own_session(cx: &mut
                     ask.id.as_str(),
                     ask.title.as_str(),
                     ask.open_id.as_str(),
-                    ask.kind,
                     ask.ask_title.as_str(),
                 )
             })
@@ -122,16 +121,9 @@ fn async_asks_preserve_machine_scope_lineage_and_open_their_own_session(cx: &mut
                     "child",
                     "Title root › Title child",
                     "child",
-                    minicode_connection::minicode_protocol::sessions::SessionAttentionKind::Approval,
                     "Split migration?",
                 ),
-                (
-                    "root",
-                    "Title root",
-                    "root",
-                    minicode_connection::minicode_protocol::sessions::SessionAttentionKind::Question,
-                    "Keep CSV?",
-                ),
+                ("root", "Title root", "root", "Keep CSV?",),
             ]
         );
     });

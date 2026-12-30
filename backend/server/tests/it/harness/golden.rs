@@ -232,7 +232,7 @@ async fn claude_capture_turn_metrics() {
     capture(
         "claude",
         "import-orca-claude-adapter-capture-fold",
-        "claude_capture_turn_metrics_g7",
+        "claude_capture_turn_metrics_g8",
         "FIRST DONE banana",
     )
     .await;
@@ -243,7 +243,7 @@ async fn codex_simple_v2_d230() {
     capture(
         "codex",
         "import-t3code-simple",
-        "codex_simple_v2_d230_g7",
+        "codex_simple_v2_d230_g8",
         "fixture simple ok",
     )
     .await;
@@ -254,7 +254,7 @@ async fn opencode2_simple() {
     capture(
         "opencode",
         "import-t3code-opencode2_simple",
-        "opencode2_simple_g7",
+        "opencode2_simple_g8",
         "391 is not prime",
     )
     .await;
@@ -265,7 +265,7 @@ async fn pi_simple() {
     capture(
         "pi",
         "import-t3code-simple",
-        "pi_simple_g7",
+        "pi_simple_g8",
         "fixture simple ok",
     )
     .await;
@@ -549,7 +549,7 @@ async fn claude_result_is_error_d230() {
     replay(
         "claude",
         "import-t3code-claude_result_is_error",
-        "claude_result_is_error_d230_g7",
+        "claude_result_is_error_d230_g8",
         &[],
         Some(7),
         None,
@@ -562,7 +562,7 @@ async fn claude_message_steering_turn_metrics() {
     replay(
         "claude",
         "import-t3code-message_steering",
-        "claude_message_steering_turn_metrics_g7",
+        "claude_message_steering_turn_metrics_g8",
         &[Act::Steer { line: 4 }],
         None,
         Some("steering fixture observed"),
@@ -575,7 +575,7 @@ async fn claude_turn_interrupt_mid_tool_cancelled() {
     replay(
         "claude",
         "import-t3code-turn_interrupt_mid_tool",
-        "claude_turn_interrupt_mid_tool_cancelled_g7",
+        "claude_turn_interrupt_mid_tool_cancelled_g8",
         &[Act::Cancel { line: 9 }],
         None,
         None,
@@ -588,7 +588,7 @@ async fn claude_background_task_wake_d230() {
     replay(
         "claude",
         "import-t3code-claude_background_task_wake",
-        "claude_background_task_wake_d230_g7",
+        "claude_background_task_wake_d230_g8",
         &[Act::Send {
             line: 99,
             after: Some("WAKE_DONE"),
@@ -604,7 +604,7 @@ async fn opencode2_interrupt_cancelled() {
     replay(
         "opencode",
         "import-t3code-opencode2_interrupt",
-        "opencode2_interrupt_cancelled_g7",
+        "opencode2_interrupt_cancelled_g8",
         &[Act::Cancel { line: 28 }],
         None,
         None,
@@ -617,7 +617,7 @@ async fn pi_compaction() {
     replay(
         "pi",
         "import-t3code-pi_compaction",
-        "pi_compaction_g7",
+        "pi_compaction_g8",
         &[Act::Compact],
         Some(55),
         None,
@@ -630,7 +630,7 @@ async fn codex_multi_turn_d230() {
     replay(
         "codex",
         "import-t3code-multi_turn",
-        "codex_multi_turn_d230_g7",
+        "codex_multi_turn_d230_g8",
         &[Act::Send {
             line: 30,
             after: None,
@@ -646,7 +646,7 @@ async fn codex_turn_interrupt_d230() {
     replay(
         "codex",
         "import-t3code-turn_interrupt",
-        "codex_turn_interrupt_d230_g7",
+        "codex_turn_interrupt_d230_g8",
         &[Act::Cancel { line: 19 }],
         None,
         None,

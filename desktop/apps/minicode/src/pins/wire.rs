@@ -5,13 +5,13 @@ pub use minicode_connection::minicode_protocol::session_notes::{
     SessionNote, SessionNoteKind as NoteKind, SessionNoteState as NoteState,
 };
 use minicode_connection::minicode_protocol::session_notes::{
-    SessionNoteAction, SessionNoteIdParams, SessionNotesChangedTopic, SessionNotesDismiss,
-    SessionNotesParams, SessionNotesRespond, SessionNotesRespondParams,
+    SessionNoteIdParams, SessionNotesChangedTopic, SessionNotesDismiss, SessionNotesParams,
+    SessionNotesRespond, SessionNotesRespondParams,
 };
 
 use minicode_ui::draft_files::DraftFile;
 
-use super::{CallError, PinAction, PinCall, PinsLink};
+use super::{CallError, PinCall, PinsLink};
 use crate::composer_files::{remote_folder, send_files};
 use crate::machine::Machine;
 
@@ -53,11 +53,7 @@ impl PinsLink for MachineLink {
                 .map_err(CallError::Failed)?;
             let params = SessionNotesRespondParams {
                 note_id,
-                action: match action {
-                    PinAction::Answer => SessionNoteAction::Answer,
-                    PinAction::Approve => SessionNoteAction::Approve,
-                    PinAction::Change => SessionNoteAction::Change,
-                },
+                action,
                 text,
                 choices,
                 files,

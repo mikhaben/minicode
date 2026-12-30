@@ -13,9 +13,7 @@
     },
     "sticky": {
       "examples": [
-        "minicode-cli sticky add --text 'Uses the sandbox account, not production'",
         "minicode-cli sticky async-ask --prompt 'Keep the old CSV format too?' --choices '[\"Keep it\",\"Drop it\"]'",
-        "minicode-cli sticky decide --prompt 'Split the migration into two commits'",
         "minicode-cli sticky list --all",
         "minicode-cli sticky resolve --id <id> --text 'Settled by the failing test'"
       ]
@@ -854,69 +852,6 @@
       "example": "minicode-cli notes write --title Plan --body-file plan.md",
       "returns": "The note as saved."
     },
-    "artifacts.write": {
-      "modes": [
-        "operator",
-        "orchestrate",
-        "own"
-      ],
-      "effectful": true,
-      "summary": "Save a report (document, Markdown) or a page (html, one self-contained page) for the user; Minicode shows it in the session's Overview. For a chart or diagram in your reply, use visuals show. --id revises one.",
-      "example": "minicode-cli artifacts write --kind document --title 'Review' --body-file review.md",
-      "returns": "id, kind, title, sessionId, created, and how to revise it.",
-      "fields": {
-        "kind": {
-          "type": "string",
-          "enum": [
-            "document",
-            "html"
-          ],
-          "description": "document (Markdown, the default) or html (one self-contained page); it never changes."
-        },
-        "title": {
-          "type": "string",
-          "description": "At most 200 characters; default from the body."
-        },
-        "body": {
-          "type": "string",
-          "description": "The content, at most 240000 characters. From a file: --body-file <path>, or --body-file - for stdin."
-        },
-        "id": {
-          "type": "string",
-          "description": "An artifact of this session to revise; omitted fields stay."
-        }
-      }
-    },
-    "artifacts.list": {
-      "modes": [
-        "operator",
-        "orchestrate",
-        "own"
-      ],
-      "effectful": false,
-      "summary": "This session's artifacts and those of the agents it started, newest first.",
-      "example": "minicode-cli artifacts list",
-      "returns": "artifacts: id, kind, title, sessionId, updatedAt (no bodies).",
-      "fields": {}
-    },
-    "artifacts.read": {
-      "modes": [
-        "operator",
-        "orchestrate",
-        "own"
-      ],
-      "effectful": false,
-      "summary": "One artifact with its body: this session's, or one of the agents it started.",
-      "example": "minicode-cli artifacts read --id <id>",
-      "returns": "id, kind, title, body, sessionId, createdAt, updatedAt.",
-      "fields": {
-        "id": {
-          "type": "string",
-          "required": true,
-          "description": "Artifact id from artifacts list."
-        }
-      }
-    },
     "badge.set": {
       "modes": [
         "operator",
@@ -960,25 +895,6 @@
         }
       }
     },
-    "sticky.add": {
-      "modes": [
-        "operator",
-        "orchestrate",
-        "own"
-      ],
-      "app": "minicode",
-      "effectful": true,
-      "summary": "Stick a note beside this session for the user: something to remember. It stays until the user dismisses it or you resolve it with sticky resolve. At most 20 open sticky notes per session.",
-      "example": "minicode-cli sticky add --text 'The staging database resets every night at 02:00'",
-      "returns": "The sticky note: id, sessionId, kind, text, state, createdAt.",
-      "fields": {
-        "text": {
-          "type": "string",
-          "required": true,
-          "description": "The note, at most 1000 characters."
-        }
-      }
-    },
     "sticky.async-ask": {
       "modes": [
         "operator",
@@ -987,9 +903,9 @@
       ],
       "app": "minicode",
       "effectful": true,
-      "summary": "Stick a question with 2 to 4 choices for the user that does not block your turn. Ask one thing per question: several picks are several questions, and an open question belongs in your reply. Then keep working: the user's answer arrives later as a message naming the sticky note's id and quoting the question. If the user dismisses it, nothing is sent; sticky list --all shows it dismissed. For a question you must wait on, use your own blocking question tool.",
+      "summary": "Ask a question with 2 to 4 choices. This does not block your turn. Two single-select choices appear as buttons. Use multiSelect when several answers apply. The answer arrives later as a message with the question and its id. A dismissal sends nothing. Use your native blocking question tool if you must wait.",
       "example": "minicode-cli sticky async-ask --prompt 'Should the export include archived rows?' --choices '[\"Yes\",\"No\"]'",
-      "returns": "The sticky note: id, sessionId, kind, text, choices, state, createdAt.",
+      "returns": "The question: id, sessionId, kind, text, choices, state, createdAt.",
       "fields": {
         "prompt": {
           "type": "string",
@@ -1006,25 +922,6 @@
         }
       }
     },
-    "sticky.decide": {
-      "modes": [
-        "operator",
-        "orchestrate",
-        "own"
-      ],
-      "app": "minicode",
-      "effectful": true,
-      "summary": "Stick a proposal the user approves or changes, without blocking your turn. The response arrives later as a message naming the sticky note's id: approved, with an optional reason, or changed, with the user's text. If the user dismisses it, nothing is sent.",
-      "example": "minicode-cli sticky decide --prompt 'Drop the legacy export endpoint in this change'",
-      "returns": "The sticky note: id, sessionId, kind, text, state, createdAt.",
-      "fields": {
-        "prompt": {
-          "type": "string",
-          "required": true,
-          "description": "The proposal, at most 1000 characters."
-        }
-      }
-    },
     "sticky.resolve": {
       "modes": [
         "operator",
@@ -1033,14 +930,14 @@
       ],
       "app": "minicode",
       "effectful": true,
-      "summary": "Close one of this session's open sticky notes, for example a question you answered yourself; the user's later response to it is refused.",
+      "summary": "Close one of this session's open async questions, for example a question you answered yourself; the user's later response to it is refused.",
       "example": "minicode-cli sticky resolve --id <id> --text 'Found it in the schema'",
-      "returns": "The sticky note with state resolved, resolvedBy agent and your text as its response.",
+      "returns": "The question with state resolved, resolvedBy agent and your text as its response.",
       "fields": {
         "id": {
           "type": "string",
           "required": true,
-          "description": "The sticky note, from sticky list."
+          "description": "The question, from sticky list."
         },
         "text": {
           "type": "string",
@@ -1056,13 +953,13 @@
       ],
       "app": "minicode",
       "effectful": false,
-      "summary": "This session's open sticky notes, oldest first; --all adds resolved ones: answered, approved, changed, dismissed (the user closed it and nothing was sent) or resolved by you.",
+      "summary": "This session's open async questions, oldest first; --all adds resolved ones: answered, dismissed (the user closed it and nothing was sent) or resolved by you.",
       "example": "minicode-cli sticky list --all",
-      "returns": "notes: each sticky note with id, kind, text, choices, state, response, createdAt, resolvedAt and resolvedBy.",
+      "returns": "notes: each question with id, kind, text, choices, state, response, createdAt, resolvedAt and resolvedBy.",
       "fields": {
         "all": {
           "type": "boolean",
-          "description": "Include resolved sticky notes (default false)."
+          "description": "Include resolved async questions (default false)."
         }
       }
     },

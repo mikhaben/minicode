@@ -23,9 +23,6 @@ use minicode_app_client::rules::session_turns::held_messages;
 use minicode_app_client::rules::work_status::WorkStatus;
 use minicode_connection::link::CommandError;
 use minicode_connection::minicode_client::Step;
-use minicode_connection::minicode_protocol::artifacts::{
-    ArtifactSummary, ArtifactsList, ArtifactsListParams,
-};
 use minicode_connection::minicode_protocol::backend::{BackendDescribe, NoParams};
 use minicode_connection::minicode_protocol::blobs::BlobsRead;
 use minicode_connection::minicode_protocol::context::{
@@ -63,7 +60,6 @@ use minicode_ui::viewer::{Gallery, Viewing, viewer};
 use uuid::Uuid;
 
 use crate::activity::live_window_height;
-use crate::artifacts::on_each_revision;
 use crate::composer::{Composer, ComposerEvent};
 use crate::drafts::{Draft, DraftKey};
 use crate::link_preview::{LinkMeta, decode_favicon};
@@ -92,7 +88,6 @@ use crate::transcript_find::{
 use crate::transcript_prefs::{ChatPrefs, PromptAnchor, RisingPrompt, rise_distance, rise_frame};
 use crate::usage_limit::{LimitActions, TICK, unix_ms, usage_limit_notice, waiting};
 use minicode_app_client::rules::pending_send::UNDO_SEND_DELAY_MS;
-use minicode_app_client::rules::workspace_tabs::ArtifactTabSource;
 use minicode_ui::type_scale::{PX_11, PX_12, TextStep, TypeScaled};
 
 mod automation_cards;
@@ -190,7 +185,6 @@ pub enum SessionEvent {
         focus: bool,
     },
     ShowAgents,
-    OpenArtifact(ArtifactTabSource),
     Continued(String),
     UsageLimitChanged(String, bool),
 }
@@ -328,10 +322,7 @@ pub struct SessionView {
     anchor: PromptAnchor,
     _preferences: Subscription,
     overview_open: bool,
-    artifacts: Vec<ArtifactSummary>,
-    artifacts_latest: u64,
     agent_feeds: agents::AgentFeeds,
-    _artifacts: Task<()>,
     automations: automations::Feed,
     file_menu: Option<(CodePath, gpui::Point<gpui::Pixels>, Option<FocusHandle>)>,
     empty_project: projects::EmptyProject,
@@ -410,7 +401,6 @@ impl SessionView {
         let follow = Self::follow(key.session_id.clone(), cx);
         let machine_status = machine.machines.clone();
         let notes = Self::follow_notes(key.session_id.clone(), &machine, cx);
-        let artifacts = on_each_revision(&machine, cx, Self::list_artifacts);
         let described = Self::read_home(&machine, cx);
         let find_field = cx.new(|cx| {
             let mut field = Field::new(FieldKind::SingleLine, cx);
@@ -530,9 +520,6 @@ impl SessionView {
             anchor: PromptAnchor::default(),
             _preferences: cx.observe_global::<Preferences>(Self::preferences_changed),
             overview_open: false,
-            artifacts: Vec::new(),
-            artifacts_latest: 0,
-            _artifacts: artifacts,
             automations,
             file_menu: None,
             _checkpoint_refresh: checkpoint_refresh,
@@ -580,33 +567,6 @@ impl SessionView {
 
     pub fn machine(&self) -> &Machine {
         &self.machine
-    }
-
-    pub fn artifacts(&self) -> &[ArtifactSummary] {
-        &self.artifacts
-    }
-
-    fn list_artifacts(&mut self, cx: &mut Context<Self>) {
-        self.artifacts_latest += 1;
-        let request = self.artifacts_latest;
-        let listed = self.machine.request::<ArtifactsList>(
-            ArtifactsListParams {
-                session_id: self.key.session_id.clone(),
-                app: None,
-            },
-            cx,
-        );
-        cx.spawn(async move |view, cx| {
-            if let Ok(listed) = listed.await {
-                let _ = view.update(cx, |view, cx| {
-                    if request == view.artifacts_latest && view.artifacts != listed.artifacts {
-                        view.artifacts = listed.artifacts;
-                        cx.notify();
-                    }
-                });
-            }
-        })
-        .detach();
     }
 
     pub fn set_overview_open(&mut self, open: bool, cx: &mut Context<Self>) {

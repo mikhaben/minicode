@@ -31,8 +31,6 @@ pub const QUESTION_ERROR: &str = "question-error";
 pub const STICKY_RESPONSE_MAX_CHARS: usize = 1_000;
 pub const STICKY_DISMISS: &str = "Dismiss";
 pub const STICKY_CUSTOM_FALLBACK: &str = "Custom answer";
-pub const DECISION_CHANGE: &str = "Change";
-pub const DECISION_CHANGE_PLACEHOLDER: &str = "What to change";
 
 const COMPACT_PAD_Y: f32 = 6.;
 const COMPACT_CHEVRON_BOX: f32 = 20.;
@@ -101,17 +99,14 @@ impl QuestionForm {
         }
     }
 
-    pub fn configure_sticky(&mut self, is_decision: bool, cx: &mut Context<Self>) {
+    pub(super) fn quick_choices(&self, question: &UserQuestion) -> bool {
+        self.explicit_custom_option && !question.multi_select && question.options.len() == 2
+    }
+
+    pub fn configure_sticky(&mut self, cx: &mut Context<Self>) {
         self.explicit_custom_option = true;
         self.max_chars = STICKY_RESPONSE_MAX_CHARS;
         self.skip_label = STICKY_DISMISS;
-        if is_decision {
-            self.custom_label = Some(DECISION_CHANGE);
-            self.other.update(cx, |field, cx| {
-                field.set_label(DECISION_CHANGE_PLACEHOLDER);
-                field.set_placeholder(DECISION_CHANGE_PLACEHOLDER, cx);
-            });
-        }
         self.start_page(cx);
         cx.notify();
     }
@@ -122,7 +117,7 @@ impl QuestionForm {
         }
         let mut options = question.options.clone();
         if !options.is_empty() && question.allow_custom {
-            let label = self.custom_label.unwrap_or_else(|| {
+            let label = {
                 if options
                     .iter()
                     .any(|option| option.label.trim().eq_ignore_ascii_case(OTHER_OPTION_LABEL))
@@ -131,7 +126,7 @@ impl QuestionForm {
                 } else {
                     OTHER_OPTION_LABEL
                 }
-            });
+            };
             options.push(UserQuestionOption {
                 id: CUSTOM_OPTION_ID.to_owned(),
                 label: label.to_owned(),
@@ -487,7 +482,12 @@ impl QuestionForm {
                 let target_index = if question.options.is_empty() && question.allow_custom {
                     PROMPT_PREFIX_ITEMS
                 } else {
-                    PROMPT_PREFIX_ITEMS + self.display_options_for(question).len().saturating_sub(1)
+                    PROMPT_PREFIX_ITEMS
+                        + if self.quick_choices(question) {
+                            1
+                        } else {
+                            self.display_options_for(question).len().saturating_sub(1)
+                        }
                 };
                 let focused = self.other.focus_handle(cx).contains_focused(window, cx);
                 let Some(card) = self.list.bounds_for_item(target_index).filter(|_| focused) else {

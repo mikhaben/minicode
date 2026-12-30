@@ -183,7 +183,7 @@ mod tests {
         assert_eq!(changes.len(), 1);
         assert_eq!(changes[0].page, "chat");
         assert_eq!(changes[0].setting, Some("changes-card"));
-        let placement = super::search("sticky notes");
+        let placement = super::search("task list");
         assert_eq!(placement.len(), 1);
         assert_eq!(placement[0].page, "chat");
         assert_eq!(placement[0].setting, Some("tasks-placement"));

@@ -4,7 +4,7 @@ import { isStickyDelivery, stickyNoteId } from './stickyDelivery';
 import type { UserMessageBlock } from './turns';
 
 type Answer = { prompt: string; selected?: readonly string[]; custom?: string; files?: readonly string[]; header?: string };
-export type AnsweredQuestion = { id: string; kind: 'question' | 'decision'; title?: string; from?: string; answers: readonly Answer[] };
+export type AnsweredQuestion = { id: string; title?: string; from?: string; answers: readonly Answer[] };
 
 const trimmed = (text?: string | null) => text?.trim() || undefined;
 const labels = (values?: readonly string[]) => values?.map(value => value.trim()).filter(Boolean);
@@ -17,7 +17,7 @@ function answerItem(item: QuestionAnswerItem): Answer | undefined {
 
 export function nativeAnswer(id: string, answer: QuestionAnswer): AnsweredQuestion | undefined {
   const answers = answer.items.flatMap(item => answerItem(item) ?? []);
-  return answers.length ? { id, kind: 'question', title: trimmed(answer.title), from: trimmed(answer.agentName), answers } : undefined;
+  return answers.length ? { id, title: trimmed(answer.title), from: trimmed(answer.agentName), answers } : undefined;
 }
 
 function stickyAnswer(note: SessionNote): AnsweredQuestion | undefined {
@@ -27,10 +27,7 @@ function stickyAnswer(note: SessionNote): AnsweredQuestion | undefined {
     const firstWritten = lines.findIndex(line => !note.choices?.includes(line));
     const selected = lines.slice(0, firstWritten < 0 ? lines.length : firstWritten);
     const custom = firstWritten < 0 ? undefined : lines.slice(firstWritten).join('\n');
-    return { id: note.id, kind: 'question', answers: [{ prompt: note.text, selected, custom }] };
-  }
-  if (note.kind === 'decision' && (note.state === 'approved' || note.state === 'changed')) {
-    return { id: note.id, kind: 'decision', answers: [{ prompt: note.text, selected: [note.state === 'approved' ? 'Approved' : 'Changed'], custom: response }] };
+    return { id: note.id, answers: [{ prompt: note.text, selected, custom }] };
   }
   return undefined;
 }
