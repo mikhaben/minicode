@@ -72,6 +72,10 @@ if [ \"$1\" = \"boot\" ]; then\n\
     echo 'simulated boot failure' >&2\n\
     exit 1\n\
   fi\n\
+  if [ \"$mode\" = \"slow\" ]; then\n\
+    sleep 2\n\
+    exit 0\n\
+  fi\n\
   exit 0\n\
 fi\n\
 if [ \"$1\" = \"shutdown\" ]; then\n\
@@ -787,5 +791,84 @@ async fn keep_remote_collect_installs_specific_job_build_and_rejects_path_escape
     );
 
     let _ = run_cli_json(&flow, &env1, &["devices", "close", "--device", &handle]);
+    release(&flow, HELD_TURNS[0]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn h8_boot_recovery_does_not_shut_down_unconfirmed_booting_lease() {
+    let tools = HardeningTools::create();
+    let mut daemon = Daemon::start(daemon_opts(&tools));
+    let _client = daemon.connect().await;
+    daemon.stop();
+
+    let lease_path = daemon.data_dir().join("jobs").join("active_device.json");
+    fs::create_dir_all(lease_path.parent().unwrap()).unwrap();
+    fs::write(
+        &lease_path,
+        serde_json::to_vec(&json!({
+            "handle": "dev-crashed-boot",
+            "udid": "SIM-BOOTED",
+            "name": "iPhone 16 Pro",
+            "runtime": "com.apple.CoreSimulator.SimRuntime.iOS-18-0",
+            "agent_session": "mc-dev-crashed-boot",
+            "booted_by_us": false,
+            "boot_state": "booting"
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+
+    daemon.restart();
+    let _client2 = daemon.connect().await;
+    crate::support::pause::wait_for(&lease_path, false).await;
+
+    let log = tools.read_log();
+    assert!(
+        !log.contains("simctl shutdown SIM-BOOTED"),
+        "boot recovery must not shut down a simulator whose boot was never confirmed: {log}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn h8_boot_timeout_does_not_shut_down_or_promote_to_confirmed() {
+    let tools = HardeningTools::create();
+    fs::write(&tools.boot_mode_file, b"slow").unwrap();
+    let simctl_str = tools.simctl.display().to_string();
+    let agent_str = tools.agent_device.display().to_string();
+    let flow = Flow::with_fake(
+        Fake::claude(&["jobs/held-full.jsonl"]),
+        &[
+            ("MINICODE_TEST_PAUSE", HELD_TURNS[0]),
+            ("MINICODE_TEST_SIMCTL_BIN", &simctl_str),
+            ("MINICODE_TEST_AGENT_DEVICE_BIN", &agent_str),
+            ("MINICODE_TEST_DEVICE_ACTION_MS", "300"),
+        ],
+    );
+    let cli = flow.daemon.connect().await;
+    let project = flow.open_project(&cli).await;
+    let (_s1, env1) =
+        start_held_session(&flow, &cli, &project, "full-access", "dev-h8-timeout", 0).await;
+
+    let (ok_open, open_json, stderr) =
+        run_cli_json(&flow, &env1, &["devices", "open", "--id", "SIM-SHUTDOWN"]);
+    assert!(
+        !ok_open,
+        "timed-out simctl boot must fail instead of succeeding: {open_json} {stderr}"
+    );
+
+    let log = tools.read_log();
+    assert!(
+        !log.contains("simctl shutdown SIM-SHUTDOWN"),
+        "timed-out boot must not shut down a simulator with uncertain ownership: {log}"
+    );
+    let lease_path = flow
+        .daemon
+        .data_dir()
+        .join("jobs")
+        .join("active_device.json");
+    assert!(
+        !lease_path.exists(),
+        "timed-out boot must release its persisted lease instead of keeping Confirmed ownership"
+    );
     release(&flow, HELD_TURNS[0]);
 }

@@ -96,6 +96,12 @@ pub fn send_pid_signal(pid: libc::pid_t, sig: i32) {
     }
 }
 
+pub fn send_group_signal(pgid: libc::pid_t, sig: i32) {
+    if pgid > 0 {
+        let _ = unsafe { libc::kill(-pgid, sig) };
+    }
+}
+
 pub struct ChildTree {
     tree: super::unix::Tree,
 }

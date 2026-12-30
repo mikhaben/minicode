@@ -193,23 +193,30 @@ impl JobsService {
         let Ok(raw) = fs::read(&path) else {
             return Ok(());
         };
-        if let Ok(persisted) = serde_json::from_slice::<PersistedDeviceLease>(&raw)
-            && persisted.should_shut_down()
-        {
-            agent_device_close(&persisted.udid, &persisted.agent_session, env).await;
-            if let Err(error) = simctl_shutdown(&persisted.udid, env).await {
-                let vanished = simctl_list_available(env)
-                    .await
-                    .is_ok_and(|devices| !devices.iter().any(|d| d.udid == persisted.udid));
-                if !vanished {
-                    return Err(BackendError::new(
-                        ErrorCode::Unavailable,
-                        format!(
-                            "previous simulator {} still failed to shut down: {error}",
-                            persisted.udid
-                        ),
-                    )
-                    .with_reason("device_shutdown_pending"));
+        if let Ok(persisted) = serde_json::from_slice::<PersistedDeviceLease>(&raw) {
+            if persisted.boot_state == Some(BootOwnership::Booting) {
+                tracing::warn!(
+                    event = "jobs.device_boot_uncertain",
+                    subsystem = "jobs",
+                    udid = %persisted.udid,
+                    "previous simulator boot never confirmed; releasing lease without shutting simulator down"
+                );
+            } else if persisted.should_shut_down() {
+                agent_device_close(&persisted.udid, &persisted.agent_session, env).await;
+                if let Err(error) = simctl_shutdown(&persisted.udid, env).await {
+                    let vanished = simctl_list_available(env)
+                        .await
+                        .is_ok_and(|devices| !devices.iter().any(|d| d.udid == persisted.udid));
+                    if !vanished {
+                        return Err(BackendError::new(
+                            ErrorCode::Unavailable,
+                            format!(
+                                "previous simulator {} still failed to shut down: {error}",
+                                persisted.udid
+                            ),
+                        )
+                        .with_reason("device_shutdown_pending"));
+                    }
                 }
             }
         }
@@ -256,7 +263,14 @@ impl JobsService {
         let mut keep_record = false;
         if let Ok(persisted) = serde_json::from_slice::<PersistedDeviceLease>(&raw) {
             agent_device_close(&persisted.udid, &persisted.agent_session, &env).await;
-            if persisted.should_shut_down()
+            if persisted.boot_state == Some(BootOwnership::Booting) {
+                tracing::warn!(
+                    event = "jobs.device_boot_uncertain",
+                    subsystem = "jobs",
+                    udid = %persisted.udid,
+                    "boot recovery found unconfirmed simulator boot; releasing lease without shutting simulator down"
+                );
+            } else if persisted.should_shut_down()
                 && let Err(error) = simctl_shutdown(&persisted.udid, &env).await
             {
                 let vanished = simctl_list_available(&env)

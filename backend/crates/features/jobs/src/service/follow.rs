@@ -64,28 +64,40 @@ impl JobsService {
     ) -> Result<watch::Receiver<TopicItem>, BackendError> {
         let caller = self.resolve_caller(ctx, app)?;
         let owner = caller.app();
-        let all = self.store.list_summaries().await?;
-        let remote_machines = self.ports.remote.cached_machines()?;
-        let mut live = self.live.lock().await;
-        self.refresh_battery_if_stale(&mut live);
-        let state = build_active_state(&all, &live, owner, remote_machines);
-        if let Some(sender) = live.active_topics.get(&owner) {
-            let rx = sender.subscribe();
-            if live.last_active_state.get(&owner) != Some(&state) {
-                live.revision += 1;
-                let item = active_topic_item(&state, live.revision);
-                live.last_active_state.insert(owner, state);
-                if let Some(sender) = live.active_topics.get(&owner) {
-                    sender.send_replace(item);
-                }
+        loop {
+            let start_gen = self.live.lock().await.publish_gen;
+            let all = self.store.list_summaries().await?;
+            let remote_machines = self.ports.remote.cached_machines()?;
+            #[cfg(test)]
+            if let Some((reached, release)) = self.subscribe_after_list_pause.lock().await.take() {
+                reached.notify_one();
+                release.notified().await;
             }
+            let mut live = self.live.lock().await;
+            if live.publish_gen != start_gen {
+                drop(live);
+                continue;
+            }
+            self.refresh_battery_if_stale(&mut live);
+            let state = build_active_state(&all, &live, owner, remote_machines);
+            if let Some(sender) = live.active_topics.get(&owner) {
+                let rx = sender.subscribe();
+                if live.last_active_state.get(&owner) != Some(&state) {
+                    live.revision += 1;
+                    let item = active_topic_item(&state, live.revision);
+                    live.last_active_state.insert(owner, state);
+                    if let Some(sender) = live.active_topics.get(&owner) {
+                        sender.send_replace(item);
+                    }
+                }
+                return Ok(rx);
+            }
+            let item = active_topic_item(&state, live.revision);
+            live.last_active_state.insert(owner, state);
+            let (tx, rx) = watch::channel(item);
+            live.active_topics.insert(owner, tx);
             return Ok(rx);
         }
-        let item = active_topic_item(&state, live.revision);
-        live.last_active_state.insert(owner, state);
-        let (tx, rx) = watch::channel(item);
-        live.active_topics.insert(owner, tx);
-        Ok(rx)
     }
 
     pub async fn open_follow(
@@ -227,6 +239,7 @@ impl JobsService {
             }
         };
         let mut live = self.live.lock().await;
+        live.publish_gen = live.publish_gen.wrapping_add(1);
         live.has_unfinished = all.iter().any(|job| job.state.status().is_active());
         let apps: Vec<AppId> = live.active_topics.keys().copied().collect();
         for app in apps {
@@ -257,7 +270,88 @@ impl JobsService {
             .ok_or_else(|| not_found(job_id))?;
         Ok(job)
     }
+}
 
+#[cfg(test)]
+mod active_publish_tests {
+    use std::collections::HashMap;
+    use std::sync::Arc;
+    use std::sync::atomic::AtomicUsize;
+
+    use minicode_protocol::jobs::{JobOutcome, JobsActiveState};
+    use tokio::sync::Notify;
+
+    use crate::service::tests::{
+        FixedSessions, ScriptedBattery, ScriptedProcesses, cli_ctx, harness_with, submit_params,
+    };
+
+    #[tokio::test]
+    async fn m1_stale_subscribe_active_does_not_republish_old_running_list() {
+        let battery = ScriptedBattery::new(Ok(None));
+        let awake = Arc::new(AtomicUsize::new(0));
+        let processes = ScriptedProcesses::all_alive();
+        let (_dir, service, _settings, _fence) = harness_with(
+            battery,
+            awake,
+            processes,
+            Arc::new(FixedSessions(HashMap::new())),
+            1,
+        )
+        .await;
+
+        let ctx = cli_ctx();
+        let mut viewer = service.subscribe_active(&ctx, None).await.unwrap();
+        let _ = viewer.borrow_and_update();
+
+        assert!(
+            service
+                .submit(&ctx, submit_params("m1-race-job"))
+                .await
+                .unwrap()
+                .admitted
+        );
+        let _ = viewer.changed().await;
+        let _ = viewer.borrow_and_update();
+
+        let reached = Arc::new(Notify::new());
+        let release = Arc::new(Notify::new());
+        *service.subscribe_after_list_pause.lock().await =
+            Some((Arc::clone(&reached), Arc::clone(&release)));
+
+        let sub_service = Arc::clone(&service);
+        let sub_ctx = cli_ctx();
+        let sub_task =
+            tokio::spawn(
+                async move { sub_service.subscribe_active(&sub_ctx, None).await.unwrap() },
+            );
+        reached.notified().await;
+
+        let now = service.clock.now_ms();
+        let _ = service
+            .store
+            .mark_ended("m1-race-job", JobOutcome::Exited { code: 0 }, now + 1)
+            .await
+            .unwrap();
+        service.publish_active().await.unwrap();
+        let _ = viewer.changed().await;
+        let after_end: JobsActiveState =
+            serde_json::from_value(viewer.borrow_and_update().data.to_value()).unwrap();
+        assert!(after_end.running.is_empty());
+
+        release.notify_one();
+        let _sub2 = sub_task.await.unwrap();
+
+        let latest: JobsActiveState =
+            serde_json::from_value(viewer.borrow().data.to_value()).unwrap();
+        assert!(
+            latest.running.is_empty(),
+            "stale subscribe_active must not republish older Running list over newer empty list: {:?}",
+            latest.running
+        );
+    }
+}
+
+impl JobsService {
     pub(crate) async fn require_visible_job(
         &self,
         caller: &Caller,

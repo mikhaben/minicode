@@ -1,4 +1,5 @@
 use std::fs;
+use std::os::unix::process::CommandExt;
 use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::Duration;
@@ -297,6 +298,62 @@ async fn forwarded_sigterm_cleans_up_descendant_worker_before_reporting_exit() {
     assert!(
         !alive,
         "descendant worker pid {worker_pid} must be terminated before wrapper exits"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn h7_terminal_ctrl_c_process_group_sigint_cleans_up_surviving_worker() {
+    let daemon = Daemon::start(DaemonOptions::default());
+    let _client = daemon.connect().await;
+    let cli = link_cli(daemon.sandbox().root());
+    let pid_file = daemon.sandbox().root().join("h7-worker.pid");
+    let pid_tmp = daemon.sandbox().root().join("h7-worker.pid.tmp");
+    let script = format!(
+        "trap 'exit 130' INT; /bin/sh -c 'trap \"\" INT; sleep 0.15; echo $$ > \"{}\" && mv \"{}\" \"{}\"; sleep 30' & wait",
+        pid_tmp.display(),
+        pid_tmp.display(),
+        pid_file.display()
+    );
+    let data_dir = daemon.data_dir().display().to_string();
+    let mut cmd = local_cli_cmd(&daemon, &cli);
+    cmd.args([
+        "jobs",
+        "run",
+        "--data-dir",
+        &data_dir,
+        "--",
+        "/bin/sh",
+        "-c",
+        &script,
+    ])
+    .stdout(Stdio::null())
+    .stderr(Stdio::null());
+    cmd.process_group(0);
+    let mut child = cmd.spawn().unwrap();
+    let pgid = libc::pid_t::try_from(child.id()).unwrap();
+
+    crate::support::pause::wait_for(&pid_file, true).await;
+    let worker_pid: u32 = fs::read_to_string(&pid_file)
+        .unwrap()
+        .trim()
+        .parse()
+        .unwrap();
+
+    minicode_platform::process::held::send_group_signal(pgid, libc::SIGINT);
+
+    let status = tokio::task::spawn_blocking(move || child.wait().unwrap())
+        .await
+        .unwrap();
+    let alive = minicode_platform::process::started_at(worker_pid).is_some();
+    if alive {
+        minicode_platform::process::held::send_pid_signal(
+            libc::pid_t::try_from(worker_pid).unwrap(),
+            libc::SIGKILL,
+        );
+    }
+    assert!(
+        !alive,
+        "terminal Ctrl-C (process-group SIGINT) must not leave descendant worker pid {worker_pid} alive after wrapper exits (status={status:?})"
     );
 }
 

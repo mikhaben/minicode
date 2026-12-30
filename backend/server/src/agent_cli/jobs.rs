@@ -640,9 +640,13 @@ async fn run_queued(opts: RunOptions) -> u8 {
     });
 
     let mut int_deadline: Option<tokio::time::Instant> = None;
+    let mut saw_sigint = false;
     let mut stop_override: Option<(JobStopBy, u8)> = None;
     let mut stop_tree: Option<ChildTree> = None;
     let mut forwarded_tree: Option<ChildTree> = None;
+    let mut live_tree = ChildTree::capture(child_pid);
+    let mut tree_tick = tokio::time::interval(Duration::from_millis(20));
+    tree_tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     let mut kill_deadline: Option<tokio::time::Instant> = None;
 
     let exit_status = loop {
@@ -650,7 +654,11 @@ async fn run_queued(opts: RunOptions) -> u8 {
             res = &mut exit_rx => {
                 break res.ok().and_then(Result::ok);
             }
+            _ = tree_tick.tick() => {
+                live_tree.refresh();
+            }
             _ = sigterm.recv() => {
+                live_tree.refresh();
                 match forwarded_tree.as_mut() {
                     Some(tree) => tree.refresh(),
                     None => forwarded_tree = Some(ChildTree::capture(child_pid)),
@@ -658,6 +666,7 @@ async fn run_queued(opts: RunOptions) -> u8 {
                 send_signal(child_pid, libc::SIGTERM);
             }
             _ = recv_opt(&mut sighup) => {
+                live_tree.refresh();
                 match forwarded_tree.as_mut() {
                     Some(tree) => tree.refresh(),
                     None => forwarded_tree = Some(ChildTree::capture(child_pid)),
@@ -665,12 +674,15 @@ async fn run_queued(opts: RunOptions) -> u8 {
                 send_signal(child_pid, libc::SIGHUP);
             }
             _ = sigint.recv() => {
+                saw_sigint = true;
+                live_tree.refresh();
                 if int_deadline.is_none() {
                     int_deadline = Some(tokio::time::Instant::now() + INT_GRACE);
                 }
             }
             _ = sleep_until_opt(int_deadline) => {
                 int_deadline = None;
+                live_tree.refresh();
                 match forwarded_tree.as_mut() {
                     Some(tree) => tree.refresh(),
                     None => forwarded_tree = Some(ChildTree::capture(child_pid)),
@@ -680,6 +692,7 @@ async fn run_queued(opts: RunOptions) -> u8 {
             _ = sleep_until_opt(run_timeout), if stop_override.is_none() => {
                 let _ = writeln!(io::stderr(), "minicode: command exceeded --timeout; stopping");
                 stop_override = Some((JobStopBy::Timeout, EXIT_TIMEOUT));
+                live_tree.refresh();
                 let mut tree = ChildTree::capture(child_pid);
                 tree.signal(libc::SIGTERM);
                 stop_tree = Some(tree);
@@ -703,6 +716,7 @@ async fn run_queued(opts: RunOptions) -> u8 {
                         128 + libc::SIGTERM as u8
                     };
                     stop_override = Some((by, code));
+                    live_tree.refresh();
                     let mut tree = ChildTree::capture(child_pid);
                     tree.signal(libc::SIGTERM);
                     stop_tree = Some(tree);
@@ -714,19 +728,25 @@ async fn run_queued(opts: RunOptions) -> u8 {
         }
     };
 
+    let interrupted_exit = saw_sigint
+        || forwarded_tree.is_some()
+        || exit_status.is_some_and(|status| {
+            status.signal().is_some()
+                || status.code().is_some_and(|code| {
+                    code == 128 + libc::SIGINT
+                        || code == 128 + libc::SIGTERM
+                        || code == 128 + libc::SIGHUP
+                })
+        });
+
     if let Some(mut tree) = stop_tree {
         tree.kill();
-    } else if let Some(mut tree) = forwarded_tree
-        && !tree.is_empty()
-    {
-        tree.signal(libc::SIGTERM);
-        let deadline = tokio::time::Instant::now() + STOP_GRACE;
-        while tokio::time::Instant::now() < deadline && !tree.is_empty() {
-            tokio::time::sleep(Duration::from_millis(50)).await;
+        live_tree.kill();
+    } else if interrupted_exit {
+        if let Some(mut tree) = forwarded_tree {
+            terminate_tree(&mut tree).await;
         }
-        if !tree.is_empty() {
-            tree.kill();
-        }
+        terminate_tree(&mut live_tree).await;
     }
     follow_cancel.cancel();
     let recovered_client = follow_task.await.ok().flatten();
@@ -768,6 +788,20 @@ fn send_signal(pid: u32, sig: i32) {
     };
     if pid > 0 {
         minicode_platform::process::held::send_pid_signal(pid, sig);
+    }
+}
+
+async fn terminate_tree(tree: &mut ChildTree) {
+    if tree.is_empty() {
+        return;
+    }
+    tree.signal(libc::SIGTERM);
+    let deadline = tokio::time::Instant::now() + STOP_GRACE;
+    while tokio::time::Instant::now() < deadline && !tree.is_empty() {
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    if !tree.is_empty() {
+        tree.kill();
     }
 }
 

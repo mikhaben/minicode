@@ -47,6 +47,16 @@ pub fn device_idle_timeout() -> Duration {
     DEVICE_IDLE_TIMEOUT
 }
 
+pub fn device_action_timeout() -> Duration {
+    if minicode_kernel::testing::test_mode()
+        && let Ok(raw) = std::env::var("MINICODE_TEST_DEVICE_ACTION_MS")
+        && let Ok(ms) = raw.parse::<u64>()
+    {
+        return Duration::from_millis(ms);
+    }
+    DEVICE_ACTION_TIMEOUT
+}
+
 pub fn cap_file_warnings(warnings: &[String]) -> Vec<String> {
     if warnings.len() <= MAX_REPORTED_FILE_WARNINGS {
         return warnings.to_vec();

@@ -65,6 +65,7 @@ impl JobsService {
         job: &JobRecord,
         part_name: &str,
         path: &Path,
+        expected_bytes: u64,
     ) -> Result<(), OriginStepError> {
         let mut offset: u64 = 0;
         loop {
@@ -121,8 +122,16 @@ impl JobsService {
             })?
             .map_err(OriginStepError::FatalTransfer)?;
 
-            if bytes.is_empty() && offset > 0 {
-                break;
+            if bytes.is_empty() && offset < expected_bytes {
+                return Err(OriginStepError::FatalTransfer(
+                    BackendError::new(
+                        ErrorCode::Internal,
+                        format!(
+                            "staged upload part {part_name} ended early: read {offset} of {expected_bytes} bytes"
+                        ),
+                    )
+                    .with_reason("upload_truncated"),
+                ));
             }
             let n = bytes.len();
             let val = self
@@ -154,8 +163,19 @@ impl JobsService {
                 .store
                 .update_transfer_progress(&job.id, None, offset, now)
                 .await;
-            if reply.verified || n == 0 {
+            if reply.verified {
                 break;
+            }
+            if n == 0 {
+                return Err(OriginStepError::FatalTransfer(
+                    BackendError::new(
+                        ErrorCode::Internal,
+                        format!(
+                            "staged upload part {part_name} was not verified at EOF: read {offset} of {expected_bytes} bytes"
+                        ),
+                    )
+                    .with_reason("upload_unverified"),
+                ));
             }
         }
         Ok(())
@@ -258,6 +278,9 @@ impl JobsService {
         poll.tick().await;
         let mut last_flush = Instant::now() - ORIGIN_LOG_FLUSH_INTERVAL;
         let mut pending_log_flush: Option<(u64, u64)> = None;
+        let mut expected_remote_offset = current.log_offset;
+        static ORIGIN_LOG_FAULT_FIRED: std::sync::atomic::AtomicBool =
+            std::sync::atomic::AtomicBool::new(false);
 
         let result: Result<(), OriginStepError> = loop {
             tokio::select! {
@@ -284,19 +307,61 @@ impl JobsService {
                         })?;
                         if let Some(log) = &log {
                             if chunk.dropped_before > 0 {
-                                let _ = log.record_remote_dropped(chunk.dropped_before);
+                                if let Err(error) = log.record_remote_dropped(chunk.dropped_before) {
+                                    break Err(OriginStepError::Transient(io_failed(error)));
+                                }
+                                if chunk.offset > expected_remote_offset {
+                                    expected_remote_offset = chunk.offset;
+                                }
+                            } else if chunk.offset > expected_remote_offset {
+                                break Err(OriginStepError::Transient(BackendError::new(
+                                    ErrorCode::Unavailable,
+                                    format!(
+                                        "remote log gap at offset {}, expected {expected_remote_offset}",
+                                        chunk.offset
+                                    ),
+                                )));
                             }
-                            if let Ok(bytes) = BASE64.decode(&chunk.data_base64)
-                                && !bytes.is_empty()
-                                && let Ok(total) = log.append(&bytes)
-                            {
-                                let next_remote_offset = chunk.offset + bytes.len() as u64;
-                                pending_log_flush = Some((next_remote_offset, total));
+                            let bytes = match BASE64.decode(&chunk.data_base64) {
+                                Ok(bytes) => bytes,
+                                Err(error) => {
+                                    break Err(OriginStepError::Transient(BackendError::new(
+                                        ErrorCode::Internal,
+                                        format!("invalid base64 in remote jobs.log chunk: {error}"),
+                                    )));
+                                }
+                            };
+                            let skip = expected_remote_offset
+                                .saturating_sub(chunk.offset)
+                                .min(bytes.len() as u64) as usize;
+                            let fresh_bytes = &bytes[skip..];
+                            if !fresh_bytes.is_empty() {
+                                let append_res = if testing::fault("jobs.origin.fail_log_append_once")
+                                    && !ORIGIN_LOG_FAULT_FIRED.swap(true, Ordering::SeqCst)
+                                {
+                                    Err(std::io::Error::other("injected origin log append failure"))
+                                } else {
+                                    log.append(fresh_bytes)
+                                };
+                                let total = match append_res {
+                                    Ok(total) => total,
+                                    Err(error) => {
+                                        break Err(OriginStepError::Transient(io_failed(error)));
+                                    }
+                                };
+                                expected_remote_offset = expected_remote_offset
+                                    .saturating_add(fresh_bytes.len() as u64);
+                                pending_log_flush = Some((expected_remote_offset, total));
                                 if last_flush.elapsed() >= ORIGIN_LOG_FLUSH_INTERVAL {
                                     let now = self.clock.now_ms();
                                     let _ = self
                                         .store
-                                        .update_log_progress(&job.id, next_remote_offset, total, now)
+                                        .update_log_progress(
+                                            &job.id,
+                                            expected_remote_offset,
+                                            total,
+                                            now,
+                                        )
                                         .await;
                                     pending_log_flush = None;
                                     last_flush = Instant::now();
@@ -308,7 +373,7 @@ impl JobsService {
                             } else if chunk.dropped_before > 0 {
                                 let live = self.live.lock().await;
                                 if let Some(tx) = live.log_notifiers.get(&job.id) {
-                                    let _ = tx.send(chunk.offset);
+                                    let _ = tx.send(expected_remote_offset);
                                 }
                             }
                         }
@@ -444,6 +509,7 @@ impl JobsService {
             None => None,
         };
         let mut latest: Option<(u64, u64)> = None;
+        let mut expected_remote_offset = current.log_offset;
         let outcome = loop {
             let next = tokio::time::timeout(drain_log_timeout(), stream.next()).await;
             let item = match next {
@@ -461,6 +527,11 @@ impl JobsService {
                 if chunk.dropped_before > 0 {
                     log.record_remote_dropped(chunk.dropped_before)
                         .map_err(io_failed)?;
+                    if chunk.offset > expected_remote_offset {
+                        expected_remote_offset = chunk.offset;
+                    }
+                } else if chunk.offset > expected_remote_offset {
+                    break LogDrainResult::Cut;
                 }
                 let bytes = BASE64.decode(&chunk.data_base64).map_err(|error| {
                     BackendError::new(
@@ -468,10 +539,15 @@ impl JobsService {
                         format!("invalid base64 in remote jobs.log chunk: {error}"),
                     )
                 })?;
-                if !bytes.is_empty() {
-                    let total = log.append(&bytes).map_err(io_failed)?;
-                    let next_offset = chunk.offset + bytes.len() as u64;
-                    latest = Some((next_offset, total));
+                let skip = expected_remote_offset
+                    .saturating_sub(chunk.offset)
+                    .min(bytes.len() as u64) as usize;
+                let fresh_bytes = &bytes[skip..];
+                if !fresh_bytes.is_empty() {
+                    let total = log.append(fresh_bytes).map_err(io_failed)?;
+                    expected_remote_offset =
+                        expected_remote_offset.saturating_add(fresh_bytes.len() as u64);
+                    latest = Some((expected_remote_offset, total));
                     let live = self.live.lock().await;
                     if let Some(tx) = live.log_notifiers.get(&job.id) {
                         let _ = tx.send(total);

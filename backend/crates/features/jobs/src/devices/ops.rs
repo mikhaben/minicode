@@ -238,12 +238,15 @@ impl JobsService {
                     self.persist_device_lease(&lease, BootOwnership::Borrowed)?;
                 }
                 Ok(BootOutcome::TimedOut(timeout_err)) => {
-                    lease.booted_by_us = true;
-                    let _ = self.persist_device_lease(&lease, BootOwnership::Confirmed);
-                    if simctl_shutdown(&sim.udid, &env).await.is_ok() {
-                        self.remove_persisted_device_lease();
-                    }
-                    return Err(timeout_err);
+                    self.remove_persisted_device_lease();
+                    return Err(BackendError::new(
+                        ErrorCode::Timeout,
+                        format!(
+                            "simctl boot {} timed out ({}); boot ownership is uncertain so the simulator was left untouched",
+                            sim.udid, timeout_err.message
+                        ),
+                    )
+                    .with_reason("device_boot_uncertain"));
                 }
                 Err(error) => {
                     self.remove_persisted_device_lease();

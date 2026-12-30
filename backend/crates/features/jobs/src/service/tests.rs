@@ -30,10 +30,10 @@ use crate::ports::{
 };
 use crate::store::JobStore;
 
-struct ScriptedBattery(Mutex<io::Result<Option<BatteryReading>>>);
+pub(super) struct ScriptedBattery(Mutex<io::Result<Option<BatteryReading>>>);
 
 impl ScriptedBattery {
-    fn new(reading: io::Result<Option<BatteryReading>>) -> Arc<ScriptedBattery> {
+    pub(super) fn new(reading: io::Result<Option<BatteryReading>>) -> Arc<ScriptedBattery> {
         Arc::new(ScriptedBattery(Mutex::new(reading)))
     }
 
@@ -70,10 +70,10 @@ impl AwakeKeeper for CountingAwake {
     }
 }
 
-struct ScriptedProcesses(Mutex<HashMap<u32, bool>>);
+pub(super) struct ScriptedProcesses(Mutex<HashMap<u32, bool>>);
 
 impl ScriptedProcesses {
-    fn all_alive() -> Arc<ScriptedProcesses> {
+    pub(super) fn all_alive() -> Arc<ScriptedProcesses> {
         Arc::new(ScriptedProcesses(Mutex::new(HashMap::new())))
     }
 
@@ -88,7 +88,7 @@ impl ProcessInspector for ScriptedProcesses {
     }
 }
 
-struct FixedSessions(HashMap<String, SessionAccessInfo>);
+pub(super) struct FixedSessions(pub(super) HashMap<String, SessionAccessInfo>);
 
 impl SessionAccess for FixedSessions {
     fn session_of(&self, token: &str) -> Option<SessionAccessInfo> {
@@ -111,7 +111,7 @@ impl SessionAccess for FixedSessions {
     }
 }
 
-fn cli_ctx() -> CallContext {
+pub(super) fn cli_ctx() -> CallContext {
     CallContext {
         client: ClientInfo {
             id: ClientId("cli".to_owned()),
@@ -170,7 +170,7 @@ fn agent_ctx(token: &str) -> CallContext {
     }
 }
 
-fn submit_params(id: &str) -> JobSubmitParams {
+pub(super) fn submit_params(id: &str) -> JobSubmitParams {
     JobSubmitParams {
         app: None,
         job_id: id.to_owned(),
@@ -188,7 +188,7 @@ fn submit_params(id: &str) -> JobSubmitParams {
     }
 }
 
-async fn harness_with(
+pub(super) async fn harness_with(
     battery: Arc<ScriptedBattery>,
     awake_held: Arc<AtomicUsize>,
     processes: Arc<ScriptedProcesses>,

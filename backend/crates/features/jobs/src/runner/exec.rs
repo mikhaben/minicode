@@ -658,26 +658,52 @@ impl JobsService {
         let log_service = self.clone();
         let log_job_id = job_id.clone();
         let log_dir_writer = log_dir.clone();
-        let log_writer = tokio::spawn(async move {
-            let Ok(log) = JobLog::open(log_dir_writer) else {
-                return;
+        let mut log_writer = tokio::spawn(async move {
+            let log = match JobLog::open(log_dir_writer) {
+                Ok(log) => log,
+                Err(error) => {
+                    return Some(format!(
+                        "runner could not open job log; log output may be incomplete: {error}"
+                    ));
+                }
             };
             let mut last_flush = Instant::now() - LOG_PROGRESS_FLUSH_INTERVAL;
             let mut latest_total: Option<u64> = None;
+            let mut write_warning: Option<String> = None;
+            static RUNNER_LOG_FAULT_FIRED: std::sync::atomic::AtomicBool =
+                std::sync::atomic::AtomicBool::new(false);
             while let Some(chunk) = log_rx.recv().await {
-                if let Ok(total) = log.append(&chunk) {
-                    latest_total = Some(total);
-                    if last_flush.elapsed() >= LOG_PROGRESS_FLUSH_INTERVAL {
-                        let now = log_service.clock.now_ms();
-                        let _ = log_service
-                            .store
-                            .update_log_progress(&log_job_id, total, total, now)
-                            .await;
-                        last_flush = Instant::now();
+                if write_warning.is_some() {
+                    continue;
+                }
+                let appended =
+                    if minicode_kernel::testing::fault("jobs.runner.fail_log_append_once")
+                        && !RUNNER_LOG_FAULT_FIRED.swap(true, std::sync::atomic::Ordering::SeqCst)
+                    {
+                        Err(std::io::Error::other("injected runner log append failure"))
+                    } else {
+                        log.append(&chunk)
+                    };
+                match appended {
+                    Ok(total) => {
+                        latest_total = Some(total);
+                        if last_flush.elapsed() >= LOG_PROGRESS_FLUSH_INTERVAL {
+                            let now = log_service.clock.now_ms();
+                            let _ = log_service
+                                .store
+                                .update_log_progress(&log_job_id, total, total, now)
+                                .await;
+                            last_flush = Instant::now();
+                        }
+                        let live = log_service.live.lock().await;
+                        if let Some(tx) = live.log_notifiers.get(&log_job_id) {
+                            let _ = tx.send(total);
+                        }
                     }
-                    let live = log_service.live.lock().await;
-                    if let Some(tx) = live.log_notifiers.get(&log_job_id) {
-                        let _ = tx.send(total);
+                    Err(error) => {
+                        write_warning = Some(format!(
+                            "runner log write failed; log output may be incomplete: {error}"
+                        ));
                     }
                 }
             }
@@ -688,6 +714,7 @@ impl JobsService {
                     .update_log_progress(&log_job_id, total, total, now)
                     .await;
             }
+            write_warning
         });
 
         let mut stopped_by: Option<JobStopBy> = marked
@@ -750,10 +777,29 @@ impl JobsService {
             out_abort.abort();
             err_abort.abort();
         }
-        let _ = tokio::time::timeout(PIPE_DRAIN_TIMEOUT, log_writer).await;
+        let log_writer_abort = log_writer.abort_handle();
+        let log_warning = match tokio::time::timeout(PIPE_DRAIN_TIMEOUT, &mut log_writer).await {
+            Ok(Ok(warning)) => warning,
+            Ok(Err(error)) => Some(format!(
+                "runner log writer failed before EOF; log output may be incomplete: {error}"
+            )),
+            Err(_) => {
+                log_writer_abort.abort();
+                let _ = log_writer.await;
+                Some(
+                    "runner log writer timed out before EOF; log output may be incomplete"
+                        .to_owned(),
+                )
+            }
+        };
 
         let now = self.clock.now_ms();
         let _ = self.store.clear_command(&job_id, now).await;
+
+        let mut runner_warnings = Vec::new();
+        if let Some(warning) = log_warning {
+            runner_warnings.push(warning);
+        }
 
         if !manifest.collect.is_empty() {
             let files_dir = runtime.workspaces.files_dir(&job_id);
@@ -767,7 +813,6 @@ impl JobsService {
                 BackendError::new(ErrorCode::Internal, format!("collect task failed: {error}"))
             })
             .and_then(|res| res);
-            let mut runner_warnings = Vec::new();
             match collected {
                 Ok(out) => {
                     if let Err(error) = self.store.update_files(&job_id, out.entries, now).await {
@@ -811,10 +856,10 @@ impl JobsService {
                         .await;
                 }
             }
-            if !runner_warnings.is_empty() {
-                let capped = crate::policy::cap_file_warnings(&runner_warnings);
-                let _ = self.store.update_file_warnings(&job_id, capped, now).await;
-            }
+        }
+        if !runner_warnings.is_empty() {
+            let capped = crate::policy::cap_file_warnings(&runner_warnings);
+            let _ = self.store.update_file_warnings(&job_id, capped, now).await;
         }
 
         let outcome = match stopped_by {

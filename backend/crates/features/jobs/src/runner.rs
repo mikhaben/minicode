@@ -644,6 +644,8 @@ impl JobsService {
                     )
                     .with_reason("upload_size_exceeded"));
                 }
+                let prev_committed = part.committed_offset;
+                let prev_verified = part.verified;
                 if params.offset == part.committed_offset && !data.is_empty() {
                     let path = part.path.clone();
                     let write_offset = params.offset;
@@ -670,7 +672,6 @@ impl JobsService {
                     part.hasher.update(&data);
                     part.committed_offset += data.len() as u64;
                 }
-                upload.last_progress = Instant::now();
                 if part.committed_offset == part.expected_bytes && !part.verified {
                     let actual = hex::encode(part.hasher.clone().finalize());
                     if actual != part.expected_sha256 {
@@ -688,6 +689,9 @@ impl JobsService {
                         .with_reason("upload_digest_mismatch"));
                     }
                     part.verified = true;
+                }
+                if part.committed_offset > prev_committed || (!prev_verified && part.verified) {
+                    upload.last_progress = Instant::now();
                 }
                 let committed = part.committed_offset;
                 let verified = part.verified;

@@ -12,12 +12,53 @@ use minicode_protocol::jobs::{
 use serde_json::json;
 use tokio::signal::unix::Signal;
 
-use super::connect::{ConnectionTarget, connect_until, withdraw_job};
+use super::connect::{ConnectStop, ConnectionTarget, connect_until_bounded, withdraw_job};
 use super::{EXIT_DAEMON, EXIT_TEMPFAIL, EXIT_TIMEOUT, RETRY_START, recv_opt, sleep_until_opt};
 
 const REMOTE_STOP_WAIT: Duration = Duration::from_secs(10);
 const STOP_RETRY_INTERVAL: Duration = Duration::from_secs(1);
 const POST_END_LOG_WAIT: Duration = Duration::from_secs(5);
+
+fn remote_stop_wait() -> Duration {
+    if minicode_kernel::testing::test_mode()
+        && let Ok(raw) = std::env::var("MINICODE_TEST_REMOTE_STOP_WAIT_MS")
+        && let Ok(ms) = raw.parse::<u64>()
+    {
+        return Duration::from_millis(ms);
+    }
+    REMOTE_STOP_WAIT
+}
+
+fn post_end_log_wait() -> Duration {
+    if minicode_kernel::testing::test_mode()
+        && let Ok(raw) = std::env::var("MINICODE_TEST_POST_END_LOG_WAIT_MS")
+        && let Ok(ms) = raw.parse::<u64>()
+    {
+        return Duration::from_millis(ms);
+    }
+    POST_END_LOG_WAIT
+}
+
+fn earliest_deadline(
+    a: Option<tokio::time::Instant>,
+    b: Option<tokio::time::Instant>,
+) -> Option<tokio::time::Instant> {
+    match (a, b) {
+        (Some(x), Some(y)) => Some(x.min(y)),
+        (Some(x), None) | (None, Some(x)) => Some(x),
+        (None, None) => None,
+    }
+}
+
+async fn run_bounded<T, F: std::future::Future<Output = T>>(
+    deadline: Option<tokio::time::Instant>,
+    fut: F,
+) -> Option<T> {
+    match deadline {
+        Some(limit) => tokio::time::timeout_at(limit, fut).await.ok(),
+        None => Some(fut.await),
+    }
+}
 
 #[allow(
     clippy::too_many_arguments,
@@ -58,44 +99,74 @@ pub(super) async fn follow_remote_job(
     let mut last_wait_reason: Option<String> = None;
 
     let outcome = loop {
+        let active_deadline = earliest_deadline(stop_deadline, post_end_log_deadline);
+        if stop_deadline.is_some_and(|d| tokio::time::Instant::now() >= d) {
+            let sig = stop_signal.unwrap_or(libc::SIGTERM);
+            report_stop_exit(job_id, stop_confirmed, true);
+            return 128 + sig as u8;
+        }
+        if post_end_log_deadline.is_some_and(|d| tokio::time::Instant::now() >= d)
+            && let Some(outcome) = follow_ended.take()
+        {
+            let _ = writeln!(
+                io::stderr(),
+                "minicode: warning: remote log stream ended before EOF"
+            );
+            break outcome;
+        }
         if stop_signal.is_some() && !stop_confirmed {
-            stop_confirmed = withdraw_job(&client, job_id, None).await;
-            if stop_confirmed {
-                stop_retry = None;
+            match run_bounded(active_deadline, withdraw_job(&client, job_id, None)).await {
+                Some(confirmed) => {
+                    stop_confirmed = confirmed;
+                    if stop_confirmed {
+                        stop_retry = None;
+                    }
+                }
+                None => {
+                    if stop_deadline.is_some_and(|d| tokio::time::Instant::now() >= d) {
+                        let sig = stop_signal.unwrap_or(libc::SIGTERM);
+                        report_stop_exit(job_id, stop_confirmed, true);
+                        return 128 + sig as u8;
+                    }
+                }
             }
         }
         let follow_res = if follow_ended.is_some() {
-            Ok(None)
+            Some(Ok(None))
         } else {
-            client
-                .subscribe::<JobsFollowTopic>(
+            run_bounded(
+                active_deadline,
+                client.subscribe::<JobsFollowTopic>(
                     JobFollowParams {
                         app: None,
                         job_id: job_id.to_owned(),
                     },
                     None,
-                )
-                .await
-                .map(Some)
+                ),
+            )
+            .await
+            .map(|r| r.map(Some))
         };
         let log_res = if log_eof {
-            Ok(None)
+            Some(Ok(None))
         } else {
-            client
-                .subscribe::<JobsLogTopic>(
+            run_bounded(
+                active_deadline,
+                client.subscribe::<JobsLogTopic>(
                     JobLogParams {
                         app: None,
                         job_id: job_id.to_owned(),
                         offset: log_offset,
                     },
                     None,
-                )
-                .await
-                .map(Some)
+                ),
+            )
+            .await
+            .map(|r| r.map(Some))
         };
         let (mut follow_sub, mut log_sub) = match (follow_res, log_res) {
-            (Ok(follow), Ok(log)) => (follow, log),
-            (Err(CallError::Server(error)), _) | (_, Err(CallError::Server(error))) => {
+            (Some(Ok(follow)), Some(Ok(log))) => (follow, log),
+            (Some(Err(CallError::Server(error))), _) | (_, Some(Err(CallError::Server(error)))) => {
                 if let Some(outcome) = follow_ended.take() {
                     let _ = writeln!(
                         io::stderr(),
@@ -107,23 +178,58 @@ pub(super) async fn follow_remote_job(
                 let _ = writeln!(io::stderr(), "minicode: {}", error.message);
                 return EXIT_DAEMON;
             }
-            _ => {
-                if let Some(deadline) = post_end_log_deadline
-                    && tokio::time::Instant::now() >= deadline
-                    && let Some(outcome) = follow_ended.take()
-                {
+            (None, _) | (_, None) => {
+                if stop_deadline.is_some_and(|d| tokio::time::Instant::now() >= d) {
+                    let sig = stop_signal.unwrap_or(libc::SIGTERM);
+                    report_stop_exit(job_id, stop_confirmed, true);
+                    return 128 + sig as u8;
+                }
+                if let Some(outcome) = follow_ended.take() {
                     let _ = writeln!(
                         io::stderr(),
                         "minicode: warning: remote log stream ended before EOF"
                     );
                     break outcome;
                 }
-                tokio::time::sleep(RETRY_START).await;
-                client =
-                    match connect_until(target, None, EXIT_DAEMON, sigterm, sigint, sighup).await {
-                        Ok(conn) => conn,
-                        Err(code) => return code,
-                    };
+                continue;
+            }
+            _ => {
+                let wait_deadline = earliest_deadline(stop_deadline, post_end_log_deadline);
+                let sleep_for = match wait_deadline {
+                    Some(limit) => RETRY_START
+                        .min(limit.saturating_duration_since(tokio::time::Instant::now())),
+                    None => RETRY_START,
+                };
+                if !sleep_for.is_zero() {
+                    tokio::time::sleep(sleep_for).await;
+                }
+                client = match connect_until_bounded(target, wait_deadline, sigterm, sigint, sighup)
+                    .await
+                {
+                    Ok(conn) => conn,
+                    Err(ConnectStop::Timeout) => {
+                        if stop_deadline.is_some_and(|d| tokio::time::Instant::now() >= d) {
+                            let sig = stop_signal.unwrap_or(libc::SIGTERM);
+                            report_stop_exit(job_id, stop_confirmed, true);
+                            return 128 + sig as u8;
+                        }
+                        if let Some(outcome) = follow_ended.take() {
+                            let _ = writeln!(
+                                io::stderr(),
+                                "minicode: warning: remote log stream ended before EOF"
+                            );
+                            break outcome;
+                        }
+                        return EXIT_DAEMON;
+                    }
+                    Err(ConnectStop::Signal(sig)) => {
+                        if stop_signal.is_some() {
+                            report_stop_exit(job_id, stop_confirmed, false);
+                        }
+                        return 128 + sig as u8;
+                    }
+                    Err(ConnectStop::Fatal(code)) => return code,
+                };
                 continue;
             }
         };
@@ -139,7 +245,7 @@ pub(super) async fn follow_remote_job(
                     )) => {
                         follow_ended = Some(outcome);
                         if !log_eof && post_end_log_deadline.is_none() {
-                            post_end_log_deadline = Some(tokio::time::Instant::now() + POST_END_LOG_WAIT);
+                            post_end_log_deadline = Some(tokio::time::Instant::now() + post_end_log_wait());
                         }
                     }
                     Some(Ok(
@@ -197,7 +303,7 @@ pub(super) async fn follow_remote_job(
                         return 128 + libc::SIGTERM as u8;
                     }
                     stop_signal = Some(libc::SIGTERM);
-                    stop_deadline = Some(tokio::time::Instant::now() + REMOTE_STOP_WAIT);
+                    stop_deadline = Some(tokio::time::Instant::now() + remote_stop_wait());
                     stop_confirmed = withdraw_job(&client, job_id, None).await;
                     if !stop_confirmed {
                         stop_retry = Some(tokio::time::Instant::now() + STOP_RETRY_INTERVAL);
@@ -209,7 +315,7 @@ pub(super) async fn follow_remote_job(
                         return 128 + libc::SIGINT as u8;
                     }
                     stop_signal = Some(libc::SIGINT);
-                    stop_deadline = Some(tokio::time::Instant::now() + REMOTE_STOP_WAIT);
+                    stop_deadline = Some(tokio::time::Instant::now() + remote_stop_wait());
                     stop_confirmed = withdraw_job(&client, job_id, None).await;
                     if !stop_confirmed {
                         stop_retry = Some(tokio::time::Instant::now() + STOP_RETRY_INTERVAL);
@@ -221,7 +327,7 @@ pub(super) async fn follow_remote_job(
                         return 128 + libc::SIGHUP as u8;
                     }
                     stop_signal = Some(libc::SIGHUP);
-                    stop_deadline = Some(tokio::time::Instant::now() + REMOTE_STOP_WAIT);
+                    stop_deadline = Some(tokio::time::Instant::now() + remote_stop_wait());
                     stop_confirmed = withdraw_job(&client, job_id, None).await;
                     if !stop_confirmed {
                         stop_retry = Some(tokio::time::Instant::now() + STOP_RETRY_INTERVAL);
@@ -247,8 +353,13 @@ pub(super) async fn follow_remote_job(
             break outcome;
         }
         if reconnecting {
-            if let Some(deadline) = post_end_log_deadline
-                && tokio::time::Instant::now() >= deadline
+            let wait_deadline = earliest_deadline(stop_deadline, post_end_log_deadline);
+            if stop_deadline.is_some_and(|d| tokio::time::Instant::now() >= d) {
+                let sig = stop_signal.unwrap_or(libc::SIGTERM);
+                report_stop_exit(job_id, stop_confirmed, true);
+                return 128 + sig as u8;
+            }
+            if post_end_log_deadline.is_some_and(|d| tokio::time::Instant::now() >= d)
                 && let Some(outcome) = follow_ended.take()
             {
                 let _ = writeln!(
@@ -257,11 +368,40 @@ pub(super) async fn follow_remote_job(
                 );
                 break outcome;
             }
-            client = match connect_until(target, None, EXIT_DAEMON, sigterm, sigint, sighup).await {
-                Ok(conn) => conn,
-                Err(code) => return code,
+            client =
+                match connect_until_bounded(target, wait_deadline, sigterm, sigint, sighup).await {
+                    Ok(conn) => conn,
+                    Err(ConnectStop::Timeout) => {
+                        if stop_deadline.is_some_and(|d| tokio::time::Instant::now() >= d) {
+                            let sig = stop_signal.unwrap_or(libc::SIGTERM);
+                            report_stop_exit(job_id, stop_confirmed, true);
+                            return 128 + sig as u8;
+                        }
+                        if let Some(outcome) = follow_ended.take() {
+                            let _ = writeln!(
+                                io::stderr(),
+                                "minicode: warning: remote log stream ended before EOF"
+                            );
+                            break outcome;
+                        }
+                        return EXIT_DAEMON;
+                    }
+                    Err(ConnectStop::Signal(sig)) => {
+                        if stop_signal.is_some() {
+                            report_stop_exit(job_id, stop_confirmed, false);
+                        }
+                        return 128 + sig as u8;
+                    }
+                    Err(ConnectStop::Fatal(code)) => return code,
+                };
+            let pause = match wait_deadline {
+                Some(limit) => Duration::from_millis(100)
+                    .min(limit.saturating_duration_since(tokio::time::Instant::now())),
+                None => Duration::from_millis(100),
             };
-            tokio::time::sleep(Duration::from_millis(100)).await;
+            if !pause.is_zero() {
+                tokio::time::sleep(pause).await;
+            }
         }
     };
 

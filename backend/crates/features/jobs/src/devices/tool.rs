@@ -24,7 +24,7 @@ use crate::files::validate_relative_path;
 use crate::policy::{
     DEVICE_ACTION_TIMEOUT, DEVICE_LAUNCH_TIMEOUT, DEVICE_LAUNCH_TOOL_TIMEOUT,
     DEVICE_MAX_PRESS_HOLD_MS, DEVICE_MAX_SCREENSHOT_BYTES, DEVICE_MAX_SWIPE_DURATION_MS,
-    DEVICE_MAX_TREE_BYTES, DEVICE_MAX_TYPE_CHARS,
+    DEVICE_MAX_TREE_BYTES, DEVICE_MAX_TYPE_CHARS, device_action_timeout,
 };
 use crate::service::follow::validate_job_id;
 
@@ -344,7 +344,7 @@ async fn run_tool(
     env: &EnvMap,
 ) -> Result<(i32, Vec<u8>, String), BackendError> {
     let (code, stdout, _, stderr) =
-        run_tool_with_timeout(program, args, env, DEVICE_ACTION_TIMEOUT, None, None).await?;
+        run_tool_with_timeout(program, args, env, device_action_timeout(), None, None).await?;
     Ok((code, stdout, stderr))
 }
 

@@ -133,25 +133,43 @@ pub(in crate::agent_cli) async fn connect_once(
     }
 }
 
-pub(super) async fn connect_until(
+pub(super) enum ConnectStop {
+    Timeout,
+    Signal(i32),
+    Fatal(u8),
+}
+
+pub(super) async fn connect_until_bounded(
     target: &ConnectionTarget,
-    deadline: Option<Instant>,
-    on_timeout_code: u8,
+    deadline: Option<tokio::time::Instant>,
     sigterm: &mut Signal,
     sigint: &mut Signal,
     sighup: &mut Option<Signal>,
-) -> Result<Client, u8> {
+) -> Result<Client, ConnectStop> {
     let mut backoff = RETRY_START;
-    let mut last_notice: Option<Instant> = None;
+    let mut last_notice: Option<tokio::time::Instant> = None;
     loop {
-        match connect_once(target).await {
+        let now = tokio::time::Instant::now();
+        if let Some(limit) = deadline
+            && now >= limit
+        {
+            return Err(ConnectStop::Timeout);
+        }
+        let attempt = match deadline {
+            Some(limit) => match tokio::time::timeout_at(limit, connect_once(target)).await {
+                Ok(res) => res,
+                Err(_) => return Err(ConnectStop::Timeout),
+            },
+            None => connect_once(target).await,
+        };
+        match attempt {
             Ok(client) => return Ok(client),
             Err(ConnectFailure::Fatal(message)) => {
                 let _ = writeln!(io::stderr(), "minicode: {message}");
-                return Err(EXIT_DAEMON);
+                return Err(ConnectStop::Fatal(EXIT_DAEMON));
             }
             Err(ConnectFailure::Transient(message)) => {
-                let now = Instant::now();
+                let now = tokio::time::Instant::now();
                 if last_notice
                     .is_none_or(|prev| now.saturating_duration_since(prev) >= NOTICE_REPEAT)
                 {
@@ -162,25 +180,41 @@ pub(super) async fn connect_until(
                     last_notice = Some(now);
                 }
                 let sleep_for = match deadline {
-                    Some(limit) if now >= limit => {
-                        let _ = writeln!(
-                            io::stderr(),
-                            "minicode: timed out waiting for the Minicode daemon"
-                        );
-                        return Err(on_timeout_code);
-                    }
+                    Some(limit) if now >= limit => return Err(ConnectStop::Timeout),
                     Some(limit) => backoff.min(limit.saturating_duration_since(now)),
                     None => backoff,
                 };
                 tokio::select! {
                     _ = tokio::time::sleep(sleep_for) => {}
-                    _ = sigterm.recv() => return Err(128 + libc::SIGTERM as u8),
-                    _ = sigint.recv() => return Err(128 + libc::SIGINT as u8),
-                    _ = recv_opt(sighup) => return Err(128 + libc::SIGHUP as u8),
+                    _ = sigterm.recv() => return Err(ConnectStop::Signal(libc::SIGTERM)),
+                    _ = sigint.recv() => return Err(ConnectStop::Signal(libc::SIGINT)),
+                    _ = recv_opt(sighup) => return Err(ConnectStop::Signal(libc::SIGHUP)),
                 }
                 backoff = (backoff * 2).min(RETRY_MAX);
             }
         }
+    }
+}
+
+pub(super) async fn connect_until(
+    target: &ConnectionTarget,
+    deadline: Option<Instant>,
+    on_timeout_code: u8,
+    sigterm: &mut Signal,
+    sigint: &mut Signal,
+    sighup: &mut Option<Signal>,
+) -> Result<Client, u8> {
+    match connect_until_bounded(target, deadline.map(Into::into), sigterm, sigint, sighup).await {
+        Ok(client) => Ok(client),
+        Err(ConnectStop::Timeout) => {
+            let _ = writeln!(
+                io::stderr(),
+                "minicode: timed out waiting for the Minicode daemon"
+            );
+            Err(on_timeout_code)
+        }
+        Err(ConnectStop::Signal(sig)) => Err(128 + sig as u8),
+        Err(ConnectStop::Fatal(code)) => Err(code),
     }
 }
 

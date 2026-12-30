@@ -45,8 +45,8 @@ struct PersistedDeviceLease {
 impl PersistedDeviceLease {
     fn should_shut_down(&self) -> bool {
         match self.boot_state {
-            Some(BootOwnership::Confirmed | BootOwnership::Booting) => true,
-            Some(BootOwnership::Borrowed) => false,
+            Some(BootOwnership::Confirmed) => true,
+            Some(BootOwnership::Booting | BootOwnership::Borrowed) => false,
             None => self.booted_by_us,
         }
     }

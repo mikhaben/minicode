@@ -151,6 +151,7 @@ pub(crate) struct LiveState {
     pub(crate) active_topics: HashMap<AppId, watch::Sender<TopicItem>>,
     pub(crate) last_active_state: HashMap<AppId, JobsActiveState>,
     pub(crate) revision: u64,
+    pub(crate) publish_gen: u64,
 }
 
 impl LiveState {
@@ -188,6 +189,7 @@ impl LiveState {
             active_topics: HashMap::new(),
             last_active_state: HashMap::new(),
             revision: 0,
+            publish_gen: 0,
         }
     }
 
@@ -232,6 +234,8 @@ pub struct JobsService {
     pub(crate) upload_admission_lock: Arc<Mutex<()>>,
     pub(crate) live: Arc<Mutex<LiveState>>,
     pub(crate) devices: Arc<DevicesState>,
+    #[cfg(test)]
+    pub(crate) subscribe_after_list_pause: Arc<Mutex<Option<(Arc<Notify>, Arc<Notify>)>>>,
 }
 
 impl JobsService {
@@ -248,6 +252,8 @@ impl JobsService {
             upload_admission_lock: Arc::new(Mutex::new(())),
             live: Arc::new(Mutex::new(LiveState::new(default_slots))),
             devices: Arc::new(DevicesState::default()),
+            #[cfg(test)]
+            subscribe_after_list_pause: Arc::new(Mutex::new(None)),
         }
     }
 

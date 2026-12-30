@@ -913,12 +913,24 @@ impl JobsService {
 
         let put_result: Result<(), OriginStepError> = async {
             if let Some(bundle_path) = &manifest.bundle_path {
-                self.upload_part(env_id, job, "bundle", Path::new(bundle_path))
-                    .await?;
+                self.upload_part(
+                    env_id,
+                    job,
+                    "bundle",
+                    Path::new(bundle_path),
+                    manifest.bundle_bytes.unwrap_or(0),
+                )
+                .await?;
             }
             for inc in &manifest.includes {
-                self.upload_part(env_id, job, &inc.name, Path::new(&inc.archive_path))
-                    .await?;
+                self.upload_part(
+                    env_id,
+                    job,
+                    &inc.name,
+                    Path::new(&inc.archive_path),
+                    inc.bytes,
+                )
+                .await?;
             }
             Ok(())
         }
