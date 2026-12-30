@@ -12,7 +12,7 @@ use minicode_ui::button::ButtonSize;
 use minicode_ui::controls::section_label;
 use minicode_ui::icon::HugeIcon;
 use minicode_ui::type_scale::{PX_11, PX_12, TypeScaled};
-use minicode_ui::{Button, theme};
+use minicode_ui::{Button, InputLook, TextInput, theme};
 
 use super::state::{LOG_VIEW_MAX_BYTES, local_output_notice, queue_removed};
 use super::view::JobsView;
@@ -264,19 +264,13 @@ impl JobsView {
                     .when(!empty, |header| {
                         header
                             .child(
-                                div()
-                                    .id("jobs-output-search")
-                                    .flex()
-                                    .items_center()
-                                    .min_w_0()
-                                    .w(px(144.))
-                                    .h(px(26.))
-                                    .px(px(6.))
-                                    .rounded(RADIUS_DESKTOP.sm)
-                                    .border_1()
-                                    .border_color(look.stroke_separator)
-                                    .text_step(PX_12)
-                                    .child(self.log_search.clone()),
+                                TextInput::new(
+                                    "jobs-output-search",
+                                    self.log_search.clone(),
+                                    InputLook::minicode(&look).fill(look.fill_control),
+                                )
+                                .width(px(164.))
+                                .icon(HugeIcon::Search),
                             )
                             .children(has_query.then(|| {
                                 let label = if count == 0 {
