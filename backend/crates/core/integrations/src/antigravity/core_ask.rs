@@ -2,6 +2,7 @@ use serde_json::Value;
 
 use super::acp::{self, PermissionOption};
 use super::elicitation::{self, Form};
+use super::quota;
 use minicode_harness::api::{
     HarnessError, HarnessEvent, QuestionDecision, UserQuestionReply, is_auth_failure,
 };
@@ -104,6 +105,18 @@ pub(super) fn terminal_warning_error(body: &str) -> HarnessError {
             hint: acp::SIGN_IN_HINT.to_owned(),
         };
     }
+    if quota::names_poisoned_conversation(body) {
+        return HarnessError::ConversationLost {
+            message: format!("Antigravity conversation can no longer be continued ({body})."),
+        };
+    }
+    if quota::names_validation_required(body) {
+        return HarnessError::Failed {
+            message: format!(
+                "Antigravity requires Google account verification ({body}). Verify or sign in again with `agy`, then try again."
+            ),
+        };
+    }
     HarnessError::Failed {
         message: format!("Antigravity returned an error: {body}"),
     }
@@ -161,6 +174,18 @@ fn remote_failure_detail(code: Option<i64>, message: &str, detail: Option<&str>)
         Some(detail) if !message.contains(detail) => format!("{message}: {detail}"),
         _ => message.to_owned(),
     };
+    if quota::names_poisoned_conversation(&body) {
+        return HarnessError::ConversationLost {
+            message: format!("Antigravity conversation can no longer be continued ({body})."),
+        };
+    }
+    if quota::names_validation_required(&body) {
+        return HarnessError::Failed {
+            message: format!(
+                "Antigravity requires Google account verification ({body}). Verify or sign in again with `agy`, then try again."
+            ),
+        };
+    }
     HarnessError::Failed {
         message: format!("Antigravity refused the request: {body}"),
     }

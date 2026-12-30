@@ -315,6 +315,21 @@ impl Core {
         if self.turn.is_none() {
             return;
         }
+        if kind == "agent_message_chunk" && !self.compacting() {
+            if let Some(text) = acp::chunk_text(update) {
+                if quota::is_retry_notice(text) {
+                    return;
+                }
+                if let Some(body) = quota::terminal_error(text)
+                    && quota::names_poisoned_conversation(body)
+                {
+                    if let Some(turn) = self.turn.as_mut() {
+                        PendingWarning::record(&mut turn.pending_warning, text, body);
+                    }
+                    return;
+                }
+            }
+        }
         self.ack();
         if self.compaction_takes(kind, update) {
             return;
@@ -868,7 +883,15 @@ impl Core {
             }
             Ok(_) if lost_model => TurnOutcome::failed_by(lost_model_error()),
             Ok(_) => match pending_warning {
-                Some(warning) => TurnOutcome::failed_by(terminal_warning_error(&warning.body)),
+                Some(warning) => {
+                    let cause = terminal_warning_error(&warning.body);
+                    if !acked && matches!(cause, HarnessError::ConversationLost { .. }) {
+                        self.turn = None;
+                        self.refused = Some((seq, cause));
+                        return Vec::new();
+                    }
+                    TurnOutcome::failed_by(cause)
+                }
                 None => TurnOutcome::Completed,
             },
             Err(_) if cancelled => TurnOutcome::Cancelled,

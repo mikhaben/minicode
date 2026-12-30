@@ -5,6 +5,15 @@ const NOTICE_LEADS: [&str; 3] = [
 ];
 
 const EXECUTOR_LEAD: &str = "agent executor error:";
+const CONSTRUCT_EXECUTOR_LEAD: &str = "failed to construct executor:";
+const NETWORK_ISSUE_NOTICE: &str =
+    "There was a network issue connecting to the server, please try again.";
+const INVALID_OUTPUT_NOTICE: &str = "Model produced invalid output.";
+const POISONED_MARKERS: [&str; 3] = [
+    "mediaresolve: request inline media budget exceeded",
+    "corrupted thought signature",
+    "failed to rebuild agent:",
+];
 
 const WARNING_SIGN: char = '\u{26a0}';
 
@@ -34,17 +43,67 @@ pub(crate) fn is_notice(text: &str) -> bool {
 }
 
 pub(super) fn executor_warning(text: &str) -> bool {
-    warning_body(text).is_some_and(|rest| rest.starts_with(EXECUTOR_LEAD))
+    warning_body(text)
+        .is_some_and(|rest| rest.starts_with(EXECUTOR_LEAD) || rest.starts_with(CONSTRUCT_EXECUTOR_LEAD))
+}
+
+pub(super) fn is_retry_notice(text: &str) -> bool {
+    warning_body(text).is_some_and(|rest| rest == INVALID_OUTPUT_NOTICE)
+}
+
+pub(super) fn names_validation_required(text: &str) -> bool {
+    text.contains("VALIDATION_REQUIRED")
+}
+
+pub(super) fn names_poisoned_conversation(text: &str) -> bool {
+    let lower = text.to_ascii_lowercase();
+    POISONED_MARKERS.iter().any(|marker| lower.contains(marker))
 }
 
 pub(super) fn terminal_error(text: &str) -> Option<&str> {
     let body = warning_body(text)?;
-    if parse_google_rpc_status(body).is_some() {
+    if parse_google_rpc_status(body).is_some()
+        || parse_request_failed(body)
+        || body == NETWORK_ISSUE_NOTICE
+        || starts_with_validation_required(body)
+        || starts_with_poisoned_conversation(body)
+    {
         return Some(body);
     }
     body.strip_prefix(EXECUTOR_LEAD)
+        .or_else(|| body.strip_prefix(CONSTRUCT_EXECUTOR_LEAD))
         .is_some_and(|rest| !rest.trim().is_empty())
         .then_some(body)
+}
+
+fn parse_request_failed(body: &str) -> bool {
+    let Some(rest) = body.strip_prefix("request failed (code ") else {
+        return false;
+    };
+    let Some((code, tail)) = rest.split_once(')') else {
+        return false;
+    };
+    let Ok(code) = code.parse::<u16>() else {
+        return false;
+    };
+    (400..=599).contains(&code)
+        && (tail.is_empty() || tail.strip_prefix(':').is_some_and(|d| !d.trim().is_empty()))
+}
+
+fn starts_with_validation_required(body: &str) -> bool {
+    let Some(rest) = body.strip_prefix("VALIDATION_REQUIRED") else {
+        return false;
+    };
+    rest.is_empty() || rest.starts_with(':') || rest.starts_with(" (")
+}
+
+fn starts_with_poisoned_conversation(body: &str) -> bool {
+    let lower = body.to_ascii_lowercase();
+    lower.starts_with("mediaresolve: request inline media budget exceeded")
+        || lower.starts_with("corrupted thought signature")
+        || lower
+            .strip_prefix("failed to rebuild agent:")
+            .is_some_and(|rest| !rest.trim().is_empty())
 }
 
 fn parse_google_rpc_status(body: &str) -> Option<(&str, u16, &str)> {
