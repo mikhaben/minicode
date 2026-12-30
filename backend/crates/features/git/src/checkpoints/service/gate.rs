@@ -390,17 +390,25 @@ impl Inner {
     ) -> Result<(), CheckpointError> {
         let lane = lane(id);
         let held = lane.lock().await;
-        let root_for_git = self.project_root(cwd).await?;
-        let no_old_paths: Vec<String> = receipts
-            .iter()
-            .filter_map(|receipt| match &receipt.written {
-                Written::AcpDiff { diffs } if diffs.first().is_some_and(|d| d.old.is_none()) => {
-                    relative_in(&root_for_git, &receipt.path, &self.home)
-                }
-                _ => None,
-            })
-            .collect();
-        let git_priors = self.acp_git_priors(&root_for_git, &no_old_paths).await?;
+        let git_priors = match self.project_root(cwd).await {
+            Ok(root_for_git) => {
+                let no_old_paths: Vec<String> = receipts
+                    .iter()
+                    .filter_map(|receipt| match &receipt.written {
+                        Written::AcpDiff { diffs }
+                            if diffs.first().is_some_and(|d| d.old.is_none()) =>
+                        {
+                            relative_in(&root_for_git, &receipt.path, &self.home)
+                        }
+                        _ => None,
+                    })
+                    .collect();
+                self.acp_git_priors(&root_for_git, &no_old_paths)
+                    .await
+                    .unwrap_or_default()
+            }
+            Err(_) => HashMap::new(),
+        };
         let (storage, home, id_owned, cwd_owned, call) = (
             self.storage.clone(),
             self.home.clone(),
@@ -637,7 +645,7 @@ impl Inner {
         cwd: &str,
     ) -> Result<Option<String>, CheckpointError> {
         let root = self.project_root(cwd).await?;
-        let (mut files, _) = self.changed_files(&root, None).await?;
+        let (mut files, _, scan_complete) = self.changed_files(&root, None).await?;
         files.retain(|file| {
             file.status != GitFileStatus::Untracked || !file.relative.ends_with('/')
         });
@@ -687,7 +695,7 @@ impl Inner {
             manifest.turn.pending.clear();
             manifest.turn.shared = false;
             manifest.turn.started = true;
-            manifest.turn.truncated = found > MAX_SNAPSHOT_FILES;
+            manifest.turn.truncated = found > MAX_SNAPSHOT_FILES || !scan_complete;
             manifest.seq += 1;
             storage.write(&id, &manifest)?;
             Ok(manifest.touched.len())
@@ -715,7 +723,7 @@ impl Inner {
 
     async fn turn_end(&self, id: &str, cwd: &str) -> Result<TurnEnd, CheckpointError> {
         let root = self.project_root(cwd).await?;
-        let (files, has_head) = self.changed_files(&root, None).await?;
+        let (files, has_head, _) = self.changed_files(&root, None).await?;
         let dirty: Vec<String> = files
             .into_iter()
             .filter(|file| file.status != GitFileStatus::Untracked || !file.relative.ends_with('/'))

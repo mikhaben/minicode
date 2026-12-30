@@ -142,6 +142,17 @@ async fn gate_after_releases_call_and_treats_failed_git_lookup_as_no_proof() {
         .await
         .expect("failed git lookup must degrade to no proof instead of aborting gate_after");
 
+    let status_after_c1 = service.status(sid, &cwd).await.unwrap();
+    let entry_c1 = status_after_c1
+        .files
+        .iter()
+        .find(|entry| entry.relative == "new.txt")
+        .expect("new.txt listed after c1");
+    assert!(
+        !entry_c1.undoable,
+        "failed git proof on first edit must leave file honestly not undoable: {entry_c1:?}"
+    );
+
     tokio::time::timeout(
         Duration::from_secs(2),
         service.gate_before(
@@ -179,17 +190,11 @@ async fn gate_after_releases_call_and_treats_failed_git_lookup_as_no_proof() {
         .settle(sid, &fixture.repo, Vec::new())
         .await
         .unwrap();
-
-    let status = service.status(sid, &cwd).await.unwrap();
-    let entry = status
-        .files
-        .iter()
-        .find(|entry| entry.relative == "new.txt")
-        .expect("new.txt listed");
-    assert!(
-        !entry.undoable,
-        "failed git proof on first edit must leave file honestly not undoable: {entry:?}"
-    );
+    service
+        .undo(sid, &cwd, Some("new.txt"), None)
+        .await
+        .unwrap();
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), "hello");
 }
 
 #[tokio::test]

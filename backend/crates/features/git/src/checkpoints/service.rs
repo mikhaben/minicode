@@ -684,7 +684,7 @@ impl Inner {
         &self,
         root: &Path,
         paths: Option<&[String]>,
-    ) -> Result<(Vec<ChangedPath>, bool), CheckpointError> {
+    ) -> Result<(Vec<ChangedPath>, bool, bool), CheckpointError> {
         let cancel = CancellationToken::new();
         let read = self.git.changed_paths(root, paths, &cancel);
         match within_deadline(read, &cancel, GIT_CEILING).await {
@@ -745,7 +745,7 @@ impl Inner {
                 .collect();
             let spec_bytes: usize = relative.iter().map(|path| path.len() + 1).sum();
             let spec = (spec_bytes <= MAX_PATHSPEC_BYTES).then_some(relative.as_slice());
-            let (files, has_head) = self.changed_files(&owner, spec).await?;
+            let (files, has_head, _) = self.changed_files(&owner, spec).await?;
             let files: HashMap<_, _> = files
                 .into_iter()
                 .map(|file| (file.relative.clone(), file))

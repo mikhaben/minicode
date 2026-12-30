@@ -140,7 +140,7 @@ impl GitService {
         root: &Path,
         paths: Option<&[String]>,
         cancel: &CancellationToken,
-    ) -> Result<(Vec<ChangedPath>, bool), GitServiceError> {
+    ) -> Result<(Vec<ChangedPath>, bool, bool), GitServiceError> {
         const NUMSTAT: [&str; 4] = ["--no-ext-diff", "--numstat", "--no-renames", "-z"];
         const NAME_STATUS: [&str; 4] = ["--no-ext-diff", "--name-status", "--no-renames", "-z"];
         let literal = paths.is_some();
@@ -163,10 +163,14 @@ impl GitService {
         let (stats, names, untracked, head) = tokio::join!(
             self.read(root, &stats_args, self.options(cancel, literal)),
             self.read_or_empty(root, &names_args, cancel, literal),
-            self.read_or_empty(root, &untracked_args, cancel, literal),
+            self.read(root, &untracked_args, self.options(cancel, literal)),
             self.value(root, &["rev-parse", "--verify", "HEAD"], cancel),
         );
         let (stats, names, untracked, head) = (stats?, names?, untracked?, head?);
+        let complete = untracked.is_some() && (stats.is_some() || head.is_none());
+        let untracked = untracked
+            .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+            .unwrap_or_default();
         let mut files: BTreeMap<String, Acc> = BTreeMap::new();
         match stats {
             Some(stats) => {
@@ -202,7 +206,7 @@ impl GitService {
                 deletions: value.deletions,
             })
             .collect();
-        Ok((changed, has_head))
+        Ok((changed, has_head, complete))
     }
 
     pub async fn diff_stats(
