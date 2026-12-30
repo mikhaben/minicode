@@ -55,15 +55,17 @@ fn elapsed(start: i64, end: i64) -> String {
 fn fact(label: &'static str, value: impl IntoElement, look: &Theme) -> Div {
     div()
         .flex()
-        .flex_1()
-        .min_w(px(184.))
+        .flex_none()
+        .w_full()
+        .h(px(22.))
+        .min_w_0()
         .items_center()
         .gap(px(6.))
         .text_step(PX_12)
         .child(
             div()
                 .flex_none()
-                .w(px(65.))
+                .w(px(77.))
                 .text_color(look.text_tertiary)
                 .child(label),
         )
@@ -201,39 +203,47 @@ impl JobsView {
                 look,
             )
         });
+        let column = || div().flex().flex_col().flex_1().min_w(px(184.)).gap(px(2.));
         div()
             .debug_selector(|| "job-details".into())
             .flex()
             .flex_none()
             .w_full()
             .flex_wrap()
-            .items_center()
-            .gap_y(px(5.))
-            .gap_x(px(12.))
+            .items_start()
+            .gap_y(px(4.))
+            .gap_x(px(24.))
             .py(px(8.))
             .border_b_1()
             .border_color(look.stroke_separator)
-            .child(fact("Machine", machine, look))
-            .child(fact_text(elapsed_label, elapsed(start, end), look))
-            .children(self.render_job_session(job, cx))
-            .child(fact_text(when, timestamp(at, now, cx), look))
-            .child(fact_text("Folder", job.cwd.clone(), look))
-            .children(job.ended_at.map(|ended| {
-                fact_text(
-                    if queue_removed(job) {
-                        "Removed"
-                    } else {
-                        "Finished"
-                    },
-                    timestamp(ended, now, cx),
-                    look,
-                )
-            }))
-            .children(queue_time.map(|time| fact_text("Queue time", time, look)))
-            .children(
-                (!job.locks.is_empty()).then(|| fact_text("Locks", job.locks.join(", "), look)),
+            .child(
+                column()
+                    .child(fact("Machine", machine, look))
+                    .children(self.render_job_session(job, cx))
+                    .child(fact_text("Folder", job.cwd.clone(), look))
+                    .children(
+                        (!job.locks.is_empty())
+                            .then(|| fact_text("Locks", job.locks.join(", "), look)),
+                    )
+                    .children(sha),
             )
-            .children(sha)
+            .child(
+                column()
+                    .child(fact_text(elapsed_label, elapsed(start, end), look))
+                    .child(fact_text(when, timestamp(at, now, cx), look))
+                    .children(job.ended_at.map(|ended| {
+                        fact_text(
+                            if queue_removed(job) {
+                                "Removed"
+                            } else {
+                                "Finished"
+                            },
+                            timestamp(ended, now, cx),
+                            look,
+                        )
+                    }))
+                    .children(queue_time.map(|time| fact_text("Queue time", time, look))),
+            )
     }
 
     pub(super) fn render_detail(&self, cx: &Context<Self>) -> AnyElement {

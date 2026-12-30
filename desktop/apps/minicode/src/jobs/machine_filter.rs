@@ -1,4 +1,6 @@
-use gpui::{AnyElement, App, Context, FontWeight, IntoElement, Role, Window, div, prelude::*, px};
+use gpui::{
+    AnyElement, App, Context, FontWeight, IntoElement, Role, Window, div, prelude::*, px, relative,
+};
 use minicode_connection::machines::MachineId;
 use minicode_connection::minicode_protocol::remote::MachineConnection;
 use minicode_theme::RADIUS_DESKTOP;
@@ -8,12 +10,13 @@ use minicode_ui::icon::{HugeIcon, Icon};
 use minicode_ui::menu::picker::{picker_panel, picker_popover};
 use minicode_ui::popover::{Align, Dismiss, Side};
 use minicode_ui::tooltip::tooltip;
-use minicode_ui::type_scale::{PX_11, PX_12, TypeScaled};
+use minicode_ui::type_scale::{PX_11, PX_12, PX_15, TypeScaled};
 use minicode_ui::{Anchor, PopoverOptions, theme};
 
 use super::state::{job_machine, machine_slots_label};
 use super::view::JobsView;
 use crate::scope::MachineScope;
+use crate::window::TitlebarDrag;
 
 impl JobsView {
     pub(super) fn machine_identity(
@@ -123,26 +126,39 @@ impl JobsView {
         }
     }
 
-    pub(super) fn render_machine_filter(&self, window: &Window, cx: &Context<Self>) -> AnyElement {
+    pub(super) fn render_sidebar_header(&self, window: &Window, cx: &Context<Self>) -> AnyElement {
         let look = *theme(cx);
         let (name, icon) = self.scope_identity(&self.scope, cx);
         let capacity = self.scope_capacity(&self.scope);
+        let short_capacity = capacity
+            .replacen(" slots", "", 1)
+            .replacen(" running", " active", 1);
         let ring = self
             .scope_focus
             .is_focus_visible(window)
             .then(|| minicode_ui::focus::ring(RADIUS_DESKTOP.sm, px(0.), look.accent));
-        let hover = look.fill_subtle;
+        let hover = look.fill_hover;
         div()
+            .debug_selector(|| "jobs-sidebar-header".into())
             .flex()
             .flex_none()
             .items_center()
             .min_w_0()
-            .mx(px(8.))
-            .px(px(4.))
-            .pb(px(6.))
-            .gap(px(5.))
+            .h(px(40.))
+            .pl(px(self.title_inset + 14.))
+            .pr(px(10.))
+            .gap(px(8.))
             .border_b_1()
             .border_color(look.stroke_separator)
+            .titlebar_drag()
+            .child(
+                div()
+                    .flex_none()
+                    .text_step(PX_15)
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(look.text)
+                    .child("Jobs"),
+            )
             .child(
                 div()
                     .relative()
@@ -155,6 +171,7 @@ impl JobsView {
                             .named(Role::Button, format!("Filter jobs by machine, {name}"))
                             .aria_expanded(self.scope_menu)
                             .track_button(&self.scope_focus)
+                            .outside_titlebar_drag()
                             .relative()
                             .flex()
                             .min_w_0()
@@ -163,10 +180,21 @@ impl JobsView {
                             .gap(px(5.))
                             .px(px(5.))
                             .rounded(RADIUS_DESKTOP.sm)
+                            .bg(if self.scope_menu {
+                                hover
+                            } else {
+                                look.fill_subtle
+                            })
                             .hover(move |style| style.bg(hover))
                             .children(ring)
                             .child(Icon::new(icon, px(14.), look.text_secondary))
-                            .child(div().truncate().text_step(PX_12).child(name))
+                            .child(
+                                div()
+                                    .truncate()
+                                    .text_step(PX_12)
+                                    .text_color(look.text_secondary)
+                                    .child(name),
+                            )
                             .child(Icon::new(
                                 HugeIcon::ChevronDown,
                                 px(11.),
@@ -183,13 +211,15 @@ impl JobsView {
                 div()
                     .id("jobs-machine-slots")
                     .debug_selector(|| "machine-slots".into())
+                    .flex_shrink(0.)
+                    .max_w(relative(0.52))
                     .truncate()
                     .text_step(PX_11)
                     .text_color(look.text_tertiary)
                     .when(!capacity.is_empty(), |slots| {
                         slots.tooltip(tooltip(capacity.clone()))
                     })
-                    .child(capacity),
+                    .child(short_capacity),
             )
             .into_any_element()
     }

@@ -20,7 +20,8 @@ use minicode_connection::minicode_protocol::remote::{
 use minicode_connection::minicode_protocol::remote_agents::{
     RemoteAgentLink, RemoteAgentStatusResult, RemoteChildState,
 };
-use minicode_launch::headless::Capture;
+use minicode_launch::{Action, headless::Capture};
+use minicode_ui::locator::Find;
 
 use super::JobsView;
 use crate::machine::Machine;
@@ -525,10 +526,20 @@ fn capture_jobs_active_and_finished() {
             view.select_job("job-build".to_owned(), cx);
             view.log_buffer.append_chunk(0, 0, sample_log.as_bytes());
             view.log_feed.sync(view.log_buffer.rows());
-            view.log_search
-                .update(cx, |field, cx| field.set_text("PASS", cx));
             cx.notify();
         });
+    });
+    capture
+        .replay(
+            "find in local output",
+            vec![Action::Type {
+                text: "PASS".into(),
+                into: Find::Id("jobs-output-search".into()),
+            }],
+        )
+        .expect("type in the output search field");
+    capture.app().update(|cx| {
+        assert_eq!(view.read(cx).log_matches.len(), 3, "one hit per PASS line");
     });
     capture.settle("jobs-full-queue-local-output");
     capture.save_png(&out.join("jobs-full-queue-local-output.png"));

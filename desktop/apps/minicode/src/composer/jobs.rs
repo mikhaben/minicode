@@ -16,11 +16,10 @@ use minicode_ui::tooltip::tooltip;
 use minicode_ui::{Anchor, AnchorSlot, PopoverOptions};
 
 use super::{Composer, ComposerEvent, plain_button};
-use crate::jobs::row::JobRow;
+use crate::jobs::row::{JobRow, SESSION_JOB_ROW_HEIGHT as ROW_HEIGHT};
 use crate::jobs::state::{StopRequests, classify_job, is_job_machine_offline};
 use crate::machine::Machine;
 
-const ROW_HEIGHT: f32 = 56.;
 const MAX_POPOVER_HEIGHT: f32 = ROW_HEIGHT * 5. + 8.;
 
 pub(super) struct SessionJobs {
@@ -169,8 +168,12 @@ impl Composer {
             .children(ring)
             .child(Icon::new(
                 HugeIcon::Briefcase,
-                px(14.),
-                super::plain_ink(look),
+                px(13.),
+                if jobs.open {
+                    look.text
+                } else {
+                    super::plain_ink(look)
+                },
             ))
             .child(if compact {
                 count

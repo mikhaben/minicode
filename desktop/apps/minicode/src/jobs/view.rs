@@ -25,7 +25,7 @@ use minicode_ui::controls::section_label;
 use minicode_ui::focus::{Reachable, minicode_outline};
 use minicode_ui::icon::{HugeIcon, Icon};
 use minicode_ui::list::Feed;
-use minicode_ui::type_scale::{PX_12, PX_13, PX_15, TypeScaled};
+use minicode_ui::type_scale::{PX_12, PX_13, TypeScaled};
 use minicode_ui::{AnchorSlot, Button, Field, FieldEvent, FieldKind, Note, NoteTone, theme};
 
 use super::row::JobRow;
@@ -36,7 +36,6 @@ use super::state::{
 use super::{HISTORY_LIMIT, device::DevicePreview};
 use crate::machine::Machine;
 use crate::scope::MachineScope;
-use crate::window::TitlebarDrag;
 use crate::workspace::Workspace;
 
 const LOG_OVERDRAW: gpui::Pixels = px(160.);
@@ -955,22 +954,7 @@ impl Render for JobsView {
                     .min_h_0()
                     .border_r_1()
                     .border_color(look.stroke_separator)
-                    .child(
-                        div()
-                            .flex()
-                            .flex_none()
-                            .items_center()
-                            .gap(px(6.))
-                            .h(px(44.))
-                            .pl(px(self.title_inset + 14.))
-                            .pr(px(10.))
-                            .titlebar_drag()
-                            .text_step(PX_15)
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(look.text)
-                            .child("Jobs"),
-                    )
-                    .child(self.render_machine_filter(window, cx))
+                    .child(self.render_sidebar_header(window, cx))
                     .children(
                         self.error
                             .as_ref()
