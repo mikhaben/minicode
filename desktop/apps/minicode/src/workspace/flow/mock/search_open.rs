@@ -1,4 +1,9 @@
+use super::journeys::{SAVED, demo_flow, until_drawn};
+use super::journeys_deck::{frames, requests};
 use super::*;
+use minicode_app_core::testing::controls::press;
+use minicode_connection::minicode_protocol::jobs::{Job, JobsActiveState};
+use serde_json::{Value, json};
 
 fn install_shell(flow: &mut Flow<'_>) {
     flow.cx
@@ -14,6 +19,196 @@ fn install_shell(flow: &mut Flow<'_>) {
     flow.workspace.update_in(flow.cx, |workspace, window, cx| {
         workspace.attach_window(window, cx)
     });
+}
+
+#[gpui::test]
+fn spotlight_notes_open_the_exact_editor_from_all_and_notes(cx: &mut TestAppContext) {
+    use minicode_app_core::testing::controls::click_role;
+    let (mut flow, _server, _runtime) = demo_flow(cx, "demo").expect("isolated mock server");
+    install_shell(&mut flow);
+    flow.open(SAVED);
+    flow.cx
+        .simulate_resize(gpui::size(gpui::px(1440.), gpui::px(900.)));
+    flow.cx.simulate_a11y_activation();
+    press(flow.cx, "rail-search");
+    until_drawn(&mut flow, "palette-scope-notes");
+    until_drawn(&mut flow, "palette-scope-jobs");
+    assert!(flow.cx.debug_bounds("palette-toggle-archived").is_some());
+    flow.cx.simulate_input("Clients render its protocol");
+    wait_for_spotlight_result(&mut flow, "Desktop architecture");
+    click_role(flow.cx, "ListBoxOption", "Desktop architecture");
+    wait_for_note_title(&mut flow, "Desktop architecture");
+
+    flow.cx.simulate_keystrokes("cmd-k");
+    press(flow.cx, "palette-scope-notes");
+    flow.cx.simulate_input("review-checklist");
+    wait_for_spotlight_result(&mut flow, "Review checklist");
+    flow.cx.simulate_keystrokes("enter");
+    wait_for_note_title(&mut flow, "Review checklist");
+
+    let titlebar = flow
+        .cx
+        .debug_bounds("notes-sidebar-titlebar")
+        .expect("sidebar titlebar");
+    let detail = flow.cx.debug_bounds("note-detail").expect("note editor");
+    assert_eq!(detail.top(), titlebar.top());
+    assert!(detail.left() >= titlebar.right());
+}
+
+fn wait_for_spotlight_result(flow: &mut Flow, title: &str) {
+    flow.until_flow(title, |flow| {
+        minicode_launch::testing::render_frame(flow.cx);
+        flow.cx.update(|window, _| {
+            minicode_ui::a11y::Tree::read(window)?
+                .controls()
+                .iter()
+                .any(|control| control.role == "ListBoxOption" && control.name == title)
+                .then_some(())
+        })
+    });
+}
+
+fn wait_for_note_title(flow: &mut Flow, title: &str) {
+    flow.until_flow(title, |flow| {
+        minicode_launch::testing::render_frame(flow.cx);
+        flow.cx.update(|window, _| {
+            let tree: Value = serde_json::from_str(&window.debug_a11y_tree_json()?).ok()?;
+            tree["nodes"]
+                .as_object()?
+                .values()
+                .any(|node| node["aria"]["label"] == "Note title" && node["aria"]["value"] == title)
+                .then_some(())
+        })
+    });
+    assert!(flow.cx.debug_bounds("minicode-palette-search").is_none());
+}
+
+#[gpui::test]
+fn spotlight_jobs_reach_history_and_keep_the_exact_pick_when_jobs_load(cx: &mut TestAppContext) {
+    let (mut flow, server, runtime) = demo_flow(cx, "demo").expect("isolated mock server");
+    install_shell(&mut flow);
+    let remote = crate::scope::Scope {
+        env: Some("mock-remote".into()),
+    }
+    .id(SAVED);
+    flow.open_beside(&remote);
+    flow.cx.simulate_keystrokes("cmd-k");
+    press(flow.cx, "palette-scope-jobs");
+    let sent = flow.sent.clone();
+    flow.until("local Jobs list and snapshot are requested", |_, _| {
+        let history = requests(&sent, "jobs.list");
+        let active = frames(&sent)
+            .into_iter()
+            .find(|frame| frame["topic"] == "jobs.active")?;
+        let list = history.first()?;
+        assert!(list["env"].is_null() && active["env"].is_null());
+        assert_eq!(list["params"]["limit"], crate::jobs::HISTORY_LIMIT);
+        assert_eq!(list["params"]["includeEnded"], true);
+        Some(())
+    });
+    let palette = flow.workspace.read_with(flow.cx, |workspace, cx| {
+        workspace
+            .overlays
+            .read(cx)
+            .top()
+            .and_then(|view| view.clone().downcast::<crate::palette::PaletteView>().ok())
+            .expect("Spotlight")
+    });
+    let model = palette.read_with(flow.cx, |palette, _| palette.model().clone());
+    let active = job_fixture(
+        "active-build",
+        "Compile the test targets",
+        "running",
+        "origin",
+    );
+    let mut recent = job_fixture("historical-check", "Check the output", "ended", "local");
+    recent.cwd = "/synthetic/older-runner".into();
+    let snapshot: JobsActiveState = serde_json::from_value(json!({
+        "slots": 2, "paused": false, "running": [active], "queued": [], "recent": [],
+        "otherAppsRunning": 0, "otherAppsQueued": 0, "updateReserved": false,
+        "acceptRemote": true, "acceptSimulators": false
+    }))
+    .expect("synthetic Jobs snapshot");
+    model.update(flow.cx, |model, cx| {
+        let outdated = job_fixture(
+            "active-build",
+            "Compile the test targets",
+            "ended",
+            "origin",
+        );
+        model.set_test_jobs(snapshot.clone(), vec![outdated, recent.clone()], cx);
+        use crate::palette::Picked;
+        use minicode_app_client::rules::app_search::SearchScope;
+        let in_all = model
+            .search_rows("test targets", SearchScope::All)
+            .expect("All results");
+        assert!(
+            in_all
+                .iter()
+                .any(|row| row.target == Picked::Job("active-build".into()))
+        );
+        let in_jobs = model
+            .search_rows("test targets", SearchScope::Jobs)
+            .expect("Jobs results");
+        assert_eq!(in_jobs.len(), 1);
+        assert_eq!(in_jobs[0].target, Picked::Job("active-build".into()));
+        assert!(in_jobs[0].detail.contains("Running"));
+        let history = model
+            .search_rows("older-runner", SearchScope::Jobs)
+            .expect("Jobs results");
+        assert_eq!(history.len(), 1);
+        assert_eq!(history[0].target, Picked::Job("historical-check".into()));
+    });
+    flow.cx.simulate_input("older-runner");
+    wait_for_spotlight_result(&mut flow, "Check the output");
+
+    let faults = crate::support::mock_fault::FaultControl::open(runtime.handle(), &server);
+    faults.send(json!({"action":"hold","topic":"jobs.active"}));
+    flow.cx.simulate_keystrokes("enter");
+    flow.until(
+        "the exact historical job's details are requested",
+        |workspace, _| {
+            let list = requests(&sent, "jobs.get");
+            let selected = list.first()?;
+            assert_eq!(selected["params"]["jobId"], "historical-check");
+            assert!(selected["env"].is_null());
+            workspace.jobs_view()
+        },
+    )
+    .update(flow.cx, |jobs, cx| {
+        let mut delayed = snapshot;
+        delayed.recent.push(recent);
+        jobs.apply_active_state(delayed, cx);
+        cx.notify();
+    });
+    until_drawn(&mut flow, "jobs-local-output");
+    assert!(flow.cx.debug_bounds("jobs-detail-stop").is_none());
+    assert!(flow.cx.debug_bounds("minicode-palette-search").is_none());
+    faults.send(json!({"action":"release","topic":"jobs.active"}));
+}
+
+fn job_fixture(id: &str, title: &str, status: &str, role: &str) -> Job {
+    serde_json::from_value(json!({
+        "id": id, "seq": 1, "role": role, "app": "minicode", "title": title, "status": status,
+        "cwd": "/synthetic/worker", "createdAt": 1, "updatedAt": 2
+    }))
+    .expect("synthetic job")
+}
+
+#[gpui::test]
+fn spotlight_omits_notes_when_the_notes_preference_is_off(cx: &mut TestAppContext) {
+    use crate::settings::remaining::local::Local;
+    let (mut flow, _server, _runtime) = demo_flow(cx, "demo").expect("isolated mock server");
+    install_shell(&mut flow);
+    flow.open(SAVED);
+    flow.cx.update(|_, cx| {
+        let mut local = cx.global::<Local>().clone();
+        local.notes = false;
+        cx.set_global(local);
+    });
+    flow.cx.simulate_keystrokes("cmd-k");
+    until_drawn(&mut flow, "palette-scope-jobs");
+    assert!(flow.cx.debug_bounds("palette-scope-notes").is_none());
 }
 
 #[gpui::test]

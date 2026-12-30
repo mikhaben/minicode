@@ -37,7 +37,7 @@ pub struct Notes {
     notes: Vec<Note>,
     drafts: HashMap<String, Draft>,
     selected: Option<String>,
-    query: Entity<Field>,
+    pending_selection: Option<String>,
     title: Entity<Field>,
     body: Entity<Field>,
     project: Entity<ProjectPicker>,
@@ -53,7 +53,6 @@ pub struct Notes {
     debounce: Option<Task<()>>,
     list_width: f32,
     rows: minicode_ui::list::RowList<String>,
-    visible: Vec<usize>,
     listed: Option<u64>,
     resize: Option<(f32, f32)>,
     image_busy: bool,
@@ -68,8 +67,8 @@ pub struct Notes {
 impl EventEmitter<Event> for Notes {}
 
 impl Focusable for Notes {
-    fn focus_handle(&self, cx: &App) -> FocusHandle {
-        self.query.focus_handle(cx)
+    fn focus_handle(&self, _: &App) -> FocusHandle {
+        self.surface.clone()
     }
 }
 
@@ -80,7 +79,6 @@ impl Notes {
         projects: Vec<PickerProject>,
         cx: &mut Context<Self>,
     ) -> Self {
-        let query = cx.new(|cx| field("Filter notes", FieldKind::SingleLine, cx));
         let title = cx.new(|cx| field("Note title", FieldKind::SingleLine, cx));
         let body = cx.new(|cx| {
             let mut body = field("Note body", FieldKind::MultiLine, cx);
@@ -109,7 +107,6 @@ impl Notes {
                     cx.notify();
                 }
             }),
-            cx.subscribe(&query, |_, _, _: &FieldEvent, cx| cx.notify()),
             cx.subscribe(&title, |notes: &mut Self, _, event, cx| match event {
                 FieldEvent::Changed => notes.edited(cx),
                 FieldEvent::Submit => notes.flush(true, cx),
@@ -142,7 +139,6 @@ impl Notes {
             status: machine.status(cx),
             machine,
             cwd,
-            query,
             title,
             body,
             project,
@@ -150,6 +146,7 @@ impl Notes {
             notes: Vec::new(),
             drafts: HashMap::new(),
             selected: None,
+            pending_selection: None,
             loading: true,
             creating: false,
             error: None,
@@ -163,7 +160,6 @@ impl Notes {
                 gpui::px(rows::OVERDRAW),
                 gpui::px(rows::ESTIMATED_ROW),
             ),
-            visible: Vec::new(),
             listed: None,
             resize: None,
             image_busy: false,
@@ -196,7 +192,21 @@ impl Notes {
         cx.notify();
     }
 
+    pub(crate) fn reveal_note(&mut self, id: String, cx: &mut Context<Self>) {
+        if let Some(item_ix) = self.notes.iter().position(|note| note.id == id) {
+            self.select(id, cx);
+            self.sync_rows();
+            self.rows.state().scroll_to(gpui::ListOffset {
+                item_ix,
+                offset_in_item: gpui::px(0.),
+            });
+        } else {
+            self.pending_selection = Some(id);
+        }
+    }
+
     fn select(&mut self, id: String, cx: &mut Context<Self>) {
+        self.pending_selection = None;
         if let Some(draft) = self
             .selected
             .as_ref()

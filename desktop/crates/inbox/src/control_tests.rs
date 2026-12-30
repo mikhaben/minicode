@@ -94,6 +94,10 @@ fn inbox_visible_sources_filter_refresh_rows_tabs_and_actions_reach_their_target
     cx: &mut TestAppContext,
 ) {
     let (inbox, cx, fixture) = mount(cx);
+    let titlebar = minicode_ui::settled::bounds(cx, "inbox-sidebar-titlebar");
+    let detail = minicode_ui::settled::bounds(cx, "inbox-detail-pane");
+    assert_eq!(detail.top(), titlebar.top());
+    assert!(detail.left() >= titlebar.right());
     sources_and_rows(&inbox, cx, &fixture, false);
     pr_tabs_and_actions(&inbox, cx, false);
     links_and_start(&inbox, cx, false);

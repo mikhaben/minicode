@@ -12,9 +12,7 @@ const EMPTY_PAD_TOP: f32 = 6.;
 const EMPTY_PAD_BOTTOM: f32 = 12.;
 const NO_MATCHING_COMMANDS: &str = "No matching commands";
 const SEARCHING: &str = "Searching…";
-const SEARCH_HINT: &str = "Find files, conversations, messages, and projects.";
-const SEARCH_HINT_AUTOMATIONS: &str =
-    "Find files, conversations, messages, projects, and automations.";
+const SEARCH_HINT: &str = "Type to search.";
 const NO_RESULTS: &str = "No results";
 
 pub(super) struct ScopeButtons {
@@ -25,12 +23,14 @@ pub(super) struct ScopeButtons {
     pub(super) errors: Vec<String>,
     pub(super) commands: bool,
     pub(super) automations: bool,
+    pub(super) notes: bool,
+    pub(super) jobs: bool,
     pub(super) empty: Option<&'static str>,
 }
 
 pub(super) fn empty_status(
     commands: bool,
-    automations: bool,
+    scope: search::SearchScope,
     rows: usize,
     loading: bool,
     query: &str,
@@ -41,10 +41,12 @@ pub(super) fn empty_status(
         Some(NO_MATCHING_COMMANDS)
     } else if loading {
         Some(SEARCHING)
-    } else if query.is_empty() && automations {
-        Some(SEARCH_HINT_AUTOMATIONS)
     } else if query.is_empty() {
-        Some(SEARCH_HINT)
+        Some(match scope {
+            search::SearchScope::Notes => "No notes yet",
+            search::SearchScope::Jobs => "No jobs yet",
+            _ => SEARCH_HINT,
+        })
     } else {
         Some(NO_RESULTS)
     }
@@ -155,10 +157,15 @@ impl Render for ScopeButtons {
                             "Automations",
                             "palette-scope-automations",
                         ),
+                        (search::SearchScope::Notes, "Notes", "palette-scope-notes"),
+                        (search::SearchScope::Jobs, "Jobs", "palette-scope-jobs"),
                     ]
                     .into_iter()
-                    .filter(|(scope, _, _)| {
-                        self.automations || *scope != search::SearchScope::Automations
+                    .filter(|(scope, _, _)| match scope {
+                        search::SearchScope::Automations => self.automations,
+                        search::SearchScope::Notes => self.notes,
+                        search::SearchScope::Jobs => self.jobs,
+                        _ => true,
                     })
                     .map(|(scope, label, id)| {
                         let focus = minicode_ui::focus::tab_stop(id, window, cx);
@@ -193,6 +200,12 @@ impl Render for ScopeButtons {
                                     look.accent,
                                 )
                             }))
+                            .children(minicode_ui::locator::locator(
+                                cx,
+                                minicode_ui::locator::Target::Press,
+                                Some(id.into()),
+                                format!("Search in {label}").into(),
+                            ))
                             .child(label)
                             .on_click(cx.listener(move |buttons, _, window, cx| {
                                 buttons.choose(scope, window, cx)

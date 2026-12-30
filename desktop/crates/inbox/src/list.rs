@@ -540,7 +540,7 @@ impl Inbox {
         let sash = div()
             .id("inbox-list-sash")
             .absolute()
-            .top_0()
+            .top(px(HEADER))
             .bottom_0()
             .right(px(-1.))
             .w(px(SASH))
@@ -579,6 +579,31 @@ impl Inbox {
             .w(px(self.width))
             .border_r_1()
             .border_color(theme.stroke_separator)
+            .child(
+                div()
+                    .debug_selector(|| "inbox-sidebar-titlebar".to_owned())
+                    .flex()
+                    .flex_none()
+                    .h(px(HEADER))
+                    .items_center()
+                    .border_b_1()
+                    .border_color(theme.stroke_separator)
+                    .titlebar_drag()
+                    .child(
+                        div()
+                            .debug_selector(|| "page-title".to_owned())
+                            .flex()
+                            .flex_1()
+                            .min_w_0()
+                            .items_center()
+                            .gap(px(8.))
+                            .ml(px(TITLE_X + self.title_inset))
+                            .pr(px(TITLE_X))
+                            .text_step(PX_13)
+                            .child(Icon::new(HugeIcon::Inbox, px(14.), theme.text_tertiary))
+                            .child(div().min_w_0().truncate().child("Inbox")),
+                    ),
+            )
             .child(self.render_sources(theme, cx))
             .children(tools)
             .children(alerts)
@@ -605,6 +630,7 @@ impl Inbox {
         let shown = self.detail().cloned();
         let discussion = self.discussion().cloned();
         div()
+            .debug_selector(|| "inbox-detail-pane".to_owned())
             .relative()
             .flex()
             .flex_1()
@@ -695,30 +721,6 @@ impl Render for Inbox {
                     .size_0(),
                 )
             })
-            .child(
-                div()
-                    .flex()
-                    .flex_none()
-                    .h(px(HEADER))
-                    .items_center()
-                    .border_b_1()
-                    .border_color(theme.stroke_separator)
-                    .titlebar_drag()
-                    .child(
-                        div()
-                            .debug_selector(|| "page-title".to_owned())
-                            .flex()
-                            .flex_1()
-                            .min_w_0()
-                            .items_center()
-                            .gap(px(8.))
-                            .ml(px(TITLE_X + self.title_inset))
-                            .pr(px(TITLE_X))
-                            .text_step(PX_13)
-                            .child(Icon::new(HugeIcon::Inbox, px(14.), theme.text_tertiary))
-                            .child(div().min_w_0().truncate().child("Inbox")),
-                    ),
-            )
             .child(
                 div()
                     .flex()

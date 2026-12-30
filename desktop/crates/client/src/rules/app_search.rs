@@ -13,6 +13,14 @@ pub enum SearchScope {
     Files,
     Projects,
     Automations,
+    Notes,
+    Jobs,
+}
+
+impl SearchScope {
+    pub fn includes(self, scope: Self) -> bool {
+        self == Self::All || self == scope
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -87,6 +95,14 @@ pub struct AutomationHit {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RecordHit {
+    pub id: String,
+    pub score: i64,
+    pub updated_at: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum AppSearchHit {
     Conversation(ConversationHit),
@@ -95,6 +111,8 @@ pub enum AppSearchHit {
     Content(ContentHit),
     Project(ProjectHit),
     Automation(AutomationHit),
+    Note(RecordHit),
+    Job(RecordHit),
 }
 
 impl AppSearchHit {
@@ -106,6 +124,7 @@ impl AppSearchHit {
             Self::Content(hit) => &hit.id,
             Self::Project(hit) => &hit.id,
             Self::Automation(hit) => &hit.id,
+            Self::Note(hit) | Self::Job(hit) => &hit.id,
         }
     }
 
@@ -117,6 +136,7 @@ impl AppSearchHit {
             Self::Content(_) => 0,
             Self::Project(hit) => hit.score,
             Self::Automation(hit) => hit.score,
+            Self::Note(hit) | Self::Job(hit) => hit.score,
         }
     }
 }
@@ -129,8 +149,11 @@ pub struct GroupedHits {
     pub content: Vec<ContentHit>,
     pub projects: Vec<ProjectHit>,
     pub automations: Vec<AutomationHit>,
+    pub notes: Vec<RecordHit>,
+    pub jobs: Vec<RecordHit>,
 }
 
+#[derive(Default)]
 struct Limits {
     conversations: usize,
     messages: usize,
@@ -182,6 +205,7 @@ fn scope_limits(scope: SearchScope) -> Limits {
             projects: 0,
             automations: 24,
         },
+        SearchScope::Notes | SearchScope::Jobs => Limits::default(),
     }
 }
 
@@ -221,6 +245,13 @@ pub fn group_hits(hits: Vec<AppSearchHit>, scope: SearchScope) -> GroupedHits {
             AppSearchHit::Content(hit) => grouped.content.push(hit),
             AppSearchHit::Project(hit) => grouped.projects.push(hit),
             AppSearchHit::Automation(hit) => grouped.automations.push(hit),
+            AppSearchHit::Note(hit) if scope.includes(SearchScope::Notes) => {
+                grouped.notes.push(hit);
+            }
+            AppSearchHit::Job(hit) if scope.includes(SearchScope::Jobs) => {
+                grouped.jobs.push(hit);
+            }
+            AppSearchHit::Note(_) | AppSearchHit::Job(_) => {}
         }
     }
     grouped
@@ -244,6 +275,12 @@ pub fn group_hits(hits: Vec<AppSearchHit>, scope: SearchScope) -> GroupedHits {
             .cmp(&a.score)
             .then_with(|| locale_compare(&a.name, &b.name))
     });
+    for records in [&mut grouped.notes, &mut grouped.jobs] {
+        records.sort_by(|a, b| {
+            by_score_then_recency((a.score, a.updated_at), (b.score, b.updated_at))
+                .then_with(|| a.id.cmp(&b.id))
+        });
+    }
     let limits = scope_limits(scope);
     grouped.conversations.truncate(limits.conversations);
     grouped.messages.truncate(limits.messages);
@@ -262,6 +299,8 @@ pub fn flatten_grouped(grouped: GroupedHits) -> Vec<AppSearchHit> {
         content,
         projects,
         automations,
+        notes,
+        jobs,
     } = grouped;
     conversations
         .into_iter()
@@ -271,5 +310,7 @@ pub fn flatten_grouped(grouped: GroupedHits) -> Vec<AppSearchHit> {
         .chain(content.into_iter().map(AppSearchHit::Content))
         .chain(projects.into_iter().map(AppSearchHit::Project))
         .chain(automations.into_iter().map(AppSearchHit::Automation))
+        .chain(notes.into_iter().map(AppSearchHit::Note))
+        .chain(jobs.into_iter().map(AppSearchHit::Job))
         .collect()
 }
