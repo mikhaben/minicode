@@ -5,7 +5,8 @@ use async_trait::async_trait;
 use minicode_harness::api::{
     Admission, AttachmentKind, CatalogContext, ControlOutcome, GeneratedImage, GeneratedMediaSink,
     HarnessEvent, HarnessSignal, InteractionReply, NativeCommand, OpenRequest, PermissionDecision,
-    SavedImage, SessionControl, SteerInput, TurnAttachment, TurnConfig, TurnInput, TurnOutcome,
+    ResumeRef, SavedImage, SessionControl, SteerInput, TurnAttachment, TurnConfig, TurnInput,
+    TurnOutcome,
 };
 use minicode_integrations::antigravity;
 use minicode_kernel::SessionId;
@@ -391,13 +392,13 @@ async fn prompt_and_steer_neutralize_minicode_text_while_keeping_user_slash_comm
     ];
     let scenario = lab.path("cmd-neutralize.jsonl");
     std::fs::write(&scenario, steps.join("\n") + "\n").expect("scenario");
-    let attachment = lab.path("my /plan.txt");
+    let attachment = lab.path("my /plan");
     std::fs::create_dir_all(attachment.parent().expect("parent")).expect("dir");
     std::fs::write(&attachment, "hello").expect("attachment");
 
     let mut run = open_run(OpenRequest {
         instructions: Some(
-            "Write to /tmp or /custom and never run /plan or /compact automatically.".into(),
+            "Write to /tmp, /Volumes, /plan.txt or /custom and never run /plan, /plan. or /compact automatically.".into(),
         ),
         ..lab.request_at("cmd-neutralize", &scenario, mode(RuntimeMode::Supervised))
     })
@@ -428,7 +429,7 @@ async fn prompt_and_steer_neutralize_minicode_text_while_keeping_user_slash_comm
         )
         .into(),
         attachments: vec![TurnAttachment {
-            name: "my /plan.txt".into(),
+            name: "my /plan".into(),
             mime_type: "text/plain".into(),
             kind: AttachmentKind::File,
             path: attachment,
@@ -487,15 +488,16 @@ async fn prompt_and_steer_neutralize_minicode_text_while_keeping_user_slash_comm
         .collect::<Vec<_>>()
         .join("\n<<<BLOCK>>>\n");
     assert!(
-        turn_text
-            .contains("Write to /tmp or /custom and never run \u{2060}/plan or \u{2060}/compact"),
+        turn_text.contains(
+            "Write to /tmp, /Volumes, /plan.txt or /custom and never run \u{2060}/plan, \u{2060}/plan. or \u{2060}/compact"
+        ),
         "{turn_text}"
     );
     assert!(
         turn_text.contains("\u{2060}/schedule rules for /tmp."),
         "{turn_text}"
     );
-    assert!(turn_text.contains("\\/plan.txt"), "{turn_text}");
+    assert!(turn_text.contains("\\/plan\""), "{turn_text}");
     assert!(
         turn_text.contains("Write to /tmp and \u{2060}/plan old"),
         "{turn_text}"
@@ -771,4 +773,184 @@ async fn failed_generation_leaves_no_image_and_unreadable_image_reports_without_
         "{second:#?}"
     );
     run.close().await;
+}
+
+#[tokio::test]
+async fn full_access_leaves_auto_on_warm_switch_and_on_resume() {
+    let lab = new_lab();
+    lab.tool_permission(None);
+    let caps = json!({"loadSession": true, "sessionCapabilities": {"resume": {}}});
+    let ends =
+        json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": {"stopReason": "end_turn"}}})
+            .to_string();
+
+    let warm_steps = [
+        json!({"expect_args_contain": ["acp"]}).to_string(),
+        json!({"expect_stdin": {"jsonrpc": "2.0", "method": "initialize", "params": {"protocolVersion": 1}}}).to_string(),
+        init_frame(caps.clone()),
+        json!({"expect_stdin": {"method": "session/new", "params": {"mcpServers": []}}}).to_string(),
+        json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": modes_result("agy_warm", "auto", &["default", "auto"])}}).to_string(),
+        json!({"expect_stdin": {"method": "session/prompt", "params": {"sessionId": "agy_warm"}}}).to_string(),
+        ends.clone(),
+        json!({"expect_stdin": {"method": "session/set_config_option", "params": {"sessionId": "agy_warm", "configId": "mode", "value": "default"}}}).to_string(),
+        json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": {}}}).to_string(),
+        json!({"expect_stdin": {"method": "session/prompt", "params": {"sessionId": "agy_warm"}}}).to_string(),
+        ends.clone(),
+    ];
+    let warm_scenario = lab.path("warm-auto-to-full.jsonl");
+    std::fs::write(&warm_scenario, warm_steps.join("\n") + "\n").expect("scenario");
+    let mut warm = open_run(OpenRequest {
+        grant: Some(agent_grant(|name| lab.path(name))),
+        ..lab.request_at("warm-auto-to-full", &warm_scenario, mode(RuntimeMode::Auto))
+    })
+    .await
+    .expect("open warm");
+    assert_eq!(
+        tokio::time::timeout(
+            TIMEOUT,
+            warm.session.submit(prompt("One", mode(RuntimeMode::Auto)))
+        )
+        .await
+        .expect("submit 1"),
+        Admission::Accepted
+    );
+    warm.until(|signals| settled(signals).len() == 1).await;
+    assert_eq!(
+        tokio::time::timeout(
+            TIMEOUT,
+            warm.session
+                .submit(prompt("Two", mode(RuntimeMode::FullAccess)))
+        )
+        .await
+        .expect("submit 2"),
+        Admission::Accepted
+    );
+    warm.until(|signals| settled(signals).len() == 2).await;
+    warm.close().await;
+
+    let warm_frames = lab.stdin("warm-auto-to-full");
+    assert!(
+        warm_frames.iter().any(|f| {
+            f["method"] == "session/set_config_option" && f["params"]["value"] == "default"
+        }),
+        "switching Auto -> FullAccess must leave auto mode: {warm_frames:#?}"
+    );
+    let warm_prompts: Vec<String> = warm_frames
+        .iter()
+        .filter(|f| f["method"] == "session/prompt")
+        .map(|f| f["params"]["prompt"].to_string())
+        .collect();
+    assert!(
+        warm_prompts[1].contains("no longer Auto"),
+        "leaving Auto -> FullAccess sends the left-auto hint: {warm_prompts:#?}"
+    );
+
+    let resume_steps = [
+        json!({"expect_args_contain": ["acp"]}).to_string(),
+        json!({"expect_stdin": {"jsonrpc": "2.0", "method": "initialize", "params": {"protocolVersion": 1}}}).to_string(),
+        init_frame(caps),
+        json!({"expect_stdin": {"method": "session/resume", "params": {"sessionId": "agy_resumed_auto"}}}).to_string(),
+        json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": modes_result("agy_resumed_auto", "auto", &["default", "auto"])}}).to_string(),
+        json!({"expect_stdin": {"method": "session/set_config_option", "params": {"sessionId": "agy_resumed_auto", "configId": "mode", "value": "default"}}}).to_string(),
+        json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": {}}}).to_string(),
+        json!({"expect_stdin": {"method": "session/prompt", "params": {"sessionId": "agy_resumed_auto"}}}).to_string(),
+        ends,
+    ];
+    let resume_scenario = lab.path("resume-auto-as-full.jsonl");
+    std::fs::write(&resume_scenario, resume_steps.join("\n") + "\n").expect("scenario");
+    let mut resumed = open_run(OpenRequest {
+        resume: Some(ResumeRef("agy_resumed_auto".into())),
+        ..lab.request_at(
+            "resume-auto-as-full",
+            &resume_scenario,
+            mode(RuntimeMode::FullAccess),
+        )
+    })
+    .await
+    .expect("open resumed");
+    assert_eq!(
+        tokio::time::timeout(
+            TIMEOUT,
+            resumed
+                .session
+                .submit(prompt("Go", mode(RuntimeMode::FullAccess)))
+        )
+        .await
+        .expect("submit resumed"),
+        Admission::Accepted
+    );
+    resumed.settled().await;
+    resumed.close().await;
+    let resume_frames = lab.stdin("resume-auto-as-full");
+    assert!(
+        resume_frames.iter().any(|f| {
+            f["method"] == "session/set_config_option" && f["params"]["value"] == "default"
+        }),
+        "resuming an auto session in FullAccess must switch back to default: {resume_frames:#?}"
+    );
+}
+
+#[tokio::test]
+async fn new_session_reuses_harness_last_commands_before_its_own_update_arrives() {
+    let lab = new_lab();
+    let harness = antigravity::harness();
+    let discovered = harness
+        .commands()
+        .expect("antigravity lists commands")
+        .discover(CatalogContext {
+            binary: fake_exe(),
+            env: lab.env(&scenario_path("52-commands"), &lab.log("reuse-probe")),
+            cwd: lab.path("work"),
+            guard: guard(),
+            state_dir: lab.path("state"),
+        })
+        .await
+        .expect("discover");
+    assert!(!discovered.is_empty());
+
+    let caps = json!({"loadSession": true, "sessionCapabilities": {"resume": {}}});
+    let steps = [
+        json!({"expect_args_contain": ["acp"]}).to_string(),
+        json!({"expect_stdin": {"jsonrpc": "2.0", "method": "initialize", "params": {"protocolVersion": 1}}}).to_string(),
+        init_frame(caps),
+        json!({"expect_stdin": {"method": "session/new", "params": {"mcpServers": []}}}).to_string(),
+        json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": modes_result("agy_early", "default", &["default"])}}).to_string(),
+        json!({"expect_stdin": {"method": "session/prompt", "params": {"sessionId": "agy_early"}}}).to_string(),
+        json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": {"stopReason": "end_turn"}}}).to_string(),
+    ];
+    let scenario = lab.path("reuse-early.jsonl");
+    std::fs::write(&scenario, steps.join("\n") + "\n").expect("scenario");
+    let opened = harness
+        .open(OpenRequest {
+            instructions: Some("Keep /custom and /goal.txt, neutralize /goal.".into()),
+            ..lab.request_at("reuse-early", &scenario, mode(RuntimeMode::Supervised))
+        })
+        .await
+        .expect("open");
+    assert_eq!(
+        tokio::time::timeout(
+            TIMEOUT,
+            opened
+                .session
+                .submit(prompt("Hi", mode(RuntimeMode::Supervised)))
+        )
+        .await
+        .expect("submit"),
+        Admission::Accepted
+    );
+    tokio::time::timeout(TIMEOUT, opened.session.close())
+        .await
+        .expect("close");
+    let sent = lab
+        .stdin("reuse-early")
+        .into_iter()
+        .find(|frame| frame["method"] == "session/prompt")
+        .expect("prompt");
+    let first_block = sent["params"]["prompt"][0]["text"]
+        .as_str()
+        .expect("instructions text");
+    assert!(
+        first_block.contains("Keep /custom and /goal.txt, neutralize \u{2060}/goal."),
+        "must reuse harness's last-seen command list before available_commands_update: {first_block}"
+    );
 }

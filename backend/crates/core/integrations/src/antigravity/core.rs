@@ -747,6 +747,7 @@ impl Core {
     pub(super) fn stop_if_mode_unenforced(&mut self, now: Instant) -> Option<Vec<(RpcId, Value)>> {
         let running = self.turn.as_ref().is_some_and(|turn| !turn.cancelled);
         if !running
+            || self.runtime_mode == RuntimeMode::FullAccess
             || acp::mode_plan(self.config.mode.as_ref(), self.runtime_mode) == acp::ModePlan::Keep
         {
             return None;

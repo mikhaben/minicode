@@ -26,6 +26,7 @@ mod gates;
 mod images;
 mod managed;
 mod policy;
+mod prompt;
 mod quota;
 mod session;
 mod session_config;
@@ -74,9 +75,12 @@ const MODELS: ModelRules = ModelRules {
 };
 
 pub fn harness() -> Box<dyn Harness> {
+    let last_commands = commands::LastCommands::default();
     Box::new(AntigravityHarness {
         usage: usage::AntigravityUsage::default(),
         poisoned: session_parts::PoisonedConversations::default(),
+        commands: commands::AntigravityCommands::new(last_commands.clone()),
+        last_commands,
         descriptor: HarnessDescriptor {
             id: ID,
             display_name: "Antigravity".into(),
@@ -134,6 +138,8 @@ struct AntigravityHarness {
     descriptor: HarnessDescriptor,
     usage: usage::AntigravityUsage,
     poisoned: session_parts::PoisonedConversations,
+    commands: commands::AntigravityCommands,
+    last_commands: commands::LastCommands,
 }
 
 #[async_trait]
@@ -147,7 +153,7 @@ impl Harness for AntigravityHarness {
     }
 
     async fn open(&self, req: OpenRequest) -> Result<OpenedSession, HarnessError> {
-        session::open(req, self.poisoned.clone()).await
+        session::open(req, self.poisoned.clone(), self.last_commands.clone()).await
     }
 
     async fn catalog(&self, ctx: CatalogContext) -> Result<ModelCatalog, HarnessError> {
@@ -181,7 +187,7 @@ impl Harness for AntigravityHarness {
     }
 
     fn commands(&self) -> Option<&dyn NativeCommands> {
-        Some(&commands::AntigravityCommands)
+        Some(&self.commands)
     }
 
     fn login_slot(&self, ctx: SlotContext) -> Option<Box<dyn LoginSlot>> {
