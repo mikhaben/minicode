@@ -82,7 +82,17 @@ HarnessDescriptor {
             ),
         },
     ),
-    update: None,
+    update: Some(
+        UpdateSpec {
+            source: ReleaseFeed {
+                url: "https://antigravity.google/api/releases.json",
+                product: "cli",
+            },
+            args: [
+                "update",
+            ],
+        },
+    ),
     native_agents: NativeAgentPolicy {
         profiles: [],
         reporter: Harness,

@@ -8,7 +8,7 @@ use minicode_harness::api::{
     AccountFolder, BinarySpec, Capabilities, CatalogContext, Harness, HarnessDescriptor,
     HarnessError, HarnessId, IdleCompactionOwner, InPlaceFields, McpConfig, ModelCatalog,
     ModelRules, NativeAgentPolicy, NativeAuth, OpenRequest, OpenedSession, SkillRoot,
-    TextModelPick, TextRunSpec, TextRunner, UsageProbe,
+    TextModelPick, TextRunSpec, TextRunner, UpdateSource, UpdateSpec, UsageProbe,
 };
 use minicode_kernel::EnvMap;
 use minicode_kernel::error::BackendError;
@@ -46,6 +46,10 @@ const ACCOUNT_FOLDER: AccountFolder = AccountFolder {
 
 const TEXT_RUN_TIMEOUT: Duration = Duration::from_secs(45);
 const TEXT_RUN_MODEL: &str = "gemini-4-hydrogen";
+
+const RELEASES_URL: &str = "https://antigravity.google/api/releases.json";
+const RELEASE_PRODUCT: &str = "cli";
+const UPDATE_ARGS: [&str; 1] = ["update"];
 
 const BINARY: BinarySpec = BinarySpec {
     name: "agy",
@@ -111,7 +115,13 @@ pub fn harness() -> Box<dyn Harness> {
                     native_needs_slash: false,
                 }),
             }),
-            update: None,
+            update: Some(UpdateSpec {
+                source: UpdateSource::ReleaseFeed {
+                    url: RELEASES_URL.into(),
+                    product: RELEASE_PRODUCT.into(),
+                },
+                args: UPDATE_ARGS.map(String::from).to_vec(),
+            }),
             native_agents: NativeAgentPolicy::default(),
         },
     })

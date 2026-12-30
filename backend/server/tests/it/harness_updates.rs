@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use futures::FutureExt;
 use minicode_client::{ClientOptions, Endpoint, RawRequest, Step};
-use minicode_harness::api::UpdateSpec;
+use minicode_harness::api::{UpdateSource, UpdateSpec};
 use minicode_harness::binaries::HarnessBinaries;
 use minicode_harness::harness_updates::HarnessUpdates;
 use minicode_harness::harness_updates::ScriptedRegistry;
@@ -236,6 +236,22 @@ async fn each_cli_updates_through_its_own_updater() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn antigravity_updates_through_agy_update() {
+    let agy = Fake::new("agy", &["harness_updates/updater.jsonl"]);
+    let daemon = Daemon::start(agy.options());
+    let client = daemon.connect().await;
+    let updated = binary(
+        client
+            .request(update("antigravity", "update-agy"))
+            .await
+            .unwrap(),
+    );
+    assert_eq!(updated.version.as_deref(), Some("2.0.0 (Claude Code)"));
+    let args: Vec<Vec<String>> = agy.starts().into_iter().map(|start| start.args).collect();
+    assert_eq!(args, [["update"]]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn the_update_runs_the_configured_binary() {
     let daemon = Daemon::start(DaemonOptions::default());
     let ran = daemon.sandbox().root().join("ran");
@@ -446,7 +462,9 @@ async fn an_update_past_its_deadline_stops_its_tree() {
     let updaters = BTreeMap::from([(
         HarnessId::new("claude"),
         UpdateSpec {
-            npm_package: "@anthropic-ai/claude-code".to_owned(),
+            source: UpdateSource::Npm {
+                package: "@anthropic-ai/claude-code".to_owned(),
+            },
             args: vec!["update".to_owned()],
         },
     )]);

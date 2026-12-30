@@ -8,7 +8,8 @@ use minicode_harness::api::NativeAgentPolicy;
 use minicode_harness::api::{BinarySpec, BundledModel, ModelRules};
 use minicode_harness::api::{
     Capabilities, CatalogContext, Harness, HarnessDescriptor, HarnessError, HarnessId,
-    InPlaceFields, ModelCatalog, OpenRequest, OpenedSession, TextRunSpec, TextRunner, UpdateSpec,
+    InPlaceFields, ModelCatalog, OpenRequest, OpenedSession, TextRunSpec, TextRunner, UpdateSource,
+    UpdateSpec,
 };
 use minicode_harness::api::{SkillRoot, project_skill_roots, user_agents_skill_root};
 use minicode_kernel::EnvMap;
@@ -187,7 +188,9 @@ pub fn harness() -> Box<dyn Harness> {
                 model_pick: None,
             }),
             update: Some(UpdateSpec {
-                npm_package: NPM_PACKAGE.into(),
+                source: UpdateSource::Npm {
+                    package: NPM_PACKAGE.into(),
+                },
                 args: UPDATE_ARGS.map(String::from).to_vec(),
             }),
             native_agents: NativeAgentPolicy {

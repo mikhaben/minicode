@@ -31,7 +31,7 @@ pub mod stream_text;
 pub mod tool_preview;
 mod usage_observation;
 
-pub use admin::{TextModelPick, TextRunSpec, UpdateSpec};
+pub use admin::{TextModelPick, TextRunSpec, UpdateSource, UpdateSpec};
 pub use auth::is_auth_failure;
 pub use catalog::{
     CatalogContext, ModelCatalog, ModelInfo, ModelSetting, SettingChoice, SettingKind,

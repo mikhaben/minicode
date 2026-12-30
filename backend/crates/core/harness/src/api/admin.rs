@@ -15,8 +15,14 @@ pub struct TextModelPick {
     pub native_needs_slash: bool,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum UpdateSource {
+    Npm { package: String },
+    ReleaseFeed { url: String, product: String },
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UpdateSpec {
-    pub npm_package: String,
+    pub source: UpdateSource,
     pub args: Vec<String>,
 }

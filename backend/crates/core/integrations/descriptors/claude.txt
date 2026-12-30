@@ -163,7 +163,9 @@ HarnessDescriptor {
     ),
     update: Some(
         UpdateSpec {
-            npm_package: "@anthropic-ai/claude-code",
+            source: Npm {
+                package: "@anthropic-ai/claude-code",
+            },
             args: [
                 "update",
             ],

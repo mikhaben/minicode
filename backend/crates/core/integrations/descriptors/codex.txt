@@ -78,7 +78,9 @@ HarnessDescriptor {
     ),
     update: Some(
         UpdateSpec {
-            npm_package: "@openai/codex",
+            source: Npm {
+                package: "@openai/codex",
+            },
             args: [
                 "update",
             ],

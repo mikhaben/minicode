@@ -10,7 +10,7 @@ use minicode_harness::api::{AccountFolder, BinarySpec, BundledModel, ModelRules,
 use minicode_harness::api::{
     Capabilities, CatalogContext, Harness, HarnessDescriptor, HarnessError, HarnessId,
     InPlaceFields, ModelCatalog, NativeCommands, OpenRequest, OpenedSession, TextRunSpec,
-    TextRunner, UpdateSpec, apply_grant_env,
+    TextRunner, UpdateSource, UpdateSpec, apply_grant_env,
 };
 use minicode_harness::api::{SkillRoot, project_skill_roots, user_agents_skill_root};
 use minicode_kernel::EnvMap;
@@ -135,7 +135,9 @@ pub fn harness() -> Box<dyn Harness> {
                 }),
             }),
             update: Some(UpdateSpec {
-                npm_package: NPM_PACKAGE.into(),
+                source: UpdateSource::Npm {
+                    package: NPM_PACKAGE.into(),
+                },
                 args: UPDATE_ARGS.map(String::from).to_vec(),
             }),
             native_agents: NativeAgentPolicy {

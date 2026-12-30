@@ -8,8 +8,8 @@ use minicode_harness::api::NativeAgentPolicy;
 use minicode_harness::api::accounts::{LoginSlot, SlotContext};
 use minicode_harness::api::{
     AccountEnv, Capabilities, CatalogContext, Harness, HarnessDescriptor, HarnessError, HarnessId,
-    InPlaceFields, ModelCatalog, OpenRequest, OpenedSession, TextRunSpec, TextRunner, UpdateSpec,
-    UsageProbe, apply_grant_env,
+    InPlaceFields, ModelCatalog, OpenRequest, OpenedSession, TextRunSpec, TextRunner, UpdateSource,
+    UpdateSpec, UsageProbe, apply_grant_env,
 };
 use minicode_harness::api::{AccountFolder, BinarySpec, ModelRules, TextModelPick};
 use minicode_harness::api::{SkillRoot, project_skill_roots, user_agents_skill_root};
@@ -134,7 +134,9 @@ pub fn harness_with(timings: CodexTimings) -> Box<dyn Harness> {
                 }),
             }),
             update: Some(UpdateSpec {
-                npm_package: NPM_PACKAGE.into(),
+                source: UpdateSource::Npm {
+                    package: NPM_PACKAGE.into(),
+                },
                 args: UPDATE_ARGS.map(String::from).to_vec(),
             }),
             native_agents: NativeAgentPolicy {
