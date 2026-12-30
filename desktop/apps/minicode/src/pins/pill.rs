@@ -1,19 +1,16 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Bounds, Context, Entity, FontWeight, Hsla, IntoElement, ParentElement, Pixels,
-    Role, Styled, Window, div, prelude::*, px,
+    AnyElement, App, Bounds, Context, Entity, FontWeight, IntoElement, ParentElement, Pixels, Role,
+    Styled, Window, div, prelude::*, px,
 };
 use minicode_connection::minicode_protocol::sessions::{TaskStatus, TasksBlock};
-use minicode_theme::Theme;
 use minicode_ui::a11y::Named;
 use minicode_ui::glass_pill::{glass_pill, glass_pill_button};
-use minicode_ui::orb::Inks;
 use minicode_ui::popover::{Align, Anchor, Popover, PopoverOptions, Side};
 use minicode_ui::text::tabular_nums;
 use minicode_ui::theme::theme;
 use minicode_ui::tooltip::tooltip;
-use minicode_ui::{Orb, TaskMark, orb_family, orb_palette};
 
 use super::SessionPins;
 use crate::settings::appearance::{TasksPlacement, tasks_placement};
@@ -31,12 +28,6 @@ const PANE_MARGIN_X: f32 = 24.;
 const VIEWPORT_MARGIN_X: f32 = 16.;
 const BOTTOM_CLEARANCE: f32 = 12.;
 const FALLBACK_ANCHOR_BOTTOM: f32 = 40.;
-const ICON: f32 = 14.;
-const COUNT_GAP: f32 = 4.;
-const SUM_GAP: f32 = 7.;
-const TOTAL_LEAD_GAP: f32 = 4.;
-const SLASH_GAP: f32 = 3.;
-const COUNTS_GAP: f32 = 9.;
 const BUTTON_X: f32 = 9.;
 const ANCHOR_GAP: f32 = 6.;
 const FRAME_BORDER_Y: f32 = 2.;
@@ -89,139 +80,15 @@ pub fn pill_label(tasks: BubbleTasks) -> String {
     )
 }
 
-fn count(key: &'static str, mark: Option<AnyElement>, value: usize, ink: Hsla) -> AnyElement {
-    let selector = format!("pins-count-{key}");
+fn progress(tasks: BubbleTasks) -> AnyElement {
+    let text = format!("{}/{}", tasks.done + tasks.cancelled, tasks.total);
+    let selector = format!("pins-progress {text}");
     div()
-        .debug_selector(move || selector.clone())
-        .flex()
-        .flex_none()
-        .items_center()
-        .gap(px(COUNT_GAP))
-        .whitespace_nowrap()
-        .text_color(ink)
-        .children(mark)
-        .child(
-            div()
-                .font_weight(FontWeight::MEDIUM)
-                .font_features(tabular_nums())
-                .child(value.to_string()),
-        )
+        .debug_selector(move || selector)
+        .font_weight(FontWeight::MEDIUM)
+        .font_features(tabular_nums())
+        .child(text)
         .into_any_element()
-}
-
-fn total_label(total: usize, theme: &Theme) -> AnyElement {
-    div()
-        .debug_selector(|| "pins-count-total".to_owned())
-        .flex()
-        .flex_none()
-        .items_center()
-        .gap(px(SLASH_GAP))
-        .whitespace_nowrap()
-        .child(
-            div()
-                .font_weight(FontWeight::MEDIUM)
-                .text_color(theme.text_faint)
-                .child("/"),
-        )
-        .child(
-            div()
-                .font_weight(FontWeight::SEMIBOLD)
-                .font_features(tabular_nums())
-                .text_color(theme.text)
-                .child(total.to_string()),
-        )
-        .into_any_element()
-}
-
-fn counts(tasks: BubbleTasks, theme: &Theme, cx: &App) -> Vec<AnyElement> {
-    let mut shown = Vec::new();
-    let family = orb_family(cx);
-    let inks = Inks::for_palette(theme, orb_palette(cx));
-    let working_ink: Hsla = inks
-        .state_palette(TaskMark::Working.motion(), family)
-        .main
-        .into();
-    let done_ink: Hsla = inks
-        .state_palette(TaskMark::Completed.motion(), family)
-        .main
-        .into();
-    let failed_ink: Hsla = inks
-        .state_palette(TaskMark::Cancelled.motion(), family)
-        .main
-        .into();
-    if tasks.in_progress > 0 {
-        shown.push(count(
-            "in-progress",
-            Some(
-                Orb::task("pins-count-orb-in-progress", TaskMark::Working)
-                    .size(px(ICON))
-                    .family(family)
-                    .into_any_element(),
-            ),
-            tasks.in_progress,
-            working_ink,
-        ));
-    }
-    let mut sum_counts = Vec::new();
-    if tasks.done == 0 && tasks.cancelled == 0 {
-        let pending_mark = (tasks.in_progress == 0).then(|| {
-            div()
-                .debug_selector(|| "pins-count-orb-pending".to_owned())
-                .flex_none()
-                .child(
-                    Orb::task("pins-count-orb-pending", TaskMark::Pending)
-                        .size(px(ICON))
-                        .family(family),
-                )
-                .into_any_element()
-        });
-        sum_counts.push(count("pending", pending_mark, 0, theme.text_tertiary));
-    } else {
-        if tasks.done > 0 {
-            sum_counts.push(count(
-                "done",
-                Some(
-                    Orb::task("pins-count-orb-done", TaskMark::Completed)
-                        .size(px(ICON))
-                        .family(family)
-                        .into_any_element(),
-                ),
-                tasks.done,
-                done_ink,
-            ));
-        }
-        if tasks.cancelled > 0 {
-            sum_counts.push(count(
-                "cancelled",
-                Some(
-                    Orb::task("pins-count-orb-cancelled", TaskMark::Cancelled)
-                        .size(px(ICON))
-                        .family(family)
-                        .into_any_element(),
-                ),
-                tasks.cancelled,
-                failed_ink,
-            ));
-        }
-    }
-    shown.push(
-        div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(px(TOTAL_LEAD_GAP))
-            .child(
-                div()
-                    .flex()
-                    .flex_none()
-                    .items_center()
-                    .gap(px(SUM_GAP))
-                    .children(sum_counts),
-            )
-            .child(total_label(tasks.total, theme))
-            .into_any_element(),
-    );
-    shown
 }
 
 fn sheet_bounds(
@@ -272,14 +139,13 @@ impl SessionPins {
             .named(Role::Button, label.clone())
             .aria_expanded(open)
             .tooltip(tooltip(label))
-            .gap(px(COUNTS_GAP))
             .px(px(BUTTON_X))
             .whitespace_nowrap()
             .when(open, |button| {
                 button.bg(theme.fill_selected).text_color(theme.text)
             })
             .on_click(cx.listener(move |pins, _, _, cx| pins.set_pill_open(!open, cx)))
-            .children(counts(tasks, &theme, cx));
+            .child(progress(tasks));
         let list = open.then(|| {
             let focus = self
                 .popover_focus
