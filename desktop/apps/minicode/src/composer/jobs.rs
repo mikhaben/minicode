@@ -2,8 +2,8 @@ use std::collections::HashMap;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, Context, Entity, IntoElement, Role, Subscription, Task, Window, div, list, prelude::*,
-    px,
+    AnyElement, Context, Entity, IntoElement, Role, Subscription, Task, Window, div, list,
+    prelude::*, px,
 };
 use minicode_connection::leases::{Lease, Leases};
 use minicode_connection::machines::MachineId;
@@ -77,7 +77,8 @@ fn recent_until(job: &Job) -> Option<i64> {
     if job.status != JobStatus::Ended || matches!(job.outcome, Some(JobOutcome::Stopped { .. })) {
         return None;
     }
-    job.ended_at.map(|ended| ended.saturating_add(RECENT_JOB_MS))
+    job.ended_at
+        .map(|ended| ended.saturating_add(RECENT_JOB_MS))
 }
 
 fn jobs_changed(cx: &mut Context<Composer>) {

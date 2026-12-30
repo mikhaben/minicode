@@ -227,7 +227,10 @@ fn docked_job_outcomes_expire_one_minute_after_each_end(cx: &mut gpui::TestAppCo
     minicode_ui::settled::click(opened.cx, "composer-jobs");
     assert!(present(opened.cx, "job-fail-remote"));
     assert!(present(opened.cx, "job-pass-remote"));
-    opened.cx.executor().advance_clock(Duration::from_millis(59_998));
+    opened
+        .cx
+        .executor()
+        .advance_clock(Duration::from_millis(59_998));
     assert!(present(opened.cx, "job-fail-remote"));
     opened.cx.executor().advance_clock(Duration::from_millis(1));
     assert!(!present(opened.cx, "job-fail-remote"));
