@@ -964,3 +964,7 @@ impl Core {
 #[cfg(test)]
 #[path = "core_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "subagent_tests.rs"]
+mod subagent_tests;
