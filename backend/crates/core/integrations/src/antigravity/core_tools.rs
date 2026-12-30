@@ -299,12 +299,27 @@ impl Core {
         {
             if call.started && !call.checklist && !call.subagent && !call.ended {
                 let is_daemon = call.daemon;
+                let emit_status = if call.turn_settled && !ended {
+                    None
+                } else {
+                    status
+                };
                 call.ended = ended;
                 if ended && is_daemon {
                     self.daemons.remove(&call_id);
                     self.sync_background();
                 }
-                self.tool_event(update, call_id, status, false, false, Vec::new(), detail);
+                if emit_status.is_some() || detail.is_some() {
+                    self.tool_event(
+                        update,
+                        call_id,
+                        emit_status,
+                        false,
+                        false,
+                        Vec::new(),
+                        detail,
+                    );
+                }
             }
             return;
         }

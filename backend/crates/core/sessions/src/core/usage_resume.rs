@@ -390,12 +390,22 @@ impl SessionCore {
         let idle = state.run.is_none() && state.value.status != SessionStatus::Running;
         let now = self.clock.now_ms();
         if expiry_due(&state.value, idle, now) {
-            if let Some(wait) = self.usage.waits.get_mut(session_id) {
-                wait.spent = true;
-            }
+            let resets_at = expires(&state.value);
             if self.clear_expired_usage_limit(session_id).await {
+                if let Some(wait) = self.usage.waits.get_mut(session_id) {
+                    wait.spent = true;
+                }
                 super::boxed(|| self.drain(session_id)).await;
                 self.rotation_changes.send_replace(());
+            } else if let Some(resets_at) = resets_at
+                && self
+                    .state
+                    .sessions
+                    .get(session_id)
+                    .and_then(|state| expires(&state.value))
+                    == Some(resets_at)
+            {
+                self.wait_usage_reset(session_id, resets_at, false, RECHECK);
             }
             return;
         }

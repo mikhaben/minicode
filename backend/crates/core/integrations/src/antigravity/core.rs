@@ -352,11 +352,6 @@ impl Core {
                     self.out_of_capacity();
                     return;
                 }
-                if quota::executor_warning(text) && acp::names_lost_model(text) {
-                    self.clear_pending_warning();
-                    self.lost_model();
-                    return;
-                }
                 if let Some(body) = quota::terminal_error(text) {
                     if let Some(turn) = self.turn.as_mut() {
                         PendingWarning::record(&mut turn.pending_warning, text, body);
@@ -846,7 +841,15 @@ impl Core {
                 match result {
                     Ok(_) => {
                         if let Some(warning) = pending_warning {
-                            self.event(continuing_error(terminal_warning_error(&warning.body)));
+                            let cause = if quota::executor_warning(&warning.raw)
+                                && acp::names_lost_model(&warning.body)
+                            {
+                                self.lost_model();
+                                lost_model_error()
+                            } else {
+                                terminal_warning_error(&warning.body)
+                            };
+                            self.event(continuing_error(cause));
                         }
                     }
                     Err(RpcError::Remote {
@@ -882,13 +885,19 @@ impl Core {
             Ok(_) if lost_model => TurnOutcome::failed_by(lost_model_error()),
             Ok(_) => match pending_warning {
                 Some(warning) => {
-                    let cause = terminal_warning_error(&warning.body);
-                    if !acked && matches!(cause, HarnessError::ConversationLost { .. }) {
-                        self.turn = None;
-                        self.refused = Some((seq, cause));
-                        return Vec::new();
+                    if quota::executor_warning(&warning.raw) && acp::names_lost_model(&warning.body)
+                    {
+                        self.lost_model();
+                        TurnOutcome::failed_by(lost_model_error())
+                    } else {
+                        let cause = terminal_warning_error(&warning.body);
+                        if !acked && matches!(cause, HarnessError::ConversationLost { .. }) {
+                            self.turn = None;
+                            self.refused = Some((seq, cause));
+                            return Vec::new();
+                        }
+                        TurnOutcome::failed_by(cause)
                     }
-                    TurnOutcome::failed_by(cause)
                 }
                 None => TurnOutcome::Completed,
             },

@@ -228,6 +228,10 @@ pub fn extract_tool_preview(update: &Value, tool: &Value) -> Option<ToolPreview>
                 return Some(preview);
             }
             if let Some(edits) = input.get("Edits").and_then(Value::as_array) {
+                let mut additions: u32 = 0;
+                let mut deletions: u32 = 0;
+                let mut lines: Vec<PreviewLine> = Vec::new();
+                let mut matched = false;
                 for edit in edits {
                     let Some(edit) = edit.as_object() else {
                         continue;
@@ -238,13 +242,27 @@ pub fn extract_tool_preview(update: &Value, tool: &Value) -> Option<ToolPreview>
                         else {
                             continue;
                         };
-                        let mut preview =
-                            compact_diff(Some(before), after).into_preview(base(kind));
-                        for line in preview.lines.iter_mut().flatten() {
+                        let built = compact_diff(Some(before), after);
+                        matched = true;
+                        additions = additions.saturating_add(built.additions);
+                        deletions = deletions.saturating_add(built.deletions);
+                        for mut line in built.lines {
+                            if lines.len() >= MAX_PREVIEW_LINES {
+                                break;
+                            }
                             line.number = None;
+                            lines.push(line);
                         }
-                        return Some(preview);
+                        break;
                     }
+                }
+                if matched {
+                    return Some(ToolPreview {
+                        lines: Some(lines),
+                        additions: Some(additions),
+                        deletions: Some(deletions),
+                        ..base(kind)
+                    });
                 }
             }
             if let Some(Value::String(content)) =
