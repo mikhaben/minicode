@@ -489,6 +489,3 @@ pub(crate) fn ports(
         process: Arc::new(minicode_jobs::SystemProcessInspector),
     }
 }
-
-#[cfg(test)]
-mod tests;

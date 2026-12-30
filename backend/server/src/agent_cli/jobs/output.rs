@@ -248,30 +248,3 @@ impl OutputBuffer {
         let _ = tokio::time::timeout(window, full).await;
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[tokio::test]
-    async fn a_full_buffer_keeps_the_newest_output_and_says_how_much_is_missing() {
-        let buffer = OutputBuffer::new(4);
-        buffer.push(b"abcdef");
-        buffer.push(b"g");
-        buffer.close();
-        let marker = String::from_utf8(buffer.next().await.unwrap()).unwrap();
-        assert!(marker.contains("3 bytes of output are missing"), "{marker}");
-        assert_eq!(buffer.next().await.unwrap(), b"defg");
-        assert_eq!(buffer.next().await, None);
-    }
-
-    #[tokio::test]
-    async fn output_counts_as_unsent_until_the_daemon_has_it() {
-        let buffer = OutputBuffer::new(64);
-        buffer.push(b"end");
-        assert_eq!(buffer.next().await.unwrap(), b"end");
-        assert!(buffer.is_unsent());
-        buffer.sent();
-        assert!(!buffer.is_unsent());
-    }
-}

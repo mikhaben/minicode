@@ -1,7 +1,7 @@
 use std::fs::{self, File};
-use std::io::Read;
-use std::path::Path;
-use std::process::{Command, Stdio};
+use std::io::{BufRead, BufReader, Read};
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64;
@@ -12,6 +12,7 @@ use minicode_protocol::jobs::{
     JobLogReadParams, JobLogReadResult, JobOutcome, JobStartedParams, JobsFinished, JobsList,
     JobsListParams, JobsLogAppend, JobsLogRead, JobsLogTopic, JobsStarted, JobsSubmit,
 };
+use rustix::process::{Pid, Signal, kill_process};
 use rustix::pty::OpenptFlags;
 
 use super::two_daemon::link_cli;
@@ -28,7 +29,7 @@ fn run_job(daemon: &Daemon, label: &str, script: &str) -> Command {
     cmd
 }
 
-async fn log_of(client: &TestClient, label: &str) -> JobLogReadResult {
+async fn job_id_of(client: &TestClient, label: &str) -> String {
     let listed = client
         .call::<JobsList>(JobsListParams {
             include_ended: Some(true),
@@ -36,15 +37,21 @@ async fn log_of(client: &TestClient, label: &str) -> JobLogReadResult {
         })
         .await
         .unwrap();
-    let job = listed
+    listed
         .jobs
         .iter()
         .find(|job| job.title == label)
-        .unwrap_or_else(|| panic!("no job {label}: {:?}", listed.jobs));
+        .unwrap_or_else(|| panic!("no job {label}: {:?}", listed.jobs))
+        .id
+        .clone()
+}
+
+async fn log_of(client: &TestClient, label: &str) -> JobLogReadResult {
+    let job_id = job_id_of(client, label).await;
     client
         .call::<JobsLogRead>(JobLogReadParams {
             app: None,
-            job_id: job.id.clone(),
+            job_id,
             tail_lines: Some(200),
             max_bytes: None,
         })
@@ -248,4 +255,145 @@ async fn appended_output_reaches_a_live_reader_once_and_stops_with_the_job() {
         }
     }
     assert_eq!(seen, b"one two");
+}
+
+fn signal_daemon(daemon: &Daemon, signal: Signal) {
+    let pid = Pid::from_raw(i32::try_from(daemon.pid()).unwrap()).unwrap();
+    kill_process(pid, signal).unwrap();
+}
+
+async fn open_gate(gate: PathBuf) {
+    tokio::task::spawn_blocking(move || fs::write(gate, "go\n").unwrap())
+        .await
+        .unwrap();
+}
+
+async fn freeze_daemon_under(daemon: &Daemon, label: &str, script: &str) -> Child {
+    let root = daemon.sandbox().root();
+    let (ready, gate) = (root.join("ready"), root.join("gate"));
+    make_fifo(&ready);
+    make_fifo(&gate);
+    let script = format!(
+        "echo ready > '{}'; read line < '{}'; {script}",
+        ready.display(),
+        gate.display()
+    );
+    let child = run_job(daemon, label, &script)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    tokio::task::spawn_blocking(move || fs::read_to_string(ready).unwrap())
+        .await
+        .unwrap();
+    signal_daemon(daemon, Signal::STOP);
+    open_gate(gate).await;
+    child
+}
+
+fn assert_only_marked_bytes_are_missing(log: &[u8], written: &[u8]) -> usize {
+    let log = std::str::from_utf8(log).unwrap();
+    let mut pieces = log.split("\n[minicode: ");
+    let first = pieces.next().unwrap().as_bytes();
+    assert!(written.starts_with(first), "the log starts differently");
+    let mut at = first.len();
+    let mut missing = 0;
+    for piece in pieces {
+        let (marker, kept) = piece.split_once("]\n").unwrap();
+        let count: usize = marker
+            .strip_suffix(" bytes of output are missing here; the job log could not keep up")
+            .unwrap_or_else(|| panic!("unexpected marker {marker:?}"))
+            .parse()
+            .unwrap();
+        missing += count;
+        at += count;
+        assert!(
+            written[at..].starts_with(kept.as_bytes()),
+            "the log differs after {count} missing bytes"
+        );
+        at += kept.len();
+    }
+    assert_eq!(at, written.len(), "the log lost the newest output");
+    missing
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn output_past_the_buffer_keeps_the_newest_bytes_and_says_how_many_are_missing() {
+    const BUFFER_BYTES: usize = 8 * 1024 * 1024;
+    let daemon = Daemon::start(DaemonOptions::default());
+    let client = daemon.connect().await;
+    let written: String = (0..810_000).map(|i| format!("line-{i:07}\n")).collect();
+    let written = written.into_bytes();
+    let source = daemon.sandbox().root().join("written.txt");
+    fs::write(&source, &written).unwrap();
+    let done = daemon.sandbox().root().join("done");
+    make_fifo(&done);
+
+    let script = format!(
+        "/bin/cat '{}'; read line < '{}'",
+        source.display(),
+        done.display()
+    );
+    let mut child = freeze_daemon_under(&daemon, "overflow", &script).await;
+    let mut stdout = child.stdout.take().unwrap();
+    let mut seen = vec![0_u8; written.len()];
+    let seen = tokio::task::spawn_blocking(move || {
+        stdout.read_exact(&mut seen).unwrap();
+        seen
+    })
+    .await
+    .unwrap();
+    assert!(seen == written, "the caller's output differs");
+    signal_daemon(&daemon, Signal::CONT);
+
+    let mut live = client
+        .subscribe::<JobsLogTopic>(JobLogParams {
+            app: None,
+            job_id: job_id_of(&client, "overflow").await,
+            offset: 0,
+        })
+        .await
+        .unwrap();
+    let mut log = Vec::new();
+    while !log.ends_with(b"line-0809999\n") {
+        let (Step::Snapshot { data, .. } | Step::Event { data, .. }) = live.next().await else {
+            panic!("the log ended without its newest output");
+        };
+        log.extend(BASE64.decode(data.data_base64).unwrap());
+    }
+    let missing = assert_only_marked_bytes_are_missing(&log, &written);
+    assert!(missing > 0, "the output never outgrew the buffer");
+    assert!(written.len() - missing >= BUFFER_BYTES);
+
+    open_gate(done).await;
+    let status = tokio::task::spawn_blocking(move || child.wait().unwrap())
+        .await
+        .unwrap();
+    assert_eq!(status.code(), Some(0));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn output_the_daemon_never_took_is_reported_and_the_exit_code_still_stands() {
+    let daemon = Daemon::start(DaemonOptions::default());
+    let mut child = freeze_daemon_under(&daemon, "unsent", "echo end; exit 3").await;
+    let mut stderr = BufReader::new(child.stderr.take().unwrap());
+    let (line, stderr) = tokio::task::spawn_blocking(move || {
+        let mut line = String::new();
+        stderr.read_line(&mut line).unwrap();
+        (line, stderr)
+    })
+    .await
+    .unwrap();
+    assert!(
+        line.starts_with("minicode: the job log is missing the end of this output"),
+        "{line}"
+    );
+    signal_daemon(&daemon, Signal::CONT);
+
+    let output = tokio::task::spawn_blocking(move || child.wait_with_output().unwrap())
+        .await
+        .unwrap();
+    drop(stderr);
+    assert_eq!(output.status.code(), Some(3));
+    assert_eq!(output.stdout, b"end\n");
 }
