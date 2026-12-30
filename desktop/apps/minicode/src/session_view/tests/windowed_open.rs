@@ -521,6 +521,12 @@ fn transient_history_error_pauses_and_resumes_while_anchor_gone_and_refusals_fal
         after_first_reopen.last().expect("reopened sub")["params"]["window"].is_object(),
         "first history_anchor_gone reopens with a bounded window"
     );
+    wait_for_blocks(
+        cx,
+        &view,
+        full.session.blocks.len(),
+        "reopened subscription delivers its snapshot",
+    );
 
     let subs_before_second = after_first_reopen.len();
     let (step, _) = tail_window_step(&full, 2, "window-anchor-2");
