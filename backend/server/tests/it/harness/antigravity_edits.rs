@@ -793,3 +793,163 @@ async fn strict_mode_gates_allow_deny_failure_stop_and_shell_command_stays_unwat
     .expect("closed(Failed) was never called for c_stop");
     run.close().await;
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn diff_without_old_text_proves_prior_from_git_and_refuses_unproven_or_contradicted_files() {
+    let env = EditLab::new().await;
+    env.commit(&[
+        ("__init__.py", ""),
+        ("tracked.txt", "keep me"),
+        (".gitignore", "ignored.txt\n"),
+    ])
+    .await;
+    env.write("pre_empty.txt", "");
+
+    let init_py = env.file("__init__.py");
+    let tracked = env.file("tracked.txt");
+    let mid_create = env.file("mid_create.txt");
+    let pre_empty = env.file("pre_empty.txt");
+    let ignored = env.file("ignored.txt");
+
+    let sid = "no-old-text-git";
+    env.service
+        .ensure(sid, env.repo.root.as_path())
+        .await
+        .unwrap();
+    let gate = HookedGate::new(env.service.clone(), sid, env.repo.root.as_path().to_owned());
+
+    let p_init = init_py.clone();
+    gate.write_before("c_init", move || {
+        std::fs::write(&p_init, "x = 1\n").unwrap();
+    });
+    let p_tracked = tracked.clone();
+    gate.write_before("c_tracked", move || {
+        std::fs::write(&p_tracked, "replaced").unwrap();
+    });
+    let p_mid = mid_create.clone();
+    gate.write_before("c_mid", move || {
+        std::fs::write(&p_mid, "").unwrap();
+    });
+    let p_mid_after = mid_create.clone();
+    gate.write_after_before("c_mid", move || {
+        std::fs::write(&p_mid_after, "hello").unwrap();
+    });
+    let p_pre = pre_empty.clone();
+    gate.write_before("c_pre", move || {
+        std::fs::write(&p_pre, "filled").unwrap();
+    });
+    let p_ign = ignored.clone();
+    gate.write_before("c_ign", move || {
+        std::fs::write(&p_ign, "hel").unwrap();
+    });
+    let p_ign_after = ignored.clone();
+    gate.write_after_before("c_ign", move || {
+        std::fs::write(&p_ign_after, "hello").unwrap();
+    });
+
+    let diff_new = |path: &PathBuf, text: &str| json!([{"type": "diff", "path": path, "newText": text}]);
+    let scenario = env.scenario(
+        sid,
+        vec![
+            edit_call("c_init", "write_file", &init_py),
+            edit_done("c_init", "write_file", &init_py, diff_new(&init_py, "x = 1\n")),
+            edit_call("c_tracked", "write_file", &tracked),
+            edit_done("c_tracked", "write_file", &tracked, diff_new(&tracked, "replaced")),
+            edit_call("c_mid", "write_file", &mid_create),
+            edit_done("c_mid", "write_file", &mid_create, diff_new(&mid_create, "hello")),
+            edit_call("c_pre", "write_file", &pre_empty),
+            edit_done("c_pre", "write_file", &pre_empty, diff_new(&pre_empty, "filled")),
+            edit_call("c_ign", "write_file", &ignored),
+            edit_done("c_ign", "write_file", &ignored, diff_new(&ignored, "hello")),
+            end_turn(),
+        ],
+    );
+    let mut run = Run::open(env.request(
+        sid,
+        &scenario,
+        RuntimeMode::FullAccess,
+        Arc::clone(&gate),
+    ))
+    .await
+    .expect("open");
+    assert_eq!(run.turn("Write all").await, Admission::Accepted);
+    assert_eq!(settled(&run.settled().await), [&TurnOutcome::Completed]);
+    run.close().await;
+
+    env.service
+        .settle(sid, env.repo.root.as_path(), Vec::new())
+        .await
+        .unwrap();
+    let cwd = env.repo.root.as_path().to_string_lossy().into_owned();
+    let status = env.service.status(sid, &cwd).await.unwrap();
+    let by_name = |name: &str| {
+        status
+            .files
+            .iter()
+            .find(|f| f.relative == name)
+            .unwrap_or_else(|| panic!("missing {name} in {status:#?}"))
+    };
+    assert!(by_name("__init__.py").undoable);
+    assert!(!by_name("tracked.txt").undoable);
+    assert!(by_name("mid_create.txt").undoable);
+    assert!(by_name("pre_empty.txt").undoable);
+    assert!(!by_name("ignored.txt").undoable);
+
+    env.service
+        .undo(sid, &cwd, Some("__init__.py"), None)
+        .await
+        .unwrap();
+    assert_eq!(env.read("__init__.py").as_deref(), Some(""));
+
+    env.service
+        .undo(sid, &cwd, Some("mid_create.txt"), None)
+        .await
+        .unwrap();
+    assert_eq!(env.read("mid_create.txt"), None);
+
+    env.service
+        .undo(sid, &cwd, Some("pre_empty.txt"), None)
+        .await
+        .unwrap();
+    assert_eq!(env.read("pre_empty.txt").as_deref(), Some(""));
+
+    let plain_dir = env.lab.path("non-git-folder");
+    std::fs::create_dir_all(&plain_dir).unwrap();
+    let plain_file = plain_dir.join("note.txt");
+    let plain_sid = "no-old-text-plain";
+    let plain_gate = HookedGate::new(env.service.clone(), plain_sid, plain_dir.clone());
+    let p_plain = plain_file.clone();
+    plain_gate.write_before("c_plain", move || {
+        std::fs::write(&p_plain, "hello").unwrap();
+    });
+    let plain_scenario = env.scenario(
+        plain_sid,
+        vec![
+            edit_call("c_plain", "write_file", &plain_file),
+            edit_done("c_plain", "write_file", &plain_file, diff_new(&plain_file, "hello")),
+            end_turn(),
+        ],
+    );
+    let mut plain_req = env.request(
+        plain_sid,
+        &plain_scenario,
+        RuntimeMode::FullAccess,
+        Arc::clone(&plain_gate),
+    );
+    plain_req.cwd = plain_dir.clone();
+    let mut plain_run = Run::open(plain_req).await.expect("open plain");
+    assert_eq!(plain_run.turn("Write plain").await, Admission::Accepted);
+    assert_eq!(
+        settled(&plain_run.settled().await),
+        [&TurnOutcome::Completed]
+    );
+    plain_run.close().await;
+    let plain_cwd = plain_dir.to_string_lossy().into_owned();
+    let plain_status = env.service.status(plain_sid, &plain_cwd).await.unwrap();
+    let plain_entry = plain_status
+        .files
+        .iter()
+        .find(|f| f.relative == "note.txt")
+        .unwrap_or_else(|| panic!("missing note.txt in {plain_status:#?}"));
+    assert!(!plain_entry.undoable, "{plain_entry:?}");
+}

@@ -442,7 +442,43 @@ mod tests {
 
     #[test]
     fn acp_diff_rebuilds_exact_and_hunk_originals_and_refuses_ambiguous_hunks() {
-        let late_new = resolve_acp_diff(
+        let before_create = resolve_acp_diff(
+            &[DiffHunk {
+                old: None,
+                new: "alpha\nbeta".into(),
+            }],
+            &State::Missing,
+            &bytes("alpha\nbeta"),
+            None,
+        );
+        assert_eq!(before_create.before, State::Missing);
+        assert!(!before_create.no_receipt);
+
+        let late_proven_new = resolve_acp_diff(
+            &[DiffHunk {
+                old: None,
+                new: "alpha\nbeta".into(),
+            }],
+            &bytes("alpha\nbeta"),
+            &bytes("alpha\nbeta"),
+            Some(&State::Missing),
+        );
+        assert_eq!(late_proven_new.before, State::Missing);
+        assert!(!late_proven_new.no_receipt);
+
+        let late_proven_empty = resolve_acp_diff(
+            &[DiffHunk {
+                old: None,
+                new: "alpha\nbeta".into(),
+            }],
+            &bytes("alpha\nbeta"),
+            &bytes("alpha\nbeta"),
+            Some(&bytes("")),
+        );
+        assert_eq!(late_proven_empty.before, bytes(""));
+        assert!(!late_proven_empty.no_receipt);
+
+        let late_unproven = resolve_acp_diff(
             &[DiffHunk {
                 old: None,
                 new: "alpha\nbeta".into(),
@@ -451,8 +487,68 @@ mod tests {
             &bytes("alpha\nbeta"),
             None,
         );
-        assert_eq!(late_new.before, State::Missing);
-        assert!(!late_new.no_receipt);
+        assert!(late_unproven.no_receipt);
+        assert_eq!(late_unproven.before, State::Skipped);
+
+        let mid_write_unproven = resolve_acp_diff(
+            &[DiffHunk {
+                old: None,
+                new: "hello".into(),
+            }],
+            &bytes("hel"),
+            &bytes("hello"),
+            None,
+        );
+        assert!(mid_write_unproven.no_receipt);
+        assert_eq!(mid_write_unproven.before, State::Skipped);
+
+        let mid_write_proven_new = resolve_acp_diff(
+            &[DiffHunk {
+                old: None,
+                new: "hello".into(),
+            }],
+            &bytes("hel"),
+            &bytes("hello"),
+            Some(&State::Missing),
+        );
+        assert!(!mid_write_proven_new.no_receipt);
+        assert_eq!(mid_write_proven_new.before, State::Missing);
+
+        let empty_snap_unproven = resolve_acp_diff(
+            &[DiffHunk {
+                old: None,
+                new: "hello".into(),
+            }],
+            &bytes(""),
+            &bytes("hello"),
+            None,
+        );
+        assert!(empty_snap_unproven.no_receipt);
+        assert_eq!(empty_snap_unproven.before, State::Skipped);
+
+        let empty_snap_proven_new = resolve_acp_diff(
+            &[DiffHunk {
+                old: None,
+                new: "hello".into(),
+            }],
+            &bytes(""),
+            &bytes("hello"),
+            Some(&State::Missing),
+        );
+        assert!(!empty_snap_proven_new.no_receipt);
+        assert_eq!(empty_snap_proven_new.before, State::Missing);
+
+        let empty_snap_proven_empty = resolve_acp_diff(
+            &[DiffHunk {
+                old: None,
+                new: "hello".into(),
+            }],
+            &bytes(""),
+            &bytes("hello"),
+            Some(&bytes("")),
+        );
+        assert!(!empty_snap_proven_empty.no_receipt);
+        assert_eq!(empty_snap_proven_empty.before, bytes(""));
 
         let late_with_prior = resolve_acp_diff(
             &[DiffHunk {
@@ -464,6 +560,7 @@ mod tests {
             Some(&bytes("existing")),
         );
         assert!(late_with_prior.no_receipt);
+        assert_eq!(late_with_prior.before, State::Skipped);
 
         let ambig = resolve_acp_diff(
             &[DiffHunk {
@@ -477,7 +574,7 @@ mod tests {
         assert!(ambig.no_receipt);
         assert_eq!(ambig.before, State::Skipped);
 
-        let hunk = resolve_acp_diff(
+        let hunk_late = resolve_acp_diff(
             &[
                 DiffHunk {
                     old: Some("one".into()),
@@ -492,8 +589,61 @@ mod tests {
             &bytes("a\nONE\nb\nTWO"),
             None,
         );
-        assert!(!hunk.no_receipt);
-        assert_eq!(hunk.before, bytes("a\none\nb\ntwo"));
+        assert!(hunk_late.no_receipt);
+        assert_eq!(hunk_late.before, State::Skipped);
+
+        let hunk_early = resolve_acp_diff(
+            &[
+                DiffHunk {
+                    old: Some("one".into()),
+                    new: "ONE".into(),
+                },
+                DiffHunk {
+                    old: Some("two".into()),
+                    new: "TWO".into(),
+                },
+            ],
+            &bytes("a\none\nb\ntwo"),
+            &bytes("a\nONE\nb\nTWO"),
+            None,
+        );
+        assert!(!hunk_early.no_receipt);
+        assert_eq!(hunk_early.before, bytes("a\none\nb\ntwo"));
+
+        let user_edit_late = resolve_acp_diff(
+            &[DiffHunk {
+                old: Some("old".into()),
+                new: "new".into(),
+            }],
+            &bytes("my new text"),
+            &bytes("my new text"),
+            None,
+        );
+        assert!(user_edit_late.no_receipt);
+        assert_eq!(user_edit_late.before, State::Skipped);
+
+        let overlapping_late = resolve_acp_diff(
+            &[DiffHunk {
+                old: Some("ab".into()),
+                new: "aa".into(),
+            }],
+            &bytes("aaa"),
+            &bytes("aaa"),
+            None,
+        );
+        assert!(overlapping_late.no_receipt);
+        assert_eq!(overlapping_late.before, State::Skipped);
+
+        let overlapping_early = resolve_acp_diff(
+            &[DiffHunk {
+                old: Some("ab".into()),
+                new: "aa".into(),
+            }],
+            &bytes("aab"),
+            &bytes("aaa"),
+            None,
+        );
+        assert!(overlapping_early.no_receipt);
     }
 
     #[test]
