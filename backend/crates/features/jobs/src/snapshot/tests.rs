@@ -138,7 +138,7 @@ async fn snapshot_handles_normal_checkout_worktree_repeat_unknown_have_and_prese
         &git,
         &snap1,
         "job-dirty-2",
-        &[snap1.commit.clone()],
+        std::slice::from_ref(&snap1.commit),
         &bundles,
     )
     .await

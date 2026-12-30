@@ -344,7 +344,7 @@ impl JobsView {
         if !self.selected_files.is_empty() || !self.selected_warnings.is_empty() {
             let is_local = self.machine.id == MachineId::local();
             let local_dir = is_local
-                .then(|| self.selected_files_dir.as_deref())
+                .then_some(self.selected_files_dir.as_deref())
                 .flatten();
             let mut files_col = div().flex().flex_col().gap(px(4.));
             for entry in &self.selected_files {

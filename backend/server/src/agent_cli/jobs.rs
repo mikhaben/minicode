@@ -131,7 +131,7 @@ struct RunOptions {
 
 enum ParseRun {
     Help,
-    Run(RunOptions),
+    Run(Box<RunOptions>),
 }
 
 fn parse_run(args: Vec<OsString>) -> Result<ParseRun, String> {
@@ -207,7 +207,7 @@ fn parse_run(args: Vec<OsString>) -> Result<ParseRun, String> {
             "--keep-remote requires --on <machine> and at least one --collect <path>".to_owned(),
         );
     }
-    Ok(ParseRun::Run(opts))
+    Ok(ParseRun::Run(Box::new(opts)))
 }
 
 fn parse_namespace(value: &str) -> Result<Namespace, String> {
@@ -280,7 +280,7 @@ fn run_command(args: Vec<OsString>) -> u8 {
             let _ = writeln!(io::stdout(), "{JOBS_USAGE}");
             return 0;
         }
-        Ok(ParseRun::Run(opts)) => opts,
+        Ok(ParseRun::Run(opts)) => *opts,
         Err(message) => {
             let _ = writeln!(io::stderr(), "minicode: {message}");
             return EXIT_USAGE;

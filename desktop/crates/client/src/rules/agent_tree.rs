@@ -977,7 +977,7 @@ mod tests {
     #[test]
     fn session_agents_retains_remote_child_without_local_row() {
         let raw = r#"[{"sessionId":"rem-child-1","relation":"child","reports":true,"remote":{"environmentId":"env-remote","machineName":"Other Mac","remoteSessionId":"rs-1","title":"Build tests","harness":"claude","model":"claude-sonnet","state":"running","offline":false,"lastSeenAt":1234}}]"#;
-        let list = watched(serde_json::from_str(raw).unwrap());
+        let list = watched(serde_json::from_str(raw).expect("valid remote child fixture"));
         let agents = session_agents(sources(&list, &[], false, &|_| None));
         assert_eq!(agents.children.len(), 1);
         assert_eq!(agents.children[0].id, "rem-child-1");

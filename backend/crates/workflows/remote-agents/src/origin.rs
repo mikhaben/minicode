@@ -292,6 +292,10 @@ impl RemoteAgentsService {
         Ok(link)
     }
 
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "remote child send requires caller identity, command idempotency key, prompt, and mode"
+    )]
     pub async fn send_to_remote_child(
         &self,
         app: AppId,
@@ -795,13 +799,11 @@ fn format_turns(link: &LinkRecord, host: &HostSession, limit: usize, max_chars: 
                 current_user = u.text.clone();
                 current_assistant.clear();
             }
-            Block::Assistant(a) => {
-                if !a.text.is_empty() {
-                    if !current_assistant.is_empty() {
-                        current_assistant.push('\n');
-                    }
-                    current_assistant.push_str(&a.text);
+            Block::Assistant(a) if !a.text.is_empty() => {
+                if !current_assistant.is_empty() {
+                    current_assistant.push('\n');
                 }
+                current_assistant.push_str(&a.text);
             }
             _ => {}
         }

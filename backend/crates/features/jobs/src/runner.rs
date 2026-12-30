@@ -651,6 +651,7 @@ impl JobsService {
                     tokio::task::spawn_blocking(move || -> Result<(), BackendError> {
                         let mut file = OpenOptions::new()
                             .create(true)
+                            .truncate(false)
                             .write(true)
                             .open(&path)
                             .map_err(io_failed)?;

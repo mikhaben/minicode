@@ -69,7 +69,7 @@ struct OriginIncludeRef {
 }
 
 enum RemoteLookup {
-    Found(Job, Vec<String>),
+    Found(Box<Job>, Vec<String>),
     NotFound,
     MachineRemoved,
 }
@@ -665,7 +665,10 @@ impl JobsService {
                         format!("cannot decode runner jobs.get response: {error}"),
                     )
                 })?;
-                Ok(RemoteLookup::Found(parsed.job, parsed.file_warnings))
+                Ok(RemoteLookup::Found(
+                    Box::new(parsed.job),
+                    parsed.file_warnings,
+                ))
             }
             Err(error)
                 if error.code == ErrorCode::NotFound

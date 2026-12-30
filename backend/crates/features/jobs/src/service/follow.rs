@@ -295,37 +295,33 @@ impl TopicStream for FollowStream {
                 resume_cursor: None,
             });
         }
-        loop {
-            match self.rx.recv().await {
-                Ok(event) => {
-                    if matches!(event, JobFollowEvent::Ended { .. }) {
-                        self.ended = true;
-                    }
-                    let data = serde_json::to_value(&event)
-                        .expect("JobFollowEvent always serializes")
-                        .into();
-                    return Some(TopicStep::Event(TopicItem {
-                        data,
-                        cursor: String::new(),
-                    }));
+        match self.rx.recv().await {
+            Ok(event) => {
+                if matches!(event, JobFollowEvent::Ended { .. }) {
+                    self.ended = true;
                 }
-                Err(broadcast::error::RecvError::Lagged(_)) => {
-                    let Some(event) = self.service.fresh_follow_event(&self.job_id).await else {
-                        return None;
-                    };
-                    if matches!(event, JobFollowEvent::Ended { .. }) {
-                        self.ended = true;
-                    }
-                    let data = serde_json::to_value(&event)
-                        .expect("JobFollowEvent always serializes")
-                        .into();
-                    return Some(TopicStep::Event(TopicItem {
-                        data,
-                        cursor: String::new(),
-                    }));
-                }
-                Err(broadcast::error::RecvError::Closed) => return None,
+                let data = serde_json::to_value(&event)
+                    .expect("JobFollowEvent always serializes")
+                    .into();
+                Some(TopicStep::Event(TopicItem {
+                    data,
+                    cursor: String::new(),
+                }))
             }
+            Err(broadcast::error::RecvError::Lagged(_)) => {
+                let event = self.service.fresh_follow_event(&self.job_id).await?;
+                if matches!(event, JobFollowEvent::Ended { .. }) {
+                    self.ended = true;
+                }
+                let data = serde_json::to_value(&event)
+                    .expect("JobFollowEvent always serializes")
+                    .into();
+                Some(TopicStep::Event(TopicItem {
+                    data,
+                    cursor: String::new(),
+                }))
+            }
+            Err(broadcast::error::RecvError::Closed) => None,
         }
     }
 }

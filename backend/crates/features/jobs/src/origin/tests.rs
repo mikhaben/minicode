@@ -179,12 +179,14 @@ async fn make_service(
     let clock = Clock::system();
     let settings = SettingsService::new(store.clone(), clock.clone(), KnownIds::default());
     let fence = WorkFence::open(store.clone()).await.unwrap();
-    let mut ports = JobsPorts::default();
-    ports.remote = Arc::new(ScriptedLogRemote {
-        ack_calls,
-        log_mode,
-    });
-    ports.delivery = Arc::new(CaptureDelivery(delivered));
+    let ports = JobsPorts {
+        remote: Arc::new(ScriptedLogRemote {
+            ack_calls,
+            log_mode,
+        }),
+        delivery: Arc::new(CaptureDelivery(delivered)),
+        ..JobsPorts::default()
+    };
     let login = Arc::new(LoginEnvironment::inherited_only(EnvMap::default()));
     let guard = GuardConfig {
         guard_exe: dir.path().join("no-guard"),
@@ -577,11 +579,13 @@ async fn runner_reported_lost_retries_ack_until_runner_acknowledges() {
     let clock = Clock::system();
     let settings = SettingsService::new(store.clone(), clock.clone(), KnownIds::default());
     let fence = WorkFence::open(store.clone()).await.unwrap();
-    let mut ports = JobsPorts::default();
-    ports.remote = Arc::new(FailAckOnceRemote {
-        ack_calls: Arc::clone(&ack_calls),
-        fail_next_ack: Arc::clone(&fail_next_ack),
-    });
+    let ports = JobsPorts {
+        remote: Arc::new(FailAckOnceRemote {
+            ack_calls: Arc::clone(&ack_calls),
+            fail_next_ack: Arc::clone(&fail_next_ack),
+        }),
+        ..JobsPorts::default()
+    };
     let login = Arc::new(LoginEnvironment::inherited_only(EnvMap::default()));
     let guard = GuardConfig {
         guard_exe: dir.path().join("no-guard"),

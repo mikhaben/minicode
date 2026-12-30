@@ -1,5 +1,5 @@
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -833,8 +833,8 @@ impl JobsService {
         let _ = self.finish_job(&job_id, outcome).await;
     }
 
-    async fn append_runner_log_note(&self, job_id: &str, log_dir: &PathBuf, line: &str) {
-        let dir = log_dir.clone();
+    async fn append_runner_log_note(&self, job_id: &str, log_dir: &Path, line: &str) {
+        let dir = log_dir.to_path_buf();
         let bytes = line.as_bytes().to_vec();
         if let Ok(Ok(total)) = tokio::task::spawn_blocking(move || {
             let log = JobLog::open(dir)?;

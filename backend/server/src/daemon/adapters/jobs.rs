@@ -13,12 +13,12 @@ use minicode_jobs::{
 use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_kernel::{CommandId, SessionId};
 use minicode_platform::process::git::GitRunner;
-use minicode_protocol::Method;
 use minicode_protocol::jobs::JobOutcome;
 use minicode_protocol::sessions::{
     Actor, AgentMessage, AgentMessageKind, AgentMessageStatus, JobSender, RuntimeMode,
     SessionsQueue,
 };
+use minicode_protocol::{AppId, Method};
 use minicode_remote::setup::RemoteService;
 use minicode_runtime::backend::BootInfo;
 use minicode_sessions::api::{CommandContext, SessionsApi};

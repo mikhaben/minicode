@@ -224,7 +224,7 @@ fn log_buffer_matches_exact_tail_past_200_lines_and_4_mib_without_double_countin
         "newline-less line must split into bounded display rows"
     );
     for ix in 0..split_buf.len() {
-        let row = split_buf.line(ix).unwrap();
+        let row = split_buf.line(ix).expect("split line exists");
         assert!(row.text.len() <= LOG_LINE_MAX_BYTES);
         assert!(
             !row.text.contains('\u{FFFD}'),

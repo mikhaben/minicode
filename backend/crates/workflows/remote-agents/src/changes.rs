@@ -300,6 +300,10 @@ async fn scan_commits_since_start(
     Ok(None)
 }
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "return branch selection needs git state, machine/child identity, and CAS tip inputs"
+)]
 pub async fn choose_return_branch(
     git: &GitRunner,
     repo_dir: &Path,

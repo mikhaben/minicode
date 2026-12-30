@@ -243,8 +243,8 @@ pub(super) async fn follow_remote_job(
             }
         }
 
-        if follow_ended.is_some() && log_eof {
-            break follow_ended.take().unwrap();
+        if log_eof && let Some(outcome) = follow_ended.take() {
+            break outcome;
         }
         if reconnecting {
             if let Some(deadline) = post_end_log_deadline
