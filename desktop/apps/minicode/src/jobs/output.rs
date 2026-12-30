@@ -203,7 +203,12 @@ impl JobsView {
             .text_step(PX_12)
             .text_color(look.text)
             .when_some(hit, |line, hit| {
-                line.bg(if hit == self.log_match {
+                let selected = hit == self.log_match;
+                #[cfg(test)]
+                let line = line.when(selected, |line| {
+                    line.debug_selector(|| "jobs-selected-output-match".into())
+                });
+                line.bg(if selected {
                     look.fill_strong
                 } else {
                     look.fill_control

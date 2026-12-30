@@ -329,6 +329,98 @@ fn log_buffer_matches_exact_tail_past_200_lines_and_4_mib_without_double_countin
 }
 
 #[gpui::test]
+fn jobs_output_next_and_previous_reveal_distant_matches(cx: &mut gpui::TestAppContext) {
+    use std::fmt::Write as _;
+
+    use gpui::{Modifiers, px, size};
+    use minicode_ui::locator;
+
+    let fixture = crate::settings::flow_tests::Fixture::new(cx);
+    let (view, cx) = cx.add_window_view(|_, cx| super::JobsView::new(fixture.machine.clone(), cx));
+    cx.simulate_window_resize(cx.window_handle(), size(px(1000.), px(480.)));
+    crate::settings::flow_tests::until(cx, "initial jobs feed settles", |cx| {
+        view.read(cx).active.is_some()
+    });
+
+    let mut active = super::capture_tests::populated_state();
+    active.running.clear();
+    active.queued.clear();
+    let mut job = sample_job("find-in-long-output", JobStatus::Ended, JobRole::Local);
+    job.outcome = Some(JobOutcome::Exited { code: 0 });
+    active.recent = vec![job];
+    view.update(cx, |view, cx| {
+        view.apply_active_state(active, cx);
+        view.select_job("find-in-long-output".into(), cx);
+    });
+    crate::settings::flow_tests::until(cx, "fixture output stream reaches EOF", |cx| {
+        view.read(cx).log_status == super::output::LogStatus::Complete
+    });
+
+    const MIDDLE: usize = 240;
+    const TAIL: usize = 479;
+    let mut log = String::new();
+    for index in 0..=TAIL {
+        let word = if matches!(index, 0 | 1 | MIDDLE | TAIL) {
+            "needle"
+        } else {
+            "output"
+        };
+        writeln!(log, "{word} {index}").expect("write fixture line");
+    }
+    view.update(cx, |view, cx| {
+        view.log_buffer.append_chunk(0, 0, log.as_bytes());
+        view.log_feed.sync(view.log_buffer.rows());
+        view.log_search
+            .update(cx, |field, cx| field.insert_text("needle", cx));
+        cx.notify();
+    });
+    cx.update(|_, cx| locator::start_locating(cx));
+
+    let assert_visible = |cx: &mut gpui::VisualTestContext, expected| {
+        cx.update(|window, cx| locator::fresh_frame(window, cx));
+        let line = cx.debug_bounds("jobs-selected-output-match");
+        view.read_with(cx, |view, _| {
+            assert_eq!(view.log_matches[view.log_match].0, expected);
+            let list = view.log_feed.state();
+            let viewport = list.viewport_bounds();
+            assert!(
+                line.is_some_and(
+                    |line| line.top() >= viewport.top() && line.bottom() <= viewport.bottom()
+                ),
+                "match {expected} should be visible in {viewport:?}, got {line:?}",
+            );
+            let top = list.logical_scroll_top();
+            (top.item_ix, top.offset_in_item)
+        })
+    };
+    let click = |cx: &mut gpui::VisualTestContext, id: &str| {
+        let at = cx.update(|window, cx| {
+            locator::fresh_frame(window, cx)
+                .into_iter()
+                .find(|item| item.id.as_deref() == Some(id))
+                .expect("search action in the Jobs view")
+                .bounds
+                .center()
+        });
+        cx.simulate_click(at, Modifiers::none());
+        cx.run_until_parked();
+    };
+    let start = assert_visible(cx, 0);
+    click(cx, "jobs-output-search-next");
+    assert_eq!(
+        assert_visible(cx, 1),
+        start,
+        "a visible match should not move the list"
+    );
+    click(cx, "jobs-output-search-next");
+    assert_visible(cx, MIDDLE);
+    click(cx, "jobs-output-search-next");
+    assert_visible(cx, TAIL);
+    click(cx, "jobs-output-search-previous");
+    assert_visible(cx, MIDDLE);
+}
+
+#[gpui::test]
 fn jobs_sidebar_materializes_visible_rows_and_reaches_old_filtered_history(
     cx: &mut gpui::TestAppContext,
 ) {
