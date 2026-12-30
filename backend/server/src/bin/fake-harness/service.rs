@@ -1,4 +1,11 @@
+use std::process::{Command, Stdio};
+use std::time::Duration;
+
+use tokio::signal::unix::{SignalKind, signal};
+
 use super::*;
+
+const LIFETIME: Duration = Duration::from_secs(30);
 
 const JOB_STOP: Duration = Duration::from_secs(20);
 

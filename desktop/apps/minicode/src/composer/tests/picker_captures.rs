@@ -51,9 +51,9 @@ fn capture_shared_picker_menus() {
             *connected.borrow_mut() = Some(machine.clone());
             let cwd = "/Users/demo/code/minicode".to_owned();
             let picker: gpui::AnyView = match name {
-                "branch" => cx.new(|cx| crate::source_control::branch_picker::BranchPicker::new(machine, cwd, cx)).into(),
-                "workspace" => cx.new(|cx| crate::source_control::workspace_picker::WorkspacePicker::new(machine, cwd, minicode_connection::minicode_protocol::sessions::WorkspaceMode::Current, None, cx)).into(),
-                "worktree" => cx.new(|cx| crate::source_control::worktree_picker::WorktreePicker::new(machine, cwd.clone(), cwd, false, cx)).into(),
+                "branch" => cx.new(|cx| minicode_source_control::branch_picker::BranchPicker::new(machine, cwd, cx)).into(),
+                "workspace" => cx.new(|cx| minicode_source_control::workspace_picker::WorkspacePicker::new(machine, cwd, minicode_connection::minicode_protocol::sessions::WorkspaceMode::Current, None, cx)).into(),
+                "worktree" => cx.new(|cx| minicode_source_control::worktree_picker::WorktreePicker::new(machine, cwd.clone(), cwd, false, cx)).into(),
                 "project" => cx.new(|cx| {
                     let mut picker = crate::project_picker::ProjectPicker::new(cwd.clone(), cx);
                     picker.offer_new_project(true);

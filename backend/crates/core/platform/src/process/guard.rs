@@ -16,7 +16,7 @@ use tokio::time::{Instant, sleep, sleep_until};
 use tokio::time::{MissedTickBehavior, interval_at};
 
 use super::unix::{KEYBOARD, POLL, STOPS, Tree};
-use super::{GUARD_FD_ENV, TRACK_INTERVAL, TTY_MODE};
+use super::{GUARD_FD_ENV, HARNESS_NOFILE_ENV, HARNESS_UMASK_ENV, TRACK_INTERVAL, TTY_MODE};
 use crate::{
     SIGCONT, SIGHUP, SIGKILL, SIGTERM, absorb, adopt_orphans, die_by, reap_adopted, send_group,
     unblock,
@@ -32,6 +32,37 @@ const GUARD_GRACE: Duration = Duration::from_secs(1);
 
 #[cfg(target_os = "macos")]
 mod timer;
+
+#[allow(
+    unsafe_code,
+    reason = "edition 2024 makes environment writes unsafe; this runs before any thread exists"
+)]
+pub fn enter_guard() {
+    let mask = std::env::var(HARNESS_UMASK_ENV)
+        .ok()
+        .and_then(|text| rustix::fs::RawMode::from_str_radix(&text, 8).ok());
+    if let Some(mask) = mask {
+        rustix::process::umask(rustix::fs::Mode::from_raw_mode(mask));
+    }
+    let soft = std::env::var(HARNESS_NOFILE_ENV)
+        .ok()
+        .and_then(|text| text.parse::<u64>().ok());
+    if let Some(soft) = soft {
+        use rustix::process::{Resource, Rlimit, getrlimit, setrlimit};
+        let limit = getrlimit(Resource::Nofile);
+        let _ = setrlimit(
+            Resource::Nofile,
+            Rlimit {
+                current: Some(limit.maximum.map_or(soft, |hard| soft.min(hard))),
+                maximum: limit.maximum,
+            },
+        );
+    }
+    unsafe {
+        std::env::remove_var(HARNESS_UMASK_ENV);
+        std::env::remove_var(HARNESS_NOFILE_ENV);
+    }
+}
 
 pub fn run_guard(args: Vec<OsString>) -> ! {
     let (ready, handled) = mpsc::channel();

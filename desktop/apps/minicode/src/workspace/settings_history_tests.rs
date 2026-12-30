@@ -336,3 +336,66 @@ fn main_rail_visit_buttons_stay_inert_when_unavailable_and_activate_with_keyboar
         "keyboard Enter on focused enabled Back closes Settings"
     );
 }
+
+#[gpui::test]
+fn opening_settings_over_jobs_pauses_device_preview_and_closing_resumes_it(
+    cx: &mut TestAppContext,
+) {
+    let fixture = crate::settings::flow_tests::Fixture::new(cx);
+    let root = tempfile::tempdir().expect("isolated settings jobs preview");
+    let (workspace, cx) = cx.add_window_view({
+        let machine = fixture.machine.clone();
+        move |_, cx| {
+            Workspace::new(
+                Some(machine),
+                crate::device::DeviceSettings::load(root.path()),
+                None,
+                None,
+                false,
+                cx,
+            )
+        }
+    });
+    workspace.update_in(cx, |workspace, window, cx| workspace.open_jobs(window, cx));
+    cx.run_until_parked();
+    crate::settings::flow_tests::until(cx, "jobs device preview polls devices.active", |_| {
+        !fixture.calls("devices.active").is_empty()
+    });
+
+    workspace.update_in(cx, |workspace, window, cx| {
+        workspace.open_settings(window, cx)
+    });
+    cx.run_until_parked();
+    assert!(
+        workspace.read_with(cx, |workspace, cx| {
+            workspace
+                .jobs_view()
+                .is_some_and(|jobs| !jobs.read(cx).device_preview_visible())
+        }),
+        "opening Settings over Jobs must pause JobsView device preview"
+    );
+
+    let active_while_covered = fixture.calls("devices.active").len();
+    cx.executor()
+        .advance_clock(crate::jobs::device::DEVICE_SCREENSHOT_REFRESH_INTERVAL * 4);
+    cx.run_until_parked();
+    assert_eq!(
+        fixture.calls("devices.active").len(),
+        active_while_covered,
+        "JobsView must not poll devices.active while Settings covers it"
+    );
+
+    workspace.update_in(cx, |workspace, window, cx| workspace.rail_back(window, cx));
+    cx.run_until_parked();
+    assert!(
+        workspace.read_with(cx, |workspace, cx| {
+            workspace
+                .jobs_view()
+                .is_some_and(|jobs| jobs.read(cx).device_preview_visible())
+        }),
+        "closing Settings must resume JobsView device preview"
+    );
+    crate::settings::flow_tests::until(cx, "jobs device preview resumes polling", |_| {
+        fixture.calls("devices.active").len() > active_while_covered
+    });
+}

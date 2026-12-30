@@ -1,4 +1,5 @@
-use crate::{machine::Machine, settings::remaining::data::Data};
+use minicode_app_core::machine::Machine;
+use minicode_app_core::machine_settings::Data;
 use minicode_ui::a11y::Named;
 use minicode_ui::focus::{Reachable, minicode_outline};
 #[cfg(test)]

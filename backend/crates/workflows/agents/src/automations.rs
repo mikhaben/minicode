@@ -70,6 +70,27 @@ impl AgentService {
         archived: bool,
         request: Option<String>,
     ) -> Result<Value, AgentFailure> {
+        if archived && input.get("force") == Some(&Value::Bool(true)) {
+            return Err(AgentFailure::new(
+                AgentErrorCode::Forbidden,
+                "only the user may pass --force to discard unreturned remote worktree changes",
+            )
+            .with_data(json!({ "reason": "force_user_only" })));
+        }
+        if archived && let Some(remote) = &self.remote_children {
+            let caller = Self::caller_of(grant);
+            let id = input
+                .get("sessionId")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            if let Some(reply) = remote
+                .archive(&caller, id, false)
+                .await
+                .map_err(from_backend)?
+            {
+                return Ok(reply);
+            }
+        }
         let target = self.archive_target(grant, input, archived).await?;
         self.guard(grant)?;
         let id = SessionId(target.session.id.clone());

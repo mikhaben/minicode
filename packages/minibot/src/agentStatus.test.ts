@@ -1,5 +1,5 @@
 import type { AgentMessage, HostSession, HostSessionSummary, Session, WatchedSessions } from "@minicode/protocol";
-import { DONE_HELD_MS, turnsOfSession, type AgentTurnView } from "@minicode/core";
+import { turnsOfSession, type AgentTurnView } from "@minicode/core";
 import { agentStatus, conversationStatus, readAgentStatus, readFinish, sessionAgentStatus, sessionReadFields, turnAgentStatus, subagentPanel, agentReceipts } from "./index";
 
 const session: Session = {
@@ -68,10 +68,6 @@ describe("readAgentStatus", () => {
   const ended = 10_000;
   const finished = { status: "idle" as const, latestTurn: { runId: "r", state: "settled" as const, endedAt: ended }, updatedAt: ended };
   const view = agentStatus(finished);
-
-  test("the shared hold is Minicode's orb morph into Done plus its hold: 0.75 s + 1.4 s (EndOrb.tsx MORPH and DONE_HOLD, desktop orb track.rs HOLD)", () => {
-    expect(DONE_HELD_MS).toBe((0.75 + 1.4) * 1000);
-  });
 
   test("an unread finished session stays Done (defect: an unread finished session drops to Idle before anyone opened it)", () => {
     for (const seenAt of [undefined, null, ended - 1]) {

@@ -22,7 +22,7 @@ use super::{
     visible_automations,
 };
 use crate::confirm::{Confirm, confirm_dialog};
-use crate::source_control::changes::spinner;
+use minicode_source_control::changes::spinner;
 
 pub const NEW_AUTOMATION: &str = "New automation";
 pub const MANUAL: &str = "Manual";

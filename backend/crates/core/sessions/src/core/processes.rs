@@ -576,6 +576,7 @@ impl SessionCore {
     }
 
     pub(super) fn drop_process(&mut self, session_id: &str) -> bool {
+        self.grants.forget(session_id);
         if let Some(runtime) = self.runtime.get_mut(session_id) {
             runtime.process = None;
             runtime.park_timer = None;

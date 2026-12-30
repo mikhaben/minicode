@@ -17,6 +17,11 @@ pub mod binaries;
 pub mod command;
 pub mod git;
 mod guard;
+#[allow(
+    unsafe_code,
+    reason = "holder pipe inheritance, signal inspection and execvp are libc calls"
+)]
+pub mod held;
 mod login_env;
 mod owned;
 mod probe;
@@ -30,7 +35,7 @@ mod tty;
 mod unix;
 
 pub use binaries::{BinaryError, BinaryQuery, binary_version, resolve_binary};
-pub use guard::run_guard;
+pub use guard::{enter_guard, run_guard};
 pub use login_env::{
     LoginCancelled, LoginEnvironment, PasswdEntry, binary_dir_first, gui_environment, install_dirs,
     passwd_entry,
@@ -58,11 +63,16 @@ pub const GUARD_VARIABLES: [&str; 4] = [
 static USER_UMASK: OnceLock<u32> = OnceLock::new();
 
 pub fn enter_private_umask(passed: Option<&str>) {
-    let inherited = rustix::process::umask(rustix::fs::Mode::from_raw_mode(0o077)).as_raw_mode();
+    #[allow(
+        clippy::useless_conversion,
+        reason = "RawMode is u16 on macOS and u32 on Linux"
+    )]
+    let inherited =
+        u32::from(rustix::process::umask(rustix::fs::Mode::from_raw_mode(0o077)).as_raw_mode());
     let user = passed
         .and_then(|text| u32::from_str_radix(text, 8).ok())
         .filter(|mask| *mask <= 0o777)
-        .unwrap_or(u32::from(inherited));
+        .unwrap_or(inherited);
     let _ = USER_UMASK.set(user);
 }
 
@@ -364,6 +374,46 @@ impl Drop for SupervisedHandle {
 
 pub fn kill_if_same(identity: &ProcessIdentity) -> Result<bool, ProcessError> {
     unix::kill_if_same(identity)
+}
+
+pub fn is_group_alive(identity: &ProcessIdentity) -> io::Result<bool> {
+    match unix::started_at(identity.pid)? {
+        Some(started) if started == identity.started_at => Ok(true),
+        Some(_) => Ok(false),
+        None => {
+            if identity.pgid <= 1 {
+                return Ok(false);
+            }
+            Ok(!crate::group_members(identity.pgid)?.is_empty())
+        }
+    }
+}
+
+pub fn kill_group_if_same(identity: &ProcessIdentity) -> Result<bool, ProcessError> {
+    if unix::kill_if_same(identity)? {
+        return Ok(true);
+    }
+    if identity.pgid <= 1 {
+        return Ok(false);
+    }
+    let leader_present = unix::started_at(identity.pid)
+        .map_err(|source| ProcessError::Os {
+            what: "process identity",
+            source,
+        })?
+        .is_some();
+    if leader_present {
+        return Ok(false);
+    }
+    let members = crate::group_members(identity.pgid).map_err(|source| ProcessError::Os {
+        what: "process group",
+        source,
+    })?;
+    if members.is_empty() {
+        return Ok(false);
+    }
+    crate::send_group(identity.pgid, crate::SIGKILL);
+    Ok(true)
 }
 
 pub fn started_at(pid: u32) -> Option<String> {

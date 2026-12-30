@@ -1,3 +1,6 @@
+mod devices;
+mod jobs;
+
 use std::ffi::OsString;
 use std::fs::File;
 use std::io::{self, Read, Write};
@@ -23,6 +26,8 @@ const USAGE: &str = "minicode-cli: Minicode's command line for the agent of a Mi
   minicode-cli help                    what this session can do, with an example each
   minicode-cli help <group>            a group's commands (help sessions)
   minicode-cli help <command>          one command's fields
+  minicode-cli jobs --help             queue and run builds locally or on another machine
+  minicode-cli devices --help          open and control an iOS simulator locally or on another machine
   minicode-cli <command> [--<field> <value>]...
       --<field>-file <path|->          read a text field from a file, or stdin with -
       --json '<object>'                every field at once (--input <file|-> reads it)
@@ -43,6 +48,16 @@ const REQUEST_ID_CHARS: usize = 128;
 pub const NAME: &str = "minicode-cli";
 
 pub fn main(args: Vec<OsString>) -> ExitCode {
+    if args.first().and_then(|arg| arg.to_str()) == Some(minicode_platform::process::held::HELD_ARG)
+    {
+        return ExitCode::from(minicode_platform::process::held::run_held(&args[1..]));
+    }
+    if args.first().and_then(|arg| arg.to_str()) == Some("jobs") {
+        return jobs::main(args[1..].to_vec());
+    }
+    if args.first().and_then(|arg| arg.to_str()) == Some("devices") {
+        return devices::main(args[1..].to_vec());
+    }
     let (output, code) = reply(args);
     let mut out = io::stdout().lock();
     if writeln!(out, "{output}")
@@ -457,7 +472,7 @@ async fn send(
         Ok(Err(error)) => return Err(unreachable(error.to_string())),
         Ok(Ok(client)) => client,
     };
-    let patience = patience(&action);
+    let patience = patience_for(&action, &input);
     let params = AgentCallParams {
         action,
         input,
@@ -544,6 +559,13 @@ pub fn patience(action: &str) -> Duration {
         "worktrees.create" | "worktrees.remove" => WORKTREE_READ,
         _ => READ,
     }
+}
+
+pub fn patience_for(action: &str, input: &Map<String, Value>) -> Duration {
+    if action == "sessions.start" && input.contains_key("on") {
+        return WORKTREE_READ;
+    }
+    patience(action)
 }
 
 fn is_agent_call(text: &str) -> bool {

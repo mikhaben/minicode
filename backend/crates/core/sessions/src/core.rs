@@ -83,9 +83,9 @@ use super::park::{
     Kickoff, Process, ProcessLogin, ProcessState, Runtime, Timer, Unwritten, WAKE_GRACE, after,
 };
 use super::ports::{
-    ActionDetail, AfterCommit, Agents, AutoArchiveKeep, AutoArchivePolicy, CheckpointHooks,
-    LinkedItemCheck, NamingRequest, NamingRequests, NoticeChange, PromptPreparer, SessionDeletions,
-    SessionWorktrees, SettledTurns, UsageResets,
+    ActionDetail, ActiveSessionWork, AfterCommit, Agents, AutoArchiveKeep, AutoArchivePolicy,
+    CheckpointHooks, LinkedItemCheck, NamingRequest, NamingRequests, NoticeChange, PromptPreparer,
+    SessionDeletions, SessionWorktrees, SettledTurns, UsageResets,
 };
 use super::projects::{self, BranchSwitchGuard, CheckoutHold, Switches};
 use super::recovery::{self, Continue, PRUNE_EVERY_MS};
@@ -416,6 +416,7 @@ pub struct CoreDeps {
     pub auto_archive: Vec<AutoArchivePolicy>,
     pub auto_archive_keep: Option<Arc<dyn AutoArchiveKeep>>,
     pub deliveries: Option<Arc<dyn super::ports::AutomationDeliveries>>,
+    pub active_jobs: Option<Arc<dyn ActiveSessionWork>>,
 }
 
 pub(crate) struct CoreInbox(mpsc::Receiver<CoreMsg>);
@@ -514,6 +515,7 @@ pub(crate) async fn start(
             handle.deps.auto_archive_keep.clone(),
         ),
         agent_endpoint: handle.deps.agent_endpoint.clone(),
+        active_jobs: handle.deps.active_jobs.clone(),
         grants: Arc::clone(&handle.grants),
         reports_dirty: true,
         pending_recipients: SessionStore::read(&ctx.store, |conn| {
@@ -605,6 +607,7 @@ struct SessionCore {
     deletions: Option<Arc<dyn SessionDeletions>>,
     auto_archive: AutoArchive,
     agent_endpoint: Option<AgentEndpoint>,
+    active_jobs: Option<Arc<dyn ActiveSessionWork>>,
     grants: Arc<GrantLedger>,
     reports_dirty: bool,
     pending_recipients: HashSet<String>,

@@ -99,7 +99,12 @@ fn a_non_session_consumer_is_waited_out_on_the_lease_table_not_with_full_passes(
     ) {
         return;
     }
-    runtime().block_on(async {
+    let paused = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .start_paused(true)
+        .build()
+        .unwrap();
+    paused.block_on(async {
         let (f, ops, settings, manager, _, usage) = services().await;
         let lease = f.lease(&f.native()).unwrap().unwrap();
         let sessions = Arc::new(CountedPasses {

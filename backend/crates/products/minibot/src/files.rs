@@ -180,17 +180,28 @@ mod tests {
 
     #[test]
     fn every_tone_keeps_the_section() {
-        for tone in [
-            MinibotTone::Brief,
-            MinibotTone::Warm,
-            MinibotTone::Thorough,
-            MinibotTone::Unknown,
+        for (tone, sentence) in [
+            (
+                MinibotTone::Brief,
+                "Keep replies short: lead with the answer and skip the preamble.\n",
+            ),
+            (
+                MinibotTone::Warm,
+                "Be friendly and conversational, and still get to the point.\n",
+            ),
+            (
+                MinibotTone::Thorough,
+                "Explain your reasoning and cover the details the user may need.\n",
+            ),
+            (MinibotTone::Unknown, ""),
         ] {
             let text = render("Mini", tone, "Call me Robin");
-            assert!(
-                text.ends_with("\n## Always keep in mind\n\nCall me Robin\n"),
-                "{text}"
+            let expected = format!(
+                "<!-- MiniBot writes this file from its settings; edits here are replaced. -->\n\
+                 # Mini\n\nYou are Mini, the user's personal assistant on this machine.\n\
+                 {sentence}\n## Always keep in mind\n\nCall me Robin\n"
             );
+            assert_eq!(text, expected);
             assert_eq!(text.matches("## Always keep in mind").count(), 1, "{text}");
         }
     }

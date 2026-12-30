@@ -14,8 +14,8 @@ use crate::drafts::DraftStart;
 use crate::machine::Machine;
 use crate::new_session::Start;
 use crate::scope::{Scope, unscoped};
-use crate::source_control::problem;
 use crate::workspace::held_creates::HeldCreate;
+use minicode_app_core::problem::problem;
 
 #[derive(Clone)]
 pub(super) struct QuickLaunch {

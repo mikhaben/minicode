@@ -23,8 +23,8 @@ use crate::fallback_chain::{FallbackChain, FallbackChanged};
 use crate::machine::Machine;
 use crate::model_picker::{ModelPicker, ModelPickerEvent};
 use crate::project_picker::{PickerProject, ProjectPicker, ProjectPickerEvent};
-use crate::source_control::problem;
 use minicode_app_client::rules::new_chat::HARNESS_ORDER;
+use minicode_app_core::problem::problem;
 use minicode_connection::minicode_protocol::sessions::AgentModel;
 use minicode_connection::minicode_protocol::settings::{
     FallbackModel, SettingChange, SettingKey, SettingsGet, SettingsGetParams,

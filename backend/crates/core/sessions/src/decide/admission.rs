@@ -131,6 +131,28 @@ fn admit_to(
     ctx: &CommandContext,
     now: i64,
 ) -> Result<(ChangedBlocks, Vec<Effect>), SessionError> {
+    if matches!(
+        command,
+        ParsedCommand::Send(_)
+            | ParsedCommand::Steer(_)
+            | ParsedCommand::Queue(_)
+            | ParsedCommand::EditLastTurn(_)
+    ) && current
+        .value
+        .attributes
+        .get("module:remote-agents")
+        .and_then(|attrs| attrs.get("checkout_released"))
+        == Some(&minicode_protocol::sessions::AttrValue::Bool(true))
+    {
+        return Err(SessionError::Wire(
+            BackendError::new(
+                ErrorCode::Conflict,
+                "This remote child's worktree was released and reused by another session; its \
+                 history stays readable, but it cannot start new turns.",
+            )
+            .with_reason("checkout_released"),
+        ));
+    }
     let command_id = ctx.command_id.0.as_str();
     match command {
         ParsedCommand::Send(send) => {

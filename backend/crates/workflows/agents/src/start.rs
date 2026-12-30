@@ -1,9 +1,11 @@
 use std::collections::BTreeMap;
+use std::path::PathBuf;
 
 use serde_json::{Map, Value, json};
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
+use crate::RemoteStartInput;
 use crate::actions::{self, TITLE_CHARS, from_backend};
 use crate::contract::AgentFailure;
 use crate::inventory::{optional_text, settings_of};
@@ -14,15 +16,18 @@ use minicode_protocol::agent::AgentErrorCode;
 use minicode_protocol::presentation::{OpenSessionParams, SessionPlacement};
 use minicode_protocol::sessions::{
     AgentMessage, AgentMessageKind, AgentModel, AttrValue, HostSession, RuntimeMode, Session,
-    SessionsCreate, SessionsDraft, SessionsSend,
+    SessionStatus, SessionsCreate, SessionsDraft, SessionsSend,
 };
 use minicode_protocol::settings::{LastUsedModel, ModelDefaults, SettingKey};
 use minicode_protocol::worktrees::WorktreesCreateParams;
 use minicode_protocol::{AppId, HarnessId, Method};
 use minicode_runtime::storage::StorageUse;
 use minicode_sessions::agents::grants::TurnGrant;
-use minicode_sessions::agents::{AgentMode, CreationKind, MAX_AGENT_DEPTH, NewCreation};
+use minicode_sessions::agents::{
+    AgentMode, CreationKind, MAX_AGENT_DEPTH, MAX_LIVE_CHILDREN, NewCreation,
+};
 use minicode_sessions::api::CommandContext;
+use minicode_sessions::store::SessionStore;
 use minicode_transcript::agent_app::agent_turn_text;
 use minicode_transcript::models::{ModelOverlay, resolve_model};
 
@@ -137,6 +142,34 @@ impl AgentService {
             .admit(StorageUse::AgentSession)
             .map_err(from_backend)?;
         let attached = grant.mode == AgentMode::Orchestrate;
+        if input.contains_key("on") {
+            let depth = if attached {
+                let id = grant.session_id.clone();
+                let parent = self
+                    .sessions
+                    .store()
+                    .read(move |conn| Ok(AgentStore::new(conn).creation(&id)?))
+                    .await?;
+                parent.map_or(0, |parent| parent.depth) + 1
+            } else {
+                0
+            };
+            if depth > MAX_AGENT_DEPTH {
+                return Err(AgentFailure::new(
+                    AgentErrorCode::Limit,
+                    format!(
+                        "Attached agents nest too deep: max_agent_depth={MAX_AGENT_DEPTH}, asked \
+                         for {depth}"
+                    ),
+                ));
+            }
+            if attached {
+                self.check_live_children_limit(grant).await?;
+            }
+            return self
+                .start_remote(grant, caller, input, &body, (request_id, attached))
+                .await;
+        }
         let team = match input.get("team").and_then(Value::as_str) {
             Some(raw) => {
                 if !attached || grant.app != AppId::MINICODE {
@@ -172,6 +205,9 @@ impl AgentService {
                      {depth}"
                 ),
             ));
+        }
+        if attached {
+            self.check_live_children_limit(grant).await?;
         }
         let placement = match input.get("placement").and_then(Value::as_str) {
             None => None,
@@ -468,6 +504,146 @@ impl AgentService {
             }
         }
         Ok(result)
+    }
+
+    async fn check_live_children_limit(&self, grant: &TurnGrant) -> Result<(), AgentFailure> {
+        let parent_id = grant.session_id.clone();
+        let remote_db = self.remote_db.clone();
+        let total = SessionStore::read(self.sessions.store(), move |conn| {
+            let agents = AgentStore::new(conn);
+            let local_children = agents.children(&parent_id)?;
+            let mut live_local = 0_usize;
+            for child_id in local_children {
+                if let Some(summary) = SessionStore::summary(conn, &child_id)?
+                    && summary.status == SessionStatus::Running
+                {
+                    live_local += 1;
+                }
+            }
+            let live_remote = match remote_db.as_deref() {
+                Some(db) => db.live_child_count(conn, &parent_id)?,
+                None => 0,
+            };
+            Ok(live_local + live_remote)
+        })
+        .await
+        .map_err(|error| from_backend(error.into()))?;
+        if total >= MAX_LIVE_CHILDREN {
+            return Err(AgentFailure::new(
+                AgentErrorCode::Limit,
+                format!(
+                    "Too many attached agents run at once; wait for one to finish: \
+                     max_live_children={MAX_LIVE_CHILDREN}, asked for {}",
+                    total + 1
+                ),
+            )
+            .with_data(json!({ "reason": "live_children" })));
+        }
+        Ok(())
+    }
+
+    async fn start_remote(
+        &self,
+        grant: &TurnGrant,
+        caller: &HostSession,
+        input: &Map<String, Value>,
+        body: &str,
+        (_request_id, attached): (&str, bool),
+    ) -> Result<Value, AgentFailure> {
+        const ALLOWED_REMOTE_FIELDS: [&str; 7] = [
+            "on",
+            "prompt",
+            "name",
+            "harness",
+            "model",
+            "effort",
+            "modelSettings",
+        ];
+        for key in input.keys() {
+            if !ALLOWED_REMOTE_FIELDS.contains(&key.as_str()) {
+                return Err(AgentFailure::new(
+                    AgentErrorCode::InvalidInput,
+                    format!(
+                        "--{key} is not allowed with --on; only --on, --prompt, --name, \
+                         --harness, --model, --effort and --modelSettings are supported"
+                    ),
+                ));
+            }
+        }
+        let shown = presentation(input, attached, &mut uuid_pick)?;
+        let machine = input
+            .get("on")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .ok_or_else(|| {
+                AgentFailure::new(
+                    AgentErrorCode::InvalidInput,
+                    "--on must be a machine name or id",
+                )
+            })?
+            .to_owned();
+        let Some(remote) = &self.remote_children else {
+            return Err(AgentFailure::new(
+                AgentErrorCode::Unsupported,
+                "remote subagents are not available on this daemon",
+            ));
+        };
+        let harness = match input.get("harness") {
+            None => caller.session.harness,
+            Some(harness) => serde_json::from_value::<HarnessId>(harness.clone())
+                .ok()
+                .ok_or_else(|| {
+                    AgentFailure::new(
+                        AgentErrorCode::InvalidInput,
+                        "Unknown harness; run models.list for available providers",
+                    )
+                })?,
+        };
+        let model = input
+            .get("model")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        let mut model_settings = settings_of(input).ok_or_else(|| {
+            AgentFailure::new(AgentErrorCode::InvalidInput, "Invalid modelSettings")
+        })?;
+        if let Some(effort) = input.get("effort").and_then(Value::as_str) {
+            model_settings.insert("effort".to_owned(), effort.to_owned());
+        }
+        let caller_is_remote_child = caller
+            .attributes
+            .get("module:remote-agents")
+            .and_then(|attrs| attrs.get("remote_child"))
+            == Some(&AttrValue::Bool(true));
+        let project = self
+            .sessions
+            .project(&caller.project_id)
+            .await
+            .map_err(from_backend)?;
+        let title = shown
+            .title
+            .clone()
+            .unwrap_or_else(|| format!("Remote {}", harness.as_str()));
+        self.guard(grant)?;
+        let reply = remote
+            .start(RemoteStartInput {
+                app: grant.app,
+                parent_session_id: grant.session_id.clone(),
+                project_id: project.id,
+                checkout_root: PathBuf::from(&caller.session.cwd),
+                repository_key: project.repository_key,
+                machine,
+                title: title.clone(),
+                prompt: body.to_owned(),
+                harness,
+                model,
+                model_settings,
+                runtime_mode: caller.session.runtime_mode,
+                caller_is_remote_child,
+            })
+            .await
+            .map_err(from_backend)?;
+        Ok(reply)
     }
 
     pub(crate) async fn model(

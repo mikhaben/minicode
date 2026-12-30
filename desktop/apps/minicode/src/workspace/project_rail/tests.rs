@@ -24,7 +24,7 @@ fn archiving_from_the_project_menu_closes_only_that_projects_tabs(cx: &mut TestA
     use crate::settings::flow_tests::{Fixture, until};
     let fixture = Fixture::new(cx);
     cx.update(|cx| {
-        cx.set_global(crate::files::desktop_os::DesktopOs {
+        cx.set_global(minicode_files::desktop_os::DesktopOs {
             copy_file: std::sync::Arc::new(|_| Ok(())),
             list_editors: std::sync::Arc::new(Vec::new),
             open_editor: std::sync::Arc::new(|_, _| Ok(())),
@@ -184,7 +184,7 @@ fn projects_pin_group_rename_and_ungroup_from_their_menus_and_persist(cx: &mut T
     let opened = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
     let seen = opened.clone();
     cx.update(|cx| {
-        cx.set_global(crate::files::desktop_os::DesktopOs {
+        cx.set_global(minicode_files::desktop_os::DesktopOs {
             copy_file: std::sync::Arc::new(|_| Ok(())),
             list_editors: std::sync::Arc::new(|| {
                 vec![minicode_platform::external_editor::ExternalEditor {
@@ -247,7 +247,7 @@ fn projects_pin_group_rename_and_ungroup_from_their_menus_and_persist(cx: &mut T
     });
     assert_eq!(
         actions.read_with(cx, |actions, _| actions.editors().cloned()),
-        Some(crate::files::project_menu::Editors::Found(vec![
+        Some(minicode_files::project_menu::Editors::Found(vec![
             minicode_platform::external_editor::ExternalEditor {
                 id: "zed",
                 name: "Zed",
@@ -610,7 +610,7 @@ fn a_project_menu_carries_its_appearance_and_background_opens_the_dialog(cx: &mu
 
     let fixture = Fixture::new(cx);
     cx.update(|cx| {
-        cx.set_global(crate::files::desktop_os::DesktopOs {
+        cx.set_global(minicode_files::desktop_os::DesktopOs {
             copy_file: std::sync::Arc::new(|_| Ok(())),
             list_editors: std::sync::Arc::new(Vec::new),
             open_editor: std::sync::Arc::new(|_, _| Ok(())),
@@ -718,7 +718,7 @@ fn the_project_options_button_is_a_named_button_that_opens_the_project_menu(
     use minicode_ui::locator::{Find, Target};
     cx.update(|cx| {
         minicode_ui::locator::start_locating(cx);
-        cx.set_global(crate::files::desktop_os::DesktopOs {
+        cx.set_global(minicode_files::desktop_os::DesktopOs {
             copy_file: std::sync::Arc::new(|_| Ok(())),
             list_editors: std::sync::Arc::new(Vec::new),
             open_editor: std::sync::Arc::new(|_, _| Ok(())),

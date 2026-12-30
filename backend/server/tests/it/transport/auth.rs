@@ -69,10 +69,14 @@ impl AuthHost {
         let port = tcp.local_addr().unwrap().port();
         let devices = DeviceStore::new(store.clone(), clock.clock());
         let clients = minicode_runtime::Clients::new();
+        let mut registry = minicode_runtime::Registry::new();
+        registry.method::<minicode_protocol::backend::BackendPing, _, _>(|_ctx, _params| async {
+            Ok(minicode_protocol::backend::NoParams {})
+        });
         let transport = Transport::new(TransportConfig {
             tcp_connections: 128,
             devices: Some(devices.clone()),
-            registry: std::sync::Arc::new(minicode_runtime::Registry::new()),
+            registry: std::sync::Arc::new(registry),
             clients: clients.clone(),
             namespace: minicode_protocol::Namespace::Dev,
             environment_id: "auth-test-env".into(),

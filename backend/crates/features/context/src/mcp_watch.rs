@@ -564,3 +564,112 @@ fn sign_in(status: &str) -> bool {
 fn js_space(c: char) -> bool {
     c.is_whitespace() || c == '\u{feff}'
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_status_claude_prints_has_its_state_and_full_text() {
+        let printed = [
+            (
+                "fine",
+                "npx fine-server - ✔ Connected",
+                McpHealthState::Connected,
+                "✔ Connected",
+            ),
+            (
+                "oauth",
+                "https://oauth.invalid/mcp (HTTP) - ! Needs authentication",
+                McpHealthState::NeedsAuth,
+                "! Needs authentication",
+            ),
+            (
+                "toolless",
+                "npx toolless - ! Connected · tools fetch failed — tools/list - timed out",
+                McpHealthState::Failed,
+                "! Connected · tools fetch failed — tools/list - timed out",
+            ),
+            (
+                "setup",
+                "npx setup - - Not configured",
+                McpHealthState::NotConfigured,
+                "- Not configured",
+            ),
+            (
+                "voice",
+                "http://127.0.0.1:9/mcp (HTTP) - ✘ Failed to connect — HTTP 404: Not Found",
+                McpHealthState::Failed,
+                "✘ Failed to connect — HTTP 404: Not Found",
+            ),
+            (
+                "unapproved",
+                "http://127.0.0.1:9/mcp (HTTP) - ✘ Failed to connect — Not approved for this project - approve it via /mcp first",
+                McpHealthState::Failed,
+                "✘ Failed to connect — Not approved for this project - approve it via /mcp first",
+            ),
+            (
+                "broken",
+                "npx broken - ✘ Connection error",
+                McpHealthState::Failed,
+                "✘ Connection error",
+            ),
+            (
+                "waiting",
+                "npx waiting - ⏸ Pending approval (run `claude` to approve)",
+                McpHealthState::Pending,
+                "⏸ Pending approval (run `claude` to approve)",
+            ),
+            (
+                "off",
+                "npx off - ⊘ Disabled for this project (re-enable via /mcp)",
+                McpHealthState::Disabled,
+                "⊘ Disabled for this project (re-enable via /mcp)",
+            ),
+            (
+                "older",
+                "npx older - ✓ Connected",
+                McpHealthState::Connected,
+                "✓ Connected",
+            ),
+            (
+                "olderauth",
+                "https://older.invalid/mcp (HTTP) - ⚠ Needs authentication",
+                McpHealthState::NeedsAuth,
+                "⚠ Needs authentication",
+            ),
+            (
+                "olderfail",
+                "npx olderfail - ✗ Failed to connect",
+                McpHealthState::Failed,
+                "✗ Failed to connect",
+            ),
+            (
+                "dashed",
+                "npx dashed-server - --stdio - ✔ Connected",
+                McpHealthState::Connected,
+                "✔ Connected",
+            ),
+            (
+                "socket",
+                "WebSocket server (open Claude /mcp for status)",
+                McpHealthState::Unknown,
+                "WebSocket server (open Claude /mcp for status)",
+            ),
+        ];
+        let lines: Vec<String> = printed
+            .iter()
+            .map(|(name, detail, _, _)| format!("{name}: {detail}"))
+            .collect();
+        let output = format!("Checking MCP server health…\n\n{}\n", lines.join("\n"));
+        let actual: Vec<(String, McpHealthState, String)> = statuses(&output)
+            .into_iter()
+            .map(|(name, health)| (name, health.state, health.status))
+            .collect();
+        let expected: Vec<(String, McpHealthState, String)> = printed
+            .iter()
+            .map(|(name, _, state, status)| ((*name).to_owned(), *state, (*status).to_owned()))
+            .collect();
+        assert_eq!(actual, expected);
+    }
+}

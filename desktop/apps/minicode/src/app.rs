@@ -4,8 +4,6 @@ use std::sync::Arc;
 use gpui::{App, AppContext, Context, Entity, Window};
 use minicode_connection::link::ConnectInfo;
 use minicode_connection::machines::Machines;
-use minicode_connection::minicode_client::ClientOptions;
-use minicode_connection::minicode_protocol::{AppId, ClientKind, EDITOR_PREFLIGHT_FEATURE};
 use minicode_connection::runtime;
 use minicode_launch::{AppIdentity, Screenshot, launch_or_exit, run_with};
 use minicode_platform::{TrafficLights, place_traffic_lights};
@@ -24,25 +22,25 @@ pub const APP: AppIdentity = AppIdentity {
     app_owns_titlebar_drag: true,
 };
 
-pub const BINARY_FEATURE: &str = "binary";
-pub const TERMINAL_FEATURE: &str = "terminal-v1";
+pub use minicode_app_core::client_options::client_options;
 
-pub fn client_options() -> ClientOptions {
-    let release = minicode_release::app_release(env!("CARGO_PKG_VERSION"));
-    ClientOptions {
-        device: None,
-        version: release.version,
-        stamp: release.stamp,
-        id: "minicode-native".into(),
-        kind: ClientKind::Desktop,
-        name: "Minicode".into(),
-        app: Some(AppId::MINICODE),
-        grant: None,
-        features: [BINARY_FEATURE, TERMINAL_FEATURE, EDITOR_PREFLIGHT_FEATURE]
-            .map(str::to_owned)
-            .to_vec(),
-        observer: None,
-    }
+pub fn install_app_hooks(cx: &mut App) {
+    minicode_files::watch::shared::install(cx);
+    minicode_app_core::project_mark::install_project_logo_renderer(
+        crate::project_appearance::logo,
+        cx,
+    );
+    minicode_app_core::sound::install_ui_sound_player(
+        |sound, cx| {
+            let sound = match sound {
+                minicode_app_core::sound::UiSound::Scan => {
+                    minicode_notifications::sounds::Sound::Scan
+                }
+            };
+            crate::notifications::host::play_ui_sound(sound, cx)
+        },
+        cx,
+    );
 }
 
 pub fn run() {
@@ -136,7 +134,7 @@ pub fn run() {
                     badge: std::rc::Rc::new(minicode_platform::set_dock_badge),
                 }
             };
-            cx.set_global(crate::files::desktop_os::DesktopOs::system());
+            cx.set_global(minicode_files::desktop_os::DesktopOs::system());
             cx.set_global(crate::composer_files::clipboard::SeparateItems::system());
             let machine = if let Some(mock) = launch.mock {
                 let machines = cx.new(|_| Machines::new(handle.clone(), client_options()));
@@ -205,6 +203,7 @@ fn main_shell_with_settings(
     window: &mut Window,
     cx: &mut Context<Shell>,
 ) -> Shell {
+    install_app_hooks(cx);
     let machine = main.machine;
     let glass = main.glass;
     if let Some(machine) = &machine {

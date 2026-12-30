@@ -1,8 +1,8 @@
 use super::*;
 use crate::notifications::host::{self, Effects};
 use crate::settings::flow_tests::until;
-use crate::settings::remaining::data::Data;
 use gpui::{BorrowAppContext, TestAppContext};
+use minicode_app_core::machine_settings::Data;
 use std::{cell::RefCell, rc::Rc};
 
 #[gpui::test]

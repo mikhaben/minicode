@@ -20,6 +20,10 @@ const AUTO_ARCHIVE_DAYS: u64 = 3650;
 
 const FALLBACK_MODELS: u64 = 5;
 
+const JOBS_SLOTS_MAX: u64 = 16;
+
+const AGENTS_REMOTE_LIMIT_MAX: u64 = 8;
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct KnownIds {
     pub harnesses: BTreeSet<HarnessId>,
@@ -201,7 +205,31 @@ pub(super) fn first_unknown(change: &SettingChange, known_ids: &KnownIds) -> Opt
             known(*days == Some(0), "", "1 or more, or null for off")
         }
         SettingChange::PluginsEnabled(enabled) => invalid_enabled_plugin(enabled),
-        SettingChange::SessionsIdleCompaction(_)
+        SettingChange::JobsBattery(battery) => known(
+            battery.start.is_some_and(|floor| floor > 100),
+            "start",
+            "0 to 100",
+        )
+        .or_else(|| {
+            known(
+                battery.stop.is_some_and(|floor| floor > 100),
+                "stop",
+                "0 to 100",
+            )
+        })
+        .or_else(|| {
+            known(
+                matches!((battery.start, battery.stop), (Some(start), Some(stop)) if stop > start),
+                "stop",
+                "less than or equal to start",
+            )
+        }),
+        SettingChange::AgentsRemoteLimit(limit) => known(*limit == 0, "", "1 to 8"),
+        SettingChange::JobsSlots(_)
+        | SettingChange::JobsAcceptRemote(_)
+        | SettingChange::AgentsAcceptRemote(_)
+        | SettingChange::SimulatorsAcceptRemote(_)
+        | SettingChange::SessionsIdleCompaction(_)
         | SettingChange::SessionsAutoResumeAtReset(_)
         | SettingChange::ProvidersClaudeHooks(_)
         | SettingChange::NotificationsPush(_)
@@ -239,6 +267,28 @@ pub(super) fn limit_over(change: &SettingChange) -> Option<(LimitExceeded, &'sta
                     actual: count,
                 };
                 (limit, "fallback models")
+            })
+        }
+        SettingChange::JobsSlots(Some(slots)) => {
+            let count = u64::from(*slots);
+            (count > JOBS_SLOTS_MAX).then(|| {
+                let limit = LimitExceeded {
+                    name: "jobs_slots",
+                    limit: JOBS_SLOTS_MAX,
+                    actual: count,
+                };
+                (limit, "job slots")
+            })
+        }
+        SettingChange::AgentsRemoteLimit(limit) => {
+            let count = u64::from(*limit);
+            (count > AGENTS_REMOTE_LIMIT_MAX).then(|| {
+                let limit = LimitExceeded {
+                    name: "agents_remote_limit",
+                    limit: AGENTS_REMOTE_LIMIT_MAX,
+                    actual: count,
+                };
+                (limit, "remote agents")
             })
         }
         _ => None,
@@ -632,6 +682,61 @@ mod tests {
                 json!({ "defaultModelSettings": { "claude": twenty, "pi": { "effort": "x".repeat(128) } } })
             ),
             None
+        );
+    }
+
+    #[test]
+    fn jobs_settings_reject_invalid_floors_and_excess_slots() {
+        assert_eq!(
+            unknown_in(SettingKey::JobsBattery, json!({ "start": 30, "stop": 20 })),
+            None
+        );
+        assert_eq!(
+            unknown_in(SettingKey::JobsBattery, json!({ "start": 30, "stop": 30 })),
+            None
+        );
+        assert_eq!(
+            unknown_in(SettingKey::JobsBattery, json!({ "start": 20, "stop": 30 }))
+                .unwrap()
+                .path,
+            "stop"
+        );
+        assert_eq!(
+            unknown_in(SettingKey::JobsBattery, json!({ "start": 101 }))
+                .unwrap()
+                .path,
+            "start"
+        );
+        assert_eq!(limit_over(&SettingChange::JobsSlots(Some(16))), None);
+        assert_eq!(
+            limit_over(&SettingChange::JobsSlots(Some(17))),
+            Some((
+                LimitExceeded {
+                    name: "jobs_slots",
+                    limit: 16,
+                    actual: 17,
+                },
+                "job slots"
+            ))
+        );
+        assert_eq!(unknown_in(SettingKey::AgentsRemoteLimit, json!(1)), None);
+        assert_eq!(
+            unknown_in(SettingKey::AgentsRemoteLimit, json!(0))
+                .unwrap()
+                .path,
+            ""
+        );
+        assert_eq!(limit_over(&SettingChange::AgentsRemoteLimit(8)), None);
+        assert_eq!(
+            limit_over(&SettingChange::AgentsRemoteLimit(9)),
+            Some((
+                LimitExceeded {
+                    name: "agents_remote_limit",
+                    limit: 8,
+                    actual: 9,
+                },
+                "remote agents"
+            ))
         );
     }
 }

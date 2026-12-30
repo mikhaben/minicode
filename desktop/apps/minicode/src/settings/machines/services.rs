@@ -404,7 +404,6 @@ impl BackendNotice {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::settings::flow_tests::Fixture;
     use gpui::{TestAppContext, px, size};
 
     fn backend_fixture(state: &str, extra: &serde_json::Value) -> ServiceStatus {
@@ -526,7 +525,7 @@ mod tests {
 
     #[gpui::test]
     fn every_service_state_offers_its_buttons_by_id(cx: &mut TestAppContext) {
-        let fixture = Fixture::new(cx);
+        let fixture = crate::settings::flow_tests::offline(cx);
         cx.update(minicode_ui::locator::start_locating);
         let (page, cx) = cx.add_window_view(|window, cx| {
             window.activate_window();

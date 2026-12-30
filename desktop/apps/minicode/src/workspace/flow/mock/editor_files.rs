@@ -3,9 +3,9 @@ use minicode_connection::minicode_protocol::workspace::{
 };
 
 use super::*;
-use crate::files::tree::TreeEvent;
 use gpui::Focusable;
 use minicode_app_client::rules::workspace_tabs::files_in_workspace_tabs;
+use minicode_files::tree::TreeEvent;
 
 struct Served {
     _server: crate::support::MockServer,
@@ -43,7 +43,7 @@ fn write(flow: &mut Flow, path: &str, content: &str) {
     });
 }
 
-fn click_file(flow: &mut Flow, path: &str) -> Entity<crate::files::editor_pane::EditorPane> {
+fn click_file(flow: &mut Flow, path: &str) -> Entity<minicode_files::editor_pane::EditorPane> {
     let path = path.to_owned();
     flow.workspace.update_in(flow.cx, |workspace, window, cx| {
         workspace.tree_event(
@@ -63,7 +63,11 @@ fn click_file(flow: &mut Flow, path: &str) -> Entity<crate::files::editor_pane::
     })
 }
 
-fn type_at_end(flow: &mut Flow, pane: &Entity<crate::files::editor_pane::EditorPane>, text: &str) {
+fn type_at_end(
+    flow: &mut Flow,
+    pane: &Entity<minicode_files::editor_pane::EditorPane>,
+    text: &str,
+) {
     let editor = pane.read_with(flow.cx, |pane, _| pane.editor().cloned().expect("loaded"));
     editor.update(flow.cx, |editor, cx| {
         editor.update_model(cx, |model| {
@@ -78,7 +82,7 @@ fn type_at_end(flow: &mut Flow, pane: &Entity<crate::files::editor_pane::EditorP
     flow.cx.run_until_parked();
 }
 
-fn editor_text(flow: &mut Flow, pane: &Entity<crate::files::editor_pane::EditorPane>) -> String {
+fn editor_text(flow: &mut Flow, pane: &Entity<minicode_files::editor_pane::EditorPane>) -> String {
     pane.read_with(flow.cx, |pane, cx| {
         pane.editor().expect("loaded").read(cx).model().text()
     })
@@ -165,15 +169,15 @@ fn renaming_an_open_file_moves_its_editor_and_saves_to_the_new_path(cx: &mut Tes
     let target = format!("\"path\":{}", serde_json::to_string(&to).expect("json"));
     flow.until_sent_with("\"method\":\"files.writeText\"", &[&target, "kept"]);
     flow.until("the save lands at the new path", |_, cx| {
-        (saver.read(cx).status() == &crate::files::saver::SaveStatus::Saved).then_some(())
+        (saver.read(cx).status() == &minicode_files::saver::SaveStatus::Saved).then_some(())
     });
 }
 
 #[gpui::test]
 fn the_changes_panel_marks_the_diff_open_in_the_active_tab(cx: &mut TestAppContext) {
     use crate::rail::Sidebar;
-    use crate::source_control::changes::ChangesEvent;
     use minicode_app_client::rules::git_rules::working_tree::DiffSide;
+    use minicode_source_control::changes::ChangesEvent;
     let Some((mut flow, root, _served)) = project(cx) else {
         return;
     };
@@ -290,7 +294,7 @@ fn a_file_opened_from_the_explorer_takes_keyboard_focus_once_it_loads(cx: &mut T
         "React's FileEditor focuses its view when it mounts in the active tab"
     );
     flow.cx.dispatch_action(crate::shortcuts::Invoke {
-        command: crate::files::editor_pane::FIND.into(),
+        command: minicode_files::editor_pane::FIND.into(),
     });
     assert!(
         editor.read_with(flow.cx, |editor, _| editor.search_panel_open()),
@@ -303,8 +307,8 @@ fn the_changes_view_choice_is_saved_on_the_device_and_restored_on_the_next_launc
     cx: &mut TestAppContext,
 ) {
     use crate::rail::Sidebar;
-    use crate::source_control::actions::{CHANGES_VIEW_SETTING, ChangesView};
-    use crate::source_control::changes::ChangesMemory;
+    use minicode_source_control::actions::{CHANGES_VIEW_SETTING, ChangesView};
+    use minicode_source_control::changes::ChangesMemory;
     let Some((mut flow, _root, _served)) = project(cx) else {
         return;
     };
@@ -586,7 +590,7 @@ fn html_opens_in_source_editor_without_launching_browser_and_tab_menu_opens_defa
     let opened = Arc::new(Mutex::new(Vec::<String>::new()));
     let sink = opened.clone();
     flow.cx.update(|_, cx| {
-        cx.set_global(crate::files::file_actions::DefaultBrowserOverride(
+        cx.set_global(minicode_files::file_actions::DefaultBrowserOverride(
             Arc::new(move |url| {
                 sink.lock().expect("opened").push(url.to_owned());
                 Ok(())
@@ -615,7 +619,7 @@ fn html_opens_in_source_editor_without_launching_browser_and_tab_menu_opens_defa
         assert_eq!(pane.preview_kind(), None);
         assert_eq!(
             pane.mode(),
-            crate::files::document_preview::ViewMode::Source
+            minicode_files::document_preview::ViewMode::Source
         );
         assert!(pane.preview().is_none());
     });

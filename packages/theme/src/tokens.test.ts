@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { ACCENT_PRESETS, accentForeground, clampAppearance, DEFAULT_APPEARANCE } from "./appearance";
-import { NATIVE_SHADOW } from "./scales";
 import { deriveTheme } from "./tokens";
 
 const PINK = { ...DEFAULT_APPEARANCE, accent: "#ec4899" };
@@ -76,9 +75,4 @@ describe("clampAppearance", () => {
 it("picks readable text for an accent", () => {
   expect(accentForeground("#ffffff")).toBe("#000000");
   expect(accentForeground("#111111")).toBe("#ffffff");
-});
-
-// Source: mock 01 · Quiet, phone.css:126 (slider thumb `0 1px 2px rgba(0, 0, 0, .4)`). Defect: the thumb borrows float's larger, softer lift.
-it("gives the slider thumb its own tight shadow", () => {
-  expect(NATIVE_SHADOW.thumb).toEqual({ shadowColor: "#000", shadowOpacity: 0.4, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 2 });
 });

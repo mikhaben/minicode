@@ -289,7 +289,7 @@ impl<'t> AgentStore<'t> {
                 "native_message"
             }
             Route::Native => "native_stop",
-            Route::Watch | Route::Deleted | Route::Linked | Route::Team => {
+            Route::Watch | Route::Deleted | Route::Linked | Route::Team | Route::Remote => {
                 message.action.map_or("unknown", action_name)
             }
         };

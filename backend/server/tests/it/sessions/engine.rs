@@ -109,24 +109,7 @@ async fn approve(
 }
 
 pub(super) async fn parking_clock(test: impl std::future::Future<Output = ()>) {
-    let (release, held) = std::sync::mpsc::channel::<()>();
-    let (entered, ready) = tokio::sync::oneshot::channel();
-    let (expired, deadline) = tokio::sync::oneshot::channel();
-    let holding = tokio::task::spawn_blocking(move || {
-        let _ = entered.send(());
-        if held.recv_timeout(crate::support::daemon::DAEMON_WAIT)
-            == Err(std::sync::mpsc::RecvTimeoutError::Timeout)
-        {
-            let _ = expired.send(());
-        }
-    });
-    ready.await.unwrap();
-    tokio::select! {
-        () = test => {},
-        _ = deadline => panic!("idle parking test exceeded its wall deadline"),
-    }
-    drop(release);
-    holding.await.unwrap();
+    minicode_testkit::session_helpers::parking_clock(test).await;
 }
 
 pub(super) async fn parking_tick(engine: &Engine, start: tokio::time::Instant, at: Duration) {

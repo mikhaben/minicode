@@ -269,7 +269,7 @@ impl AccountsPage {
                 jiff::Timestamp::now().as_millisecond(),
                 super::details::clock(cx),
                 &jiff::tz::TimeZone::system(),
-                &*crate::listing::system_dates(),
+                &*minicode_app_core::clock::system_dates(),
             )
         });
         rules::use_reset_confirmation(self.provider, name, title, expires.as_deref())

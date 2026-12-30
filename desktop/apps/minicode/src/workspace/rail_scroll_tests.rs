@@ -531,7 +531,7 @@ fn a_two_finger_tap_on_an_explorer_project_keeps_its_menu_until_the_list_really_
 ) {
     use gpui::{MouseButton, MouseDownEvent, PlatformInput, ScrollDelta, ScrollWheelEvent};
     cx.update(|cx| {
-        cx.set_global(crate::files::desktop_os::DesktopOs {
+        cx.set_global(minicode_files::desktop_os::DesktopOs {
             copy_file: std::sync::Arc::new(|_| Ok(())),
             list_editors: std::sync::Arc::new(Vec::new),
             open_editor: std::sync::Arc::new(|_, _| Ok(())),

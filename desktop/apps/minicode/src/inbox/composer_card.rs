@@ -2,7 +2,7 @@ use super::*;
 use minicode_app_client::rules::inbox_start::{InboxCard, compose_message};
 use minicode_connection::minicode_protocol::sessions::SessionPresentation;
 
-use crate::inbox::mini_card::mini_card;
+use minicode_inbox::mini_card::mini_card;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct InboxDraft {

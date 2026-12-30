@@ -54,17 +54,6 @@ const ZOOMS: [f32; 6] = [1.0, 1.1, 1.2, 1.3, 0.9, 1.5];
 fn a_mascot_paints_every_row_without_a_seam_at_any_position_and_ui_scale() {
     assert_eq!(project_mascot("Dump", None).name, "mushroom");
     assert_eq!(project_mascot("Kami", None).name, "mushroom");
-    let seams = ZOOMS
-        .into_iter()
-        .flat_map(|zoom| seams_at(zoom).into_iter().map(move |seam| (zoom, seam)))
-        .collect::<Vec<_>>();
-    assert!(
-        seams.is_empty(),
-        "every mushroom row touches the next; seams (UI scale, (glyph top, seam y)): {seams:?}"
-    );
-}
-
-fn seams_at(zoom: f32) -> Vec<(f32, f32)> {
     let mut cx = HeadlessAppContext::with_platform(
         Arc::new(AppleTextSystem::new()),
         Arc::new(IconAssets),
@@ -79,6 +68,25 @@ fn seams_at(zoom: f32) -> Vec<(f32, f32)> {
         .open_window(size(px(720.), px(660.)), |_, cx| cx.new(|_| Column))
         .expect("headless mascots")
         .into();
+    let seams = ZOOMS
+        .into_iter()
+        .flat_map(|zoom| {
+            seams_at(&mut cx, window, zoom)
+                .into_iter()
+                .map(move |seam| (zoom, seam))
+        })
+        .collect::<Vec<_>>();
+    assert!(
+        seams.is_empty(),
+        "every mushroom row touches the next; seams (UI scale, (glyph top, seam y)): {seams:?}"
+    );
+}
+
+fn seams_at(
+    cx: &mut HeadlessAppContext,
+    window: gpui::AnyWindowHandle,
+    zoom: f32,
+) -> Vec<(f32, f32)> {
     cx.update_window(window, |_, window, cx| window.set_content_zoom(zoom, cx))
         .expect("zoom the mascots");
     cx.run_until_parked();

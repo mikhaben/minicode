@@ -39,8 +39,7 @@ use crate::session_review::{change_path, diff_counts};
 use crate::session_view::{SessionEvent, SessionView};
 use minicode_ui::type_scale::{PX_10, PX_11, PX_12, TextStep, TypeScaled};
 
-pub const CONTROLS_TOP: f32 = 8.;
-pub const CONTROLS_RIGHT: f32 = 12.;
+pub use minicode_app_core::controls::{CONTROLS_RIGHT, CONTROLS_TOP};
 pub const MIN_WIDTH: f32 = 340.;
 pub const DEFAULT_WIDTH: f32 = 400.;
 const MAX_WIDTH: f32 = 960.;

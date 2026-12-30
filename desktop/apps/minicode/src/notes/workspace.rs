@@ -12,6 +12,7 @@ impl Workspace {
         }
         self.settings_view = None;
         self.leave_automations();
+        self.close_jobs();
         self.close_inbox(cx);
         if let Some(view) = &self.notes.view {
             let cwd = self.tree_root(cx).filter(|cwd| host_path(cwd).0.is_none());

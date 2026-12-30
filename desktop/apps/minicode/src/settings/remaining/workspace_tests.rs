@@ -26,7 +26,7 @@ fn working_tree_diff_uses_the_saved_view_without_changing_session_review_tabs(
         });
         workspace.update_in(cx, |workspace, window, cx| {
             workspace.changes_event(
-                &crate::source_control::changes::ChangesEvent::OpenFile {
+                &minicode_source_control::changes::ChangesEvent::OpenFile {
                     path: format!("/synthetic/{style}.rs"),
                     side: minicode_app_client::rules::git_rules::working_tree::DiffSide::Unstaged,
                     pin: true,

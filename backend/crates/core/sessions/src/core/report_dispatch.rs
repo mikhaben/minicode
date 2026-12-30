@@ -132,7 +132,9 @@ fn reports_to(session: &Session, message: &AgentMessage) -> bool {
                 true
             }
             AgentMessageKind::Message => {
-                message.attempt_id.is_some() && message.automation.is_none()
+                message.attempt_id.is_some()
+                    && message.automation.is_none()
+                    && message.job.is_none()
             }
             AgentMessageKind::Task | AgentMessageKind::Unknown => false,
         }
@@ -165,9 +167,9 @@ pub(super) fn plain_report_row(session: &Session, entry: &QueuedMessage) -> bool
 
 pub(super) fn batched_report(session: &Session, messages: &[AgentMessage]) -> bool {
     !messages.is_empty()
-        && messages
-            .iter()
-            .all(|message| reports_to(session, message) && message.automation.is_none())
+        && messages.iter().all(|message| {
+            reports_to(session, message) && message.automation.is_none() && message.job.is_none()
+        })
 }
 
 pub(super) fn remove_report(session: &mut Session, id: &str) {

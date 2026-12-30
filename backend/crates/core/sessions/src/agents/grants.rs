@@ -41,6 +41,12 @@ impl fmt::Debug for GrantToken {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SessionGrant {
+    pub session_id: String,
+    pub app: AppId,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TurnGrant {
     pub token: GrantToken,
     pub session_id: String,
@@ -52,14 +58,23 @@ pub struct TurnGrant {
 #[derive(Debug, Default)]
 pub struct AgentGrants {
     grants: HashMap<String, TurnGrant>,
-    secrets: HashMap<String, GrantToken>,
+    secrets: HashMap<String, (GrantToken, AppId)>,
 }
 
 impl AgentGrants {
+    pub fn issue_process(&mut self, session_id: &str, app: AppId) -> GrantToken {
+        self.grants.remove(session_id);
+        let token = GrantToken::generate();
+        self.secrets
+            .insert(session_id.to_owned(), (token.clone(), app));
+        token
+    }
+
     pub fn token(&mut self, session_id: &str) -> GrantToken {
         self.secrets
             .entry(session_id.to_owned())
-            .or_insert_with(GrantToken::generate)
+            .or_insert_with(|| (GrantToken::generate(), AppId::MINICODE))
+            .0
             .clone()
     }
 
@@ -70,8 +85,17 @@ impl AgentGrants {
         mode: AgentMode,
         app: AppId,
     ) -> TurnGrant {
+        let token = self
+            .secrets
+            .entry(session_id.to_owned())
+            .or_insert_with(|| (GrantToken::generate(), app))
+            .0
+            .clone();
+        if let Some((_, stored_app)) = self.secrets.get_mut(session_id) {
+            *stored_app = app;
+        }
         let grant = TurnGrant {
-            token: self.token(session_id),
+            token,
             session_id: session_id.to_owned(),
             run_id: run_id.to_owned(),
             mode,
@@ -108,6 +132,16 @@ impl AgentGrants {
             .cloned()
     }
 
+    pub fn session_of(&self, token: &str) -> Option<SessionGrant> {
+        self.secrets
+            .iter()
+            .find(|(_, (secret, _))| secret.matches(token))
+            .map(|(session_id, (_, app))| SessionGrant {
+                session_id: session_id.clone(),
+                app: *app,
+            })
+    }
+
     pub fn of_session(&self, session_id: &str) -> Option<&TurnGrant> {
         self.grants.get(session_id)
     }
@@ -121,8 +155,8 @@ impl GrantLedger {
         GrantResolver(Arc::clone(&self.0))
     }
 
-    pub(crate) fn token(&self, session_id: &str) -> GrantToken {
-        self.write().token(session_id)
+    pub(crate) fn issue_process(&self, session_id: &str, app: AppId) -> GrantToken {
+        self.write().issue_process(session_id, app)
     }
 
     pub(crate) fn resolve(&self, token: &str) -> Option<TurnGrant> {
@@ -170,6 +204,13 @@ impl GrantResolver {
             .unwrap_or_else(PoisonError::into_inner)
             .resolve(token)
     }
+
+    pub fn session_of(&self, token: &str) -> Option<SessionGrant> {
+        self.0
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .session_of(token)
+    }
 }
 
 #[cfg(test)]
@@ -214,5 +255,29 @@ mod tests {
         );
         assert!(!printed.contains(token.expose()), "{printed}");
         assert_eq!(token.expose().len(), 43, "32 bytes in unpadded base64url");
+    }
+
+    #[test]
+    fn process_secret_is_renewed_per_process_and_revoked_on_forget() {
+        let mut grants = AgentGrants::default();
+        let first = grants.issue_process("s1", AppId::MINICODE);
+        assert_eq!(
+            grants.session_of(first.expose()),
+            Some(SessionGrant {
+                session_id: "s1".to_owned(),
+                app: AppId::MINICODE,
+            })
+        );
+        assert_eq!(grants.resolve(first.expose()), None);
+        grants.activate("s1", "run-1", AgentMode::Orchestrate, AppId::MINICODE);
+        grants.revoke("s1", "run-1");
+        assert_eq!(grants.resolve(first.expose()), None);
+        assert!(grants.session_of(first.expose()).is_some());
+        let second = grants.issue_process("s1", AppId::MINICODE);
+        assert_ne!(first, second);
+        assert_eq!(grants.session_of(first.expose()), None);
+        assert!(grants.session_of(second.expose()).is_some());
+        grants.forget("s1");
+        assert_eq!(grants.session_of(second.expose()), None);
     }
 }

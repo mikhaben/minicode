@@ -111,10 +111,10 @@ fn a_new_terminal_answers_echo_through_the_daemon_and_keeps_its_binding(cx: &mut
 #[gpui::test]
 fn the_history_tab_opens_commits_and_mounts_each_review_tabs_diff(cx: &mut TestAppContext) {
     use crate::rail::Sidebar;
-    use crate::source_control::changes::ChangesEvent;
-    use crate::source_control::history::HistoryEvent;
     use minicode_app_client::rules::git_rules::working_tree::DiffSide;
     use minicode_connection::minicode_protocol::git::GitCommit;
+    use minicode_source_control::changes::ChangesEvent;
+    use minicode_source_control::history::HistoryEvent;
     let runtime = minicode_connection::runtime().expect("the connection runtime");
     let server = serve("demo");
     let source = Arc::new(ConnectInfo {
@@ -404,12 +404,12 @@ fn the_drafts_project_picker_moves_it_to_another_or_a_newly_added_project(cx: &m
 
 #[gpui::test]
 fn a_text_tab_edits_saves_and_sends_its_selection_to_the_session(cx: &mut TestAppContext) {
-    use crate::files::editor_pane::EditorPaneEvent;
-    use crate::files::saver::SaveStatus;
     use minicode_connection::minicode_protocol::workspace::{
         FileParams, FilesReadText, FilesWriteText, WriteTextParams,
     };
     use minicode_editor::{EditKind, Selection};
+    use minicode_files::editor_pane::EditorPaneEvent;
+    use minicode_files::saver::SaveStatus;
     let runtime = minicode_connection::runtime().expect("the connection runtime");
     let server = serve("demo");
     let source = Arc::new(ConnectInfo {
@@ -431,7 +431,7 @@ fn a_text_tab_edits_saves_and_sends_its_selection_to_the_session(cx: &mut TestAp
     let opened = path.clone();
     flow.workspace.update_in(flow.cx, |workspace, window, cx| {
         workspace.tree_event(
-            &crate::files::tree::TreeEvent::Open {
+            &minicode_files::tree::TreeEvent::Open {
                 path: opened,
                 pin: true,
             },

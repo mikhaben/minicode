@@ -60,6 +60,49 @@ impl AgentService {
             ));
         }
         let wake = (addressed && !passive) || kind != Coordination::Finding;
+        if let (Some(id), Some(remote)) = (named.as_deref(), self.remote_children.as_ref()) {
+            let caller = Self::caller_of(grant);
+            if remote
+                .is_remote_child(&caller, id)
+                .await
+                .map_err(from_backend)?
+            {
+                if matches!(
+                    action,
+                    AgentAction::SessionsAsk | AgentAction::SessionsAnswer
+                ) {
+                    return Err(AgentFailure::new(
+                        AgentErrorCode::Unsupported,
+                        "sessions ask and sessions answer are not supported for a remote child; \
+                         use sessions send --to <id> --prompt <text>",
+                    )
+                    .with_data(json!({ "reason": "remote_child_use_send" })));
+                }
+                if passive {
+                    return Err(AgentFailure::new(
+                        AgentErrorCode::Unsupported,
+                        "passive mode is not supported for a remote child; omit --mode or use \
+                         --mode queue",
+                    )
+                    .with_data(json!({ "reason": "remote_child_passive_unsupported" })));
+                }
+                if force {
+                    self.check_tree(&grant.session_id).await?;
+                    let stop_cmd = format!("stop:{}:{request}", grant.session_id);
+                    let _ = remote
+                        .stop(&caller, id, &stop_cmd)
+                        .await
+                        .map_err(from_backend)?;
+                }
+                let steer = !queued && !force;
+                if let Some(result) = self
+                    .send_remote(remote, grant, id, request, &body, steer)
+                    .await?
+                {
+                    return Ok(result);
+                }
+            }
+        }
         let mut child = None;
         if let Some(id) = &named {
             let mut target_input = Map::new();

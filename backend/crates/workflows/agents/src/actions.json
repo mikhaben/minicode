@@ -294,7 +294,7 @@
         "operator": "Every session on this machine and child ones too, newest first. Sessions at work always come on the first page, beside its settled ones."
       },
       "example": "minicode-cli sessions list --limit 10",
-      "returns": "sessions: sessionId, name, harness, model, effort, state, workState (waiting_for_input, working, paused, quota_limited, queued, waiting_for_children, waiting_for_parent, background, stopped, or idle), workReason, nextAction, pending, parentId; nextBefore when more settled sessions follow; archived true on an archived one; archivedOmitted, how many archived sessions were left out."
+      "returns": "sessions: sessionId, name, machine (for remote children), harness, model, effort, state, workState (waiting_for_input, working, paused, quota_limited, queued, waiting_for_children, waiting_for_parent, background, stopped, or idle), workReason, nextAction, pending, parentId; nextBefore when more settled sessions follow; archived true on an archived one; archivedOmitted, how many archived sessions were left out."
     },
     "sessions.get": {
       "modes": [
@@ -314,7 +314,7 @@
         "operator": "One session: its state and what it waits on."
       },
       "example": "minicode-cli sessions get --sessionId <id>",
-      "returns": "sessionId, name, harness, model, effort, state, workState, workReason, nextAction, pending human interaction, parentId, cwd, and coordination: assignment, latest attempt and material message, open questions, previous result, delivery evidence, recoverySummary and quota recovery."
+      "returns": "sessionId, name, machine (for remote children), harness, model, effort, state, workState, workReason, nextAction, pending human interaction, parentId, cwd, and coordination: assignment, latest attempt and material message, open questions, previous result, delivery evidence, recoverySummary and quota recovery."
     },
     "sessions.read": {
       "modes": [
@@ -359,6 +359,10 @@
       ],
       "effectful": true,
       "fields": {
+        "on": {
+          "description": "Run on another connected machine by name or id. Only prompt, name, harness, model, effort and modelSettings are allowed with --on.",
+          "type": "string"
+        },
         "prompt": {
           "description": "The original task. Use --prompt-file <path> for long briefs. Include the source revision and the verified readable absolute path to each original screenshot on this host.",
           "type": "string",
@@ -489,7 +493,7 @@
       "fields": {
         "after": {"type":"stringArray","app":"minicode","modes":["orchestrate"],"description":"With --mode queue, wait for the current assignments of up to 12 attached children. Use --after '[]' to release a waiting task with your prompt in front."},
         "to": {"type":"string","modes":["own","orchestrate"],"description":"Attached recipient: parent or an attached child's session id."},
-        "mode": {"app":"minicode","type":"string","enum":["passive","queue","interrupt"],"modes":["own","orchestrate"],"description":"Optional. Omit for standard wake-on-handoff (milestones, review/merge handoffs, blockers). passive is FYI-only when no action is needed (steers running, rides next turn without waking idle). For your attached child only, queue schedules a follow-up after active work and interrupt replaces the active turn."},
+        "mode": {"app":"minicode","type":"string","enum":["passive","queue","interrupt"],"modes":["own","orchestrate"],"description":"Optional. Omit for standard wake-on-handoff (milestones, review/merge handoffs, blockers). passive is FYI-only when no action is needed (steers running, rides next turn without waking idle; not supported for remote children, where you should omit --mode or use --mode queue). For your attached child only, queue schedules a follow-up after active work and interrupt replaces the active turn."},
         "sessionId": {
           "description": "Session id.",
           "type": "string",
@@ -550,6 +554,10 @@
           "description": "Session id.",
           "type": "string",
           "required": true
+        },
+        "force": {
+          "description": "For remote children, user-only force release of unreturned worktree changes (refused for agents).",
+          "type": "boolean"
         }
       },
       "summary": "Put an idle session and the attached sessions below it away. Nobody watches them any more and they run nothing until a new message brings one back, alone, or sessions unarchive brings them all back. Refused while the user is sending one of them a message, and while any of them works (reason session_working): sessions stop each working one first, and only if your task calls for ending that work.",
@@ -1306,6 +1314,36 @@
       "summary": "An automation's unfinished runs and newest 100 finished ones, newest first.",
       "example": "minicode-cli automations runs --id agent-0190c6b2-7d1a-7c3e-9f00-1a2b3c4d5e6f",
       "returns": "runs: each with id, trigger, status, scheduledFor, startedAt, completedAt, path, sessionId, session (title, state live, archived or deleted, archivedBy), messageId on a direct one, error."
+    },
+    "machines.list": {
+      "modes": [
+        "operator",
+        "orchestrate",
+        "own"
+      ],
+      "effectful": false,
+      "fields": {},
+      "summary": "List this machine and every connected or saved remote machine with connection state, version, slots, queue counts and SSH command.",
+      "example": "minicode-cli machines list",
+      "returns": "machines: this machine first, then saved machines, each with id, name, local, connection, sshCommand, slots, runningCount, queuedCount, acceptRemote, version."
+    },
+    "machines.status": {
+      "modes": [
+        "operator",
+        "orchestrate",
+        "own"
+      ],
+      "effectful": false,
+      "fields": {
+        "name": {
+          "type": "string",
+          "required": false,
+          "description": "Machine name, id or environment id. Omit for this machine."
+        }
+      },
+      "summary": "Read health, CPU, memory, disk, GPU, battery, job slots, queue, SSH command and problems for this machine or a named remote machine. Values that cannot be read are 'unknown', never 0. An offline machine returns its last known values with their age.",
+      "example": "minicode-cli machines status",
+      "returns": "Machine health, resources, jobs (titles only for this session and its children; other work as counts), sshCommand, stale, ageMs and problems."
     }
   }
 }

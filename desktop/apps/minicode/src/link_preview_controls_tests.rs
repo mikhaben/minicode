@@ -1,6 +1,6 @@
 use super::*;
-use crate::inbox::control_tests::tab_activate;
 use gpui::{FocusHandle, Modifiers, Pixels, TestAppContext};
+use minicode_app_core::testing::keyboard::tab_activate;
 
 struct Host {
     focus: FocusHandle,

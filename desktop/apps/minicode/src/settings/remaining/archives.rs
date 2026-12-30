@@ -375,7 +375,7 @@ impl Render for Archives {
         let total = archived.len();
         let shown = page_rows(self.page, ARCHIVED_PAGE, total);
         let tz = jiff::tz::TimeZone::system();
-        let dates = crate::listing::system_dates();
+        let dates = minicode_app_core::clock::system_dates();
         let now = jiff::Timestamp::now().as_millisecond();
         let connected = self
             .context

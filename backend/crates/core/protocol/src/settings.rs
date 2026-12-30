@@ -324,6 +324,24 @@ settings! {
         plugins_enabled: Vec<EnabledPlugin> = Vec::new();
     "plugins.settings" => PluginsSettings,
         plugins_settings: PluginSettings = PluginSettings::new();
+    /// Maximum concurrent local jobs on this machine (0 pauses admission; null derives from memory).
+    "jobs.slots" => JobsSlots,
+        jobs_slots: Option<u32> = None;
+    /// Battery start and stop floors for jobs on this machine.
+    "jobs.battery" => JobsBattery,
+        jobs_battery: JobsBatteryPolicy = JobsBatteryPolicy::default();
+    /// Whether this machine accepts remote jobs from other connected machines.
+    "jobs.acceptRemote" => JobsAcceptRemote,
+        jobs_accept_remote: bool = false;
+    /// Whether this machine accepts remote subagent sessions from other connected machines.
+    "agents.acceptRemote" => AgentsAcceptRemote,
+        agents_accept_remote: bool = false;
+    /// Maximum concurrent working remote subagent sessions on this machine (1 to 8).
+    "agents.remoteLimit" => AgentsRemoteLimit,
+        agents_remote_limit: u32 = 1;
+    /// Whether this machine accepts remote simulator control from other connected machines.
+    "simulators.acceptRemote" => SimulatorsAcceptRemote,
+        simulators_accept_remote: bool = false;
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
@@ -527,6 +545,18 @@ pub struct InboxStatusFilter {
     pub draft: bool,
     pub closed: bool,
     pub merged: bool,
+}
+
+/// Battery floors for jobs on this machine: `stop` must not exceed `start`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(default, rename_all = "camelCase")]
+pub struct JobsBatteryPolicy {
+    /// Minimum battery percentage (0-100) to admit a job when unplugged.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub start: Option<u8>,
+    /// Battery percentage (0-100) below which running jobs are stopped when unplugged.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stop: Option<u8>,
 }
 
 /// Subscription rotation is opt-in independently for each credential family.

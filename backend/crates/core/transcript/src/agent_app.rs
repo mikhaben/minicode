@@ -260,6 +260,15 @@ fn agent_element(
     attribute: fn(&str) -> String,
     body: fn(&str) -> String,
 ) -> String {
+    if let Some(job) = &message.job {
+        return format!(
+            "<{TAG} kind=\"job\" jobId=\"{}\" title=\"{}\" machine=\"{}\">\n{}\n</{TAG}>",
+            attribute(&job.job_id),
+            attribute(&job.title),
+            attribute(&job.machine),
+            body(&message.body)
+        );
+    }
     if let Some(automation) = &message.automation {
         let session = match message.kind {
             AgentMessageKind::Outcome => {

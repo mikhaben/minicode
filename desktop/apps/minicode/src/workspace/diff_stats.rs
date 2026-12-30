@@ -8,8 +8,8 @@ type Key = (Option<String>, String);
 pub struct DiffStats {
     key: Option<Key>,
     shown: Option<GitDiffStats>,
-    reading: Option<crate::source_control::resource::Binding<GitDiffStats>>,
-    projects: HashMap<String, Option<crate::source_control::resource::Binding<GitDiffStats>>>,
+    reading: Option<minicode_app_core::resource::Binding<GitDiffStats>>,
+    projects: HashMap<String, Option<minicode_app_core::resource::Binding<GitDiffStats>>>,
 }
 
 pub fn shown_counts(stats: Option<&GitDiffStats>) -> Option<(u64, u64)> {
@@ -32,13 +32,13 @@ impl Workspace {
             let Some(machine) = self.machine_of(env.as_deref()) else {
                 continue;
             };
-            let source = crate::source_control::resource::method::<GitDiffStatsMethod>(
+            let source = minicode_app_core::resource::method::<GitDiffStatsMethod>(
                 &machine,
                 &cwd,
                 GitCwdParams { cwd: cwd.clone() },
                 cx,
             );
-            crate::source_control::resource::follow(
+            minicode_app_core::resource::follow(
                 self.diff_stats.projects.entry(path).or_default(),
                 source,
                 |_, _, cx| cx.notify(),
@@ -96,14 +96,14 @@ impl Workspace {
         let Some(machine) = self.machine_of(env.as_deref()) else {
             return;
         };
-        let source = crate::source_control::resource::method::<GitDiffStatsMethod>(
+        let source = minicode_app_core::resource::method::<GitDiffStatsMethod>(
             &machine,
             &cwd,
             GitCwdParams { cwd: cwd.clone() },
             cx,
         );
         self.diff_stats.shown = source.read(cx).snapshot.data.clone();
-        crate::source_control::resource::follow(
+        minicode_app_core::resource::follow(
             &mut self.diff_stats.reading,
             source,
             |workspace, snapshot, cx| {

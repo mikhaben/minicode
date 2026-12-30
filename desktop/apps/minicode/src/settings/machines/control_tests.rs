@@ -363,3 +363,40 @@ fn an_ssh_machine_with_the_reserved_environment_shows_why_and_is_never_bridged(
     });
     assert!(cx.debug_bounds("machine-problem").is_some());
 }
+
+#[gpui::test]
+fn accept_agents_defaults_off_and_updates_remote_agent_settings(cx: &mut TestAppContext) {
+    let fixture = Fixture::new(cx);
+    cx.update(minicode_ui::locator::start_locating);
+    let (page, cx) = cx.add_window_view(|window, cx| {
+        window.activate_window();
+        MachinesPage::new(fixture.machine.clone(), cx)
+    });
+    cx.simulate_resize(size(px(1240.), px(1600.)));
+    cx.simulate_a11y_activation();
+    crate::settings::flow_tests::until(cx, "jobs and remote agent status arrive", |app| {
+        let page = page.read(app);
+        page.jobs_state.is_some() && page.remote_agents_status.is_some()
+    });
+    assert!(
+        !page.read_with(cx, |page, _| {
+            page.remote_agents_status
+                .as_ref()
+                .is_some_and(|status| status.accept_remote)
+        }),
+        "Accept agents must default to false"
+    );
+    click(cx, "Accept agents");
+    crate::settings::flow_tests::until(cx, "agents.acceptRemote saved", |app| {
+        !page.read(app).busy
+            && fixture.calls("settings.set").iter().any(|call| {
+                call["params"]["key"] == "agents.acceptRemote" && call["params"]["value"] == true
+            })
+    });
+    page.update(cx, |page, cx| page.set_agent_limit(3, cx));
+    crate::settings::flow_tests::until(cx, "agents.remoteLimit saved", |_| {
+        fixture.calls("settings.set").iter().any(|call| {
+            call["params"]["key"] == "agents.remoteLimit" && call["params"]["value"] == 3
+        })
+    });
+}

@@ -13,8 +13,8 @@ use minicode_connection::minicode_protocol::worktrees::{
 };
 
 use crate::machine::Machine;
-use crate::source_control::problem;
-use crate::source_control::worktrees::list;
+use minicode_app_core::problem::problem;
+use minicode_source_control::worktrees::list;
 
 #[path = "workspace/recovery.rs"]
 mod recovery;

@@ -332,6 +332,9 @@ pub struct AgentMessage {
     /// session whose final reply it carries (D422).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub automation: Option<AutomationSender>,
+    /// The detached job whose result this message carries.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub job: Option<JobSender>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -350,6 +353,15 @@ pub enum Coordination {
 pub struct AutomationSender {
     pub id: String,
     pub name: String,
+}
+
+/// A detached job as a result message it sent names it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct JobSender {
+    pub job_id: String,
+    pub title: String,
+    pub machine: String,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]

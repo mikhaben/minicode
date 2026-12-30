@@ -121,7 +121,7 @@ Finish this step when every layer in [the touchpoints reference](references/touc
 
 Verify every added or changed capability using isolated synthetic tests before reporting done:
 
-- Add scripted fake-CLI scenario journeys under `backend/server/tests/it/harness/` covering turns, approvals, questions, mid-turn input or queuing, stop, restart, `text_runs`, error classification, and the shared contract cases.
+- Add scripted fake-CLI scenario journeys under `backend/crates/core/integrations/tests/it/harness/` (`backend/server/tests/it/harness/` when they need the daemon) covering turns, approvals, questions, mid-turn input or queuing, stop, restart, `text_runs`, error classification, and the shared contract cases.
 - Add isolated account slot, OAuth refresh, usage read, rotation, and fresh-reopen continuation tests under `backend/crates/features/accounts/` and `backend/server/tests/it/accounts/`.
 - Run mock-host and phone tests covering the updated rules, vectors, pickers, and account views.
 - When UI changes, run the off-screen GPUI PNG captures for Settings > Providers, Settings > Accounts, the usage popover, and the composer footer at wide, medium, and narrow widths. Inspect every emitted image.

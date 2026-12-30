@@ -61,11 +61,17 @@ async fn every_default_is_the_products() {
         "notifications.push": true,
         "plugins.enabled": [],
         "plugins.settings": {},
+        "jobs.slots": null,
+        "jobs.battery": {},
+        "jobs.acceptRemote": false,
+        "agents.acceptRemote": false,
+        "agents.remoteLimit": 1,
+        "simulators.acceptRemote": false,
     });
 
     let snapshot = service.snapshot().await.unwrap();
     assert_eq!(serde_json::to_value(&snapshot).unwrap(), expected);
-    assert_eq!(SettingKey::ALL.len(), 35);
+    assert_eq!(SettingKey::ALL.len(), 41);
     for key in SettingKey::ALL {
         assert_eq!(
             service.get(*key).await.unwrap(),

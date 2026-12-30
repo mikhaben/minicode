@@ -139,7 +139,7 @@ fn keeps_title_menus_non_destructive_for_session_remote_file_and_blank_tabs(
     flow.open(SAVED);
     flow.workspace.update_in(flow.cx, |workspace, window, cx| {
         workspace.tree_event(
-            &crate::files::tree::TreeEvent::Open {
+            &minicode_files::tree::TreeEvent::Open {
                 path: file.clone(),
                 pin: true,
             },

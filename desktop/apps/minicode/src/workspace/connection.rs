@@ -174,6 +174,7 @@ impl Workspace {
             inbox_asks: HashMap::new(),
             ask_panel: None,
             automations: None,
+            jobs: None,
             pending_reveal: None,
             window_title: String::new(),
             held_creates: HashMap::new(),

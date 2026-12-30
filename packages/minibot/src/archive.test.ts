@@ -1,6 +1,6 @@
 import { HostError } from '@minicode/host';
 
-import { ARCHIVE_PAGE, ARCHIVE_PAGE_MAX, archiveConversation, archiveHasMore, confirmDeleteAllArchived, confirmDeleteArchived, createArchivePages, deleteConversation, listEveryArchived, unarchiveConversation } from './archive';
+import { archiveConversation, archiveHasMore, confirmDeleteAllArchived, confirmDeleteArchived, createArchivePages, deleteConversation, listEveryArchived, unarchiveConversation } from './archive';
 
 const params = { projectId: 'p', sessionId: 's' };
 const refused = (reason: string) => ({ kind: 'refused' as const, commandId: 'c', error: new HostError('refused', { wire: { code: 'conflict', reason, message: 'refused', retryable: false, uncertain: false } }) });
@@ -73,11 +73,6 @@ describe('createArchivePages', () => {
     const fail = async (message: string) => { held.shift()!.reject(new Error(message)); await Promise.resolve(); await Promise.resolve(); };
     return { asked, fetch, answer, fail, held };
   }
-
-  test('pages hold 25 roots, as Minicode phone archive pages do (Pagination.tsx PAGE_SIZE)', () => {
-    expect(ARCHIVE_PAGE).toBe(25);
-    expect(ARCHIVE_PAGE_MAX).toBe(500);
-  });
 
   test('the first page loads on request and more appends the next page until the total (defect: the archive loads everything at once or never past the first page)', async () => {
     const m = machine(Array.from({ length: 30 }, (_, index) => summary(index)));

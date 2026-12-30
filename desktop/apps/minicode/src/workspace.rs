@@ -40,6 +40,7 @@ pub mod inbox_ask;
 pub mod inbox_links;
 pub mod inbox_menu;
 pub mod inbox_surface;
+mod jobs;
 mod key_dispatch;
 pub mod linked_panels;
 pub mod linked_updates;
@@ -401,6 +402,7 @@ pub struct Workspace {
     inbox_asks: HashMap<String, inbox_ask::InboxAsk>,
     ask_panel: Option<Subscription>,
     automations: Option<automations::AutomationsSurface>,
+    jobs: Option<jobs::JobsSurface>,
     pending_reveal: Option<Subscription>,
     window_title: String,
     held_creates: HashMap<String, held_creates::Held>,

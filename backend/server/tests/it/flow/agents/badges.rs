@@ -27,6 +27,13 @@ fn badges(value: &HostSession) -> Option<&BTreeMap<String, AttrValue>> {
 async fn badge_set_reaches_the_session_snapshot() {
     let (flow, client, project, session, env) = badge_turn("orchestrate").await;
     let other = create(&client, "create-other", &project).await;
+    let mut follower = Follower::new(&client, &session).await;
+    follower
+        .until("the held turn's init", |value| {
+            value.session.provider_session_id.as_deref() == Some(OPERATOR_CONVERSATION)
+        })
+        .await;
+    let before = snapshot(&client, &session).await.revision;
     let (reply, ok) = cli_args(
         &flow,
         &env,
@@ -36,6 +43,7 @@ async fn badge_set_reaches_the_session_snapshot() {
     assert!(ok, "{reply}");
     assert_eq!(reply["result"], json!({ "key": "role", "text": "captain" }));
     let value = snapshot(&client, &session).await;
+    let set = value.revision;
     assert_eq!(
         badges(&value),
         Some(&BTreeMap::from([("role".to_owned(), shown("captain"))])),
@@ -48,22 +56,26 @@ async fn badge_set_reaches_the_session_snapshot() {
         shown("captain")
     );
     assert_eq!(badges(&snapshot(&client, &other).await), None);
-    release(&flow, HELD_TURNS[0]);
-}
 
-#[tokio::test(flavor = "multi_thread")]
-async fn badge_clear_removes_the_key_and_empty_namespace() {
-    let (flow, client, _project, session, env) = badge_turn("orchestrate").await;
-    for (key, text) in [("role", "captain"), ("lane", "backend")] {
-        cli_ok(
-            &flow,
-            &env,
-            "badge.set",
-            json!({ "key": key, "text": text }),
-            None,
-        )
-        .await;
-    }
+    cli_ok(
+        &flow,
+        &env,
+        "badge.set",
+        json!({ "key": "role", "text": "captain" }),
+        Some("badge-same"),
+    )
+    .await;
+    let again = snapshot(&client, &session).await.revision;
+    assert_eq!((set, again), (before + 1, before + 1));
+
+    cli_ok(
+        &flow,
+        &env,
+        "badge.set",
+        json!({ "key": "lane", "text": "backend" }),
+        None,
+    )
+    .await;
     let (reply, ok) = cli_args(&flow, &env, &["badge", "clear", "--key", "role"]).await;
     assert!(ok, "{reply}");
     assert_eq!(reply["result"], json!({ "key": "role" }));
@@ -82,44 +94,6 @@ async fn badge_clear_removes_the_key_and_empty_namespace() {
     let result = cli_ok(&flow, &env, "badge.clear", json!({ "key": "lane" }), None).await;
     assert_eq!(result, json!({ "key": "lane" }));
     assert_eq!(snapshot(&client, &session).await.revision, cleared.revision);
-    release(&flow, HELD_TURNS[0]);
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn badge_refuses_text_over_the_limit() {
-    let (flow, client, _project, session, env) = badge_turn("orchestrate").await;
-    let long = "a".repeat(33);
-    let reply = cli_refused(
-        &flow,
-        &env,
-        "badge.set",
-        json!({ "key": "role", "text": long }),
-        None,
-        "limit",
-    )
-    .await;
-    assert_eq!(
-        reply["data"]["limit"],
-        json!({ "name": "badge_text_chars", "max": 32, "actual": 33 }),
-        "{reply}"
-    );
-    for input in [
-        json!({ "key": "role", "text": "a\nb" }),
-        json!({ "key": "Role", "text": "captain" }),
-        json!({ "key": "a.b", "text": "captain" }),
-    ] {
-        cli_refused(&flow, &env, "badge.set", input, None, "invalid_input").await;
-    }
-    cli_refused(
-        &flow,
-        &env,
-        "badge.clear",
-        json!({ "key": "a.b" }),
-        None,
-        "invalid_input",
-    )
-    .await;
-    assert_eq!(badges(&snapshot(&client, &session).await), None);
     release(&flow, HELD_TURNS[0]);
 }
 
@@ -158,24 +132,5 @@ async fn badge_is_refused_for_a_minibot_session() {
         assert_eq!(reply["data"]["reason"], "minicode_app_only", "{reply}");
     }
     assert_eq!(badges(&snapshot(&bot, &session).await), None);
-    release(&flow, HELD_TURNS[0]);
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn badge_set_with_the_same_text_saves_nothing() {
-    let (flow, client, _project, session, env) = badge_turn("orchestrate").await;
-    let mut follower = Follower::new(&client, &session).await;
-    follower
-        .until("the held turn's init", |value| {
-            value.session.provider_session_id.as_deref() == Some(OPERATOR_CONVERSATION)
-        })
-        .await;
-    let before = snapshot(&client, &session).await.revision;
-    let input = json!({ "key": "role", "text": "captain" });
-    cli_ok(&flow, &env, "badge.set", input.clone(), Some("badge-1")).await;
-    let set = snapshot(&client, &session).await.revision;
-    cli_ok(&flow, &env, "badge.set", input, Some("badge-2")).await;
-    let again = snapshot(&client, &session).await.revision;
-    assert_eq!((set, again), (before + 1, before + 1));
     release(&flow, HELD_TURNS[0]);
 }

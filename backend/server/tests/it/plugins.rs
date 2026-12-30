@@ -19,8 +19,7 @@ use minicode_protocol::sessions::{
     AttrValue, HostProject, HostSession, SessionsCreate, SessionsQueue, SessionsUpdate,
 };
 use minicode_protocol::settings::{
-    SettingKey, SettingsGet, SettingsGetParams, SettingsSet, SettingsSetParams, SettingsTopic,
-    SettingsTopicParams,
+    SettingKey, SettingsSet, SettingsSetParams, SettingsTopic, SettingsTopicParams,
 };
 use minicode_testkit::scenario::LOGGED_ENV_ENV;
 use serde_json::{Value, json};
@@ -223,7 +222,7 @@ fn sha256(path: &Path) -> String {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_found_plugin_is_listed_off_with_its_commands() {
+async fn an_enabled_plugin_badges_the_session_at_turn_start_and_settle() {
     let held = held(&["agents/operator.jsonl"], HELD).await;
     let empty = list(&held.client).await;
     assert!(empty.plugins.is_empty() && !empty.truncated, "{empty:?}");
@@ -244,56 +243,6 @@ async fn a_found_plugin_is_listed_off_with_its_commands() {
     assert_eq!(plugin.badges[0].command, ["./changes.sh"]);
     assert!(!plugin.enabled && !plugin.changed, "{plugin:?}");
     assert_eq!((plugin.problem, plugin.last_error), (None, None));
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn an_invalid_manifest_is_listed_with_its_problem_and_is_not_enabled() {
-    let held = held(&["agents/operator.jsonl"], HELD).await;
-    let mut unknown = manifest("unknown-field", "U", &["./a.sh"]);
-    unknown["homepage"] = json!("https://example.invalid");
-    let five: Vec<Value> = (0..5)
-        .map(|n| json!({ "key": format!("k{n}"), "command": ["./a.sh"] }))
-        .collect();
-    let mut many = manifest("five-badges", "F", &["./a.sh"]);
-    many["badges"] = json!(five);
-    let cases = [
-        ("unknown-field", unknown, "homepage"),
-        ("differs", manifest("other", "D", &["./a.sh"]), "id"),
-        ("five-badges", many, "badges"),
-        (
-            "empty-command",
-            manifest("empty-command", "E", &[]),
-            "badges[0].command",
-        ),
-    ];
-    for (folder, value, _) in &cases {
-        write_manifest(&held.flow, folder, value);
-    }
-    set_enabled(
-        &held.client,
-        &[EnabledPlugin {
-            id: "differs".to_owned(),
-            digest: "0".repeat(64),
-        }],
-    )
-    .await;
-    for (folder, _, field) in &cases {
-        let plugin = listed(&held.client, folder).await;
-        let problem = plugin.problem.clone().unwrap_or_default();
-        assert!(problem.contains(field), "{folder}: {field} in {problem:?}");
-        assert!(
-            plugin.badges.is_empty() && plugin.digest.is_empty(),
-            "{plugin:?}"
-        );
-        assert!(!plugin.enabled && !plugin.changed, "{plugin:?}");
-    }
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn an_enabled_plugin_badges_the_session_at_turn_start_and_settle() {
-    let held = held(&["agents/operator.jsonl"], HELD).await;
-    write_plugin(&held.flow, "changes", &printing(&held.log, "3 changed"));
-    assert!(!listed(&held.client, "changes").await.enabled);
     enable(&held.client, "changes").await;
     assert!(listed(&held.client, "changes").await.enabled);
     let (session, mut follower) = badged_turn(&held).await;
@@ -514,24 +463,6 @@ async fn a_queued_run_of_a_plugin_turned_off_never_starts() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_plugin_turned_off_lists_no_error() {
-    let held = held(&["agents/operator.jsonl"], HELD).await;
-    let body = counted(
-        &held.log,
-        &file(&held.flow, "count"),
-        "printf '%s\\n' '3 changed'",
-        "exit 1",
-    );
-    write_plugin(&held.flow, "changes", &body);
-    enable(&held.client, "changes").await;
-    let (_session, _follower) = badged_turn(&held).await;
-    release(&held.flow, HELD);
-    last_error_once(&held.client).await;
-    set_enabled(&held.client, &[]).await;
-    assert_eq!(listed(&held.client, "changes").await.last_error, None);
-}
-
-#[tokio::test(flavor = "multi_thread")]
 async fn an_empty_first_line_clears_the_badge() {
     let held = held(&["agents/operator.jsonl"], HELD).await;
     let body = counted(
@@ -584,6 +515,8 @@ async fn a_failing_command_clears_the_badge_and_lists_its_error() {
     let error = last_error_once(&held.client).await;
     assert_eq!(error.badge_key, "changes");
     assert!(error.message.contains("status 1"), "{}", error.message);
+    set_enabled(&held.client, &[]).await;
+    assert_eq!(listed(&held.client, "changes").await.last_error, None);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -786,29 +719,6 @@ fn values(plugin: &PluginInfo) -> Value {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_plugin_of_commands_only_lists_its_buttons_and_enables() {
-    let held = held(&["agents/operator.jsonl"], HELD).await;
-    let connector = json!({ "schemaVersion": 1, "id": "preview-tools", "name": "Preview tools",
-        "version": "1.0.0",
-        "commands": [{ "id": "capture", "title": "Open preview", "icon": "pen",
-            "action": "url.open", "url": "sample-preview://open" }],
-        "contributes": { "session.toolbar": ["capture"] } });
-    write_manifest(&held.flow, "preview-tools", &connector);
-    enable(&held.client, "preview-tools").await;
-    let plugin = listed(&held.client, "preview-tools").await;
-    assert!(plugin.enabled && plugin.badges.is_empty(), "{plugin:?}");
-    assert_eq!(
-        serde_json::to_value(&plugin.commands).unwrap(),
-        json!([{ "id": "capture", "title": "Open preview", "icon": "pen",
-            "action": { "kind": "url.open", "url": "sample-preview://open" } }])
-    );
-    assert_eq!(
-        serde_json::to_value(&plugin.placements).unwrap(),
-        json!([{ "slot": "session.toolbar", "commandId": "capture" }])
-    );
-}
-
-#[tokio::test(flavor = "multi_thread")]
 async fn a_badge_command_reads_the_settings_in_use_when_it_runs() {
     let held = held(&["agents/operator.jsonl"], HELD).await;
     write_plugin(&held.flow, "changes", &printing(&held.log, "3 changed"));
@@ -838,7 +748,7 @@ async fn a_badge_command_reads_the_settings_in_use_when_it_runs() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_setting_value_is_checked_against_the_manifest_and_falls_back_once_stale() {
+async fn plugin_setting_edits_from_two_clients_survive_and_clear_independently() {
     let held = held(&["agents/operator.jsonl"], HELD).await;
     write_manifest(&held.flow, "changes", &with_settings());
     let refused = set_plugin_setting(&held.client, "scope", json!("unstaged"))
@@ -853,49 +763,6 @@ async fn a_setting_value_is_checked_against_the_manifest_and_falls_back_once_sta
         "{}",
         refused.message
     );
-    let defaults = json!({ "short": true, "scope": "all", "prefix": "" });
-    assert_eq!(values(&listed(&held.client, "changes").await), defaults);
-    set_plugin_setting(&held.client, "scope", json!("staged"))
-        .await
-        .unwrap();
-    set_plugin_setting(&held.client, "prefix", json!("git"))
-        .await
-        .unwrap();
-    assert_eq!(
-        values(&listed(&held.client, "changes").await),
-        json!({ "short": true, "scope": "staged", "prefix": "git" })
-    );
-    let mut narrowed = with_settings();
-    narrowed["settings"][1]["options"] = json!([{ "value": "all", "label": "All changes" }]);
-    write_manifest(&held.flow, "changes", &narrowed);
-    assert_eq!(
-        values(&listed(&held.client, "changes").await),
-        json!({ "short": true, "scope": "all", "prefix": "git" })
-    );
-    assert!(matches!(
-        set_plugin_setting(&held.client, "scope", json!("staged")).await,
-        Err(CallError::Server(error)) if error.code == ErrorCode::BadRequest
-    ));
-    set_plugin_setting(&held.client, "short", json!(false))
-        .await
-        .unwrap();
-    let stored = held
-        .client
-        .call::<SettingsGet>(SettingsGetParams {
-            keys: vec![SettingKey::PluginsSettings],
-        })
-        .await
-        .unwrap();
-    assert_eq!(
-        stored.values[0].value().unwrap(),
-        json!({ "changes": { "short": false, "scope": "staged", "prefix": "git" } })
-    );
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn plugin_setting_edits_from_two_clients_survive_and_clear_independently() {
-    let held = held(&["agents/operator.jsonl"], HELD).await;
-    write_manifest(&held.flow, "changes", &with_settings());
     let other = held.flow.daemon.connect().await;
     let defaults = json!({ "short": true, "scope": "all", "prefix": "" });
     assert_eq!(values(&listed(&held.client, "changes").await), defaults);

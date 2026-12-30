@@ -9,7 +9,7 @@ use super::journeys::{SAVED, demo_flow, restored, until_drawn};
 use super::*;
 use crate::composer::{MACHINE_CHIP, WORKSPACE_BUBBLE};
 use crate::new_session::NewSession;
-use crate::source_control::workspace_picker::existing_worktrees;
+use minicode_source_control::workspace_picker::existing_worktrees;
 
 const REMOTE: &str = "mock-remote";
 

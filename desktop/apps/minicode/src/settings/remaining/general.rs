@@ -1,14 +1,12 @@
 use super::super::PreferencesStore;
-use super::{
-    data::{Data, observe},
-    local::{self, Local},
-};
-use crate::machine::Machine;
+use super::local::{self, Local};
 use crate::notifications::host::{
     self, ALERT_TITLES, BANNER_ALERTS, SOUNDS_ENABLED_AT, alerts, with_alert,
 };
 use gpui::{Context, Entity, IntoElement, Render, Subscription, Window, div, prelude::*, px};
 use minicode_app_client::rules::settings::AppSettingChange;
+use minicode_app_core::machine::Machine;
+use minicode_app_core::machine_settings::{Data, observe};
 use minicode_notifications::{AlertKey, Permission};
 use minicode_ui::controls::{SettingsGroup, SettingsRow, Toggle, ToggleLook};
 use minicode_ui::type_scale::{PX_12, TextStep, TypeScaled};
@@ -273,7 +271,7 @@ mod tests {
 
     #[gpui::test]
     fn turning_sounds_back_on_records_when_so_older_activity_stays_quiet(cx: &mut TestAppContext) {
-        let fixture = Fixture::new(cx);
+        let fixture = crate::settings::flow_tests::offline(cx);
         let store = cx.read(|cx| cx.global::<SettingsRuntime>().store.clone());
         let page = cx.new(|cx| General::new(fixture.machine.clone(), store.clone(), cx));
         page.update(cx, |page, cx| page.sounds(false, cx));

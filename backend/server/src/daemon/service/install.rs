@@ -757,6 +757,7 @@ pub fn running_work(running: Option<&RunningWork>, holders: &[WorkHolder]) -> St
                 "accountRefresh" => "account refresh",
                 "automationLaunch" => "automation launch",
                 "report" => "agent report",
+                "jobs" => "job",
                 other => other,
             };
             let count = format!("{count} {word}{}", if *count == 1 { "" } else { "s" });

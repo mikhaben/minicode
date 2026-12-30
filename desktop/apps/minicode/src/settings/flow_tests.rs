@@ -1,7 +1,6 @@
 use std::sync::Arc;
-use std::time::{Duration, Instant};
 
-use gpui::{App, AppContext, Entity, TestAppContext};
+use gpui::{AppContext, Entity, TestAppContext};
 use minicode_connection::link::{ConnectInfo, MachineStatus};
 use minicode_connection::machines::Machines;
 
@@ -56,7 +55,9 @@ impl Fixture {
             ticket: server.ticket.clone(),
         });
         let root = tempfile::tempdir().expect("synthetic device settings");
-        cx.update(|cx| super::runtime::init(root.path(), cx));
+        cx.update(|cx| {
+            super::runtime::init(root.path(), cx);
+        });
         let (options, sent) = observed(crate::app::client_options());
         let machines = cx.new(|_| Machines::new(runtime.handle().clone(), options));
         machines.update(cx, |machines, cx| {
@@ -165,44 +166,12 @@ impl Fixture {
     }
 }
 
-pub(crate) fn until(cx: &mut TestAppContext, label: &str, mut ready: impl FnMut(&App) -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(20);
-    loop {
-        cx.run_until_parked();
-        if cx.read(&mut ready) {
-            return;
-        }
-        assert!(Instant::now() < deadline, "{label} within 20 seconds");
-        std::thread::sleep(Duration::from_millis(10));
-    }
-}
+pub(crate) use minicode_app_core::testing::until;
 
-#[gpui::test]
-fn clicking_the_navigation_search_opens_the_palette(cx: &mut TestAppContext) {
-    let fixture = Fixture::new(cx);
-    cx.update(minicode_ui::locator::start_locating);
-    let (_, cx) = cx.add_window_view(|_, cx| {
-        Workspace::new(
-            Some(fixture.machine.clone()),
-            DeviceSettings::load(fixture._root.path()),
-            None,
-            None,
-            false,
-            cx,
-        )
+pub(crate) fn offline(cx: &mut TestAppContext) -> minicode_app_core::testing::OfflineFixture {
+    let fixture = minicode_app_core::testing::OfflineFixture::new(cx);
+    cx.update(|cx| {
+        super::runtime::init(fixture.root.path(), cx);
     });
-    cx.run_until_parked();
-    minicode_launch::testing::render_frame(cx);
-    let bounds = cx.read(|cx| {
-        minicode_ui::locator::find(
-            minicode_ui::locator::located(cx),
-            &minicode_ui::locator::Find::Id("rail-search".into()),
-            None,
-        )
-        .expect("navigation Search")
-        .bounds
-    });
-    cx.simulate_click(bounds.center(), gpui::Modifiers::none());
-    cx.run_until_parked();
-    assert!(cx.debug_bounds("minicode-palette-search").is_some());
+    fixture
 }

@@ -710,7 +710,7 @@ mod tests {
     use gpui::AppContext;
     #[gpui::test]
     fn the_provider_modal_lift_settles_and_restarts(cx: &mut gpui::TestAppContext) {
-        let fixture = crate::settings::flow_tests::Fixture::new(cx);
+        let fixture = crate::settings::flow_tests::offline(cx);
         let page = cx.new(|cx| {
             super::ProvidersPage::new(
                 fixture.machine.clone(),

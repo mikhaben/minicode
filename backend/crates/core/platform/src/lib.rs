@@ -5,6 +5,7 @@ pub mod fs;
 pub mod gpu;
 pub mod http;
 pub mod payload;
+pub mod power;
 pub mod process;
 pub mod pty;
 pub mod service;

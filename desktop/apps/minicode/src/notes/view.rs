@@ -14,7 +14,7 @@ const TITLE_X: f32 = 12.;
 
 impl Notes {
     pub(super) fn relative(&self, at: i64) -> String {
-        let dates = crate::listing::system_dates();
+        let dates = minicode_app_core::clock::system_dates();
         minicode_app_client::rules::time::format_relative(
             at,
             jiff::Timestamp::now().as_millisecond(),

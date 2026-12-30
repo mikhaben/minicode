@@ -357,6 +357,79 @@ async fn the_sweep_takes_only_old_unreferenced_blobs_and_interrupted_removals() 
     assert_eq!(f.all(&young).await, b"young");
 }
 
+#[tokio::test]
+async fn limits_fail_naming_the_limit_and_data_must_be_strict_base64() {
+    let f = fixture();
+    let id = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+    let chunk = |offset, size, bytes: &[u8]| BlobUploadParams {
+        app: None,
+        id: id.to_owned(),
+        name: "shot.png".to_owned(),
+        mime_type: "image/png".to_owned(),
+        size,
+        offset,
+        data: STANDARD.encode(bytes),
+    };
+    let limited = |error: BackendError, ends: &str| {
+        assert_eq!(error.code, ErrorCode::LimitExceeded, "{}", error.message);
+        assert!(error.message.ends_with(ends), "{}", error.message);
+    };
+    let huge = chunk(0, 20 * 1024 * 1024 + 1, b"a");
+    limited(
+        upload(&*f.blobs, AppId::MINICODE, huge).await.unwrap_err(),
+        "blob_upload_bytes=20971520, asked for 20971521",
+    );
+    let wide = chunk(0, 1024 * 1024, &vec![7; 512 * 1024 + 1]);
+    limited(
+        upload(&*f.blobs, AppId::MINICODE, wide).await.unwrap_err(),
+        "blob_chunk_bytes=524288, asked for 524289",
+    );
+    let named = BlobUploadParams {
+        name: "n".repeat(256),
+        ..chunk(0, 1, b"a")
+    };
+    limited(
+        upload(&*f.blobs, AppId::MINICODE, named).await.unwrap_err(),
+        "blob_name_chars=255, asked for 256",
+    );
+    let typed = BlobUploadParams {
+        mime_type: "t".repeat(129),
+        ..chunk(0, 1, b"a")
+    };
+    limited(
+        upload(&*f.blobs, AppId::MINICODE, typed).await.unwrap_err(),
+        "blob_mime_chars=128, asked for 129",
+    );
+    let long_read = read(
+        &*f.blobs,
+        AppId::MINICODE,
+        BlobReadParams {
+            app: None,
+            id: id.to_owned(),
+            offset: 0,
+            length: Some(524_287),
+        },
+    )
+    .await
+    .unwrap_err();
+    limited(long_read, "blob_read_bytes=524286, asked for 524287");
+    for data in ["@@@@", "YWJj\n", "YWJ="] {
+        let bad = BlobUploadParams {
+            data: data.to_owned(),
+            ..chunk(0, 3, b"")
+        };
+        assert_eq!(
+            upload(&*f.blobs, AppId::MINICODE, bad)
+                .await
+                .unwrap_err()
+                .code,
+            ErrorCode::BadRequest,
+            "{data:?}"
+        );
+    }
+    assert!(!f.dir.path().join("blobs").join(id).exists());
+}
+
 fn run_faulted(test: &str) {
     let root = tempfile::tempdir().unwrap();
     let (_, module) = module_path!().split_once("::").unwrap();

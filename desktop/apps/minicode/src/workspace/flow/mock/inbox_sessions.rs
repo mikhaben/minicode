@@ -2,8 +2,8 @@ use minicode_app_client::rules::inbox_start::{ask_key, linked_work_item, start_t
 use minicode_connection::minicode_protocol::inbox::{InboxItem, InboxKind};
 
 use super::*;
-use crate::inbox::Inbox;
-use crate::inbox::detail::InboxDetail;
+use minicode_inbox::Inbox;
+use minicode_inbox::detail::InboxDetail;
 
 fn detail_of(flow: &mut Flow, kind: InboxKind) -> (Entity<Inbox>, Entity<InboxDetail>, InboxItem) {
     flow.first_idle();
@@ -44,7 +44,7 @@ fn detail_of(flow: &mut Flow, kind: InboxKind) -> (Entity<Inbox>, Entity<InboxDe
 fn send_to_agent_starts_a_linked_session_whose_badge_opens_the_item_beside_it(
     cx: &mut TestAppContext,
 ) {
-    use crate::inbox::linked_panel::LinkedPanelEvent;
+    use minicode_inbox::linked_panel::LinkedPanelEvent;
     let runtime = minicode_connection::runtime().expect("the connection runtime");
     let server = serve("demo");
     let source = Arc::new(ConnectInfo {
@@ -138,8 +138,8 @@ fn send_to_agent_starts_a_linked_session_whose_badge_opens_the_item_beside_it(
 
 #[gpui::test]
 fn the_link_dialog_links_and_unlinks_a_session(cx: &mut TestAppContext) {
-    use crate::inbox::link_dialog::INVALID_URL;
     use minicode_connection::minicode_protocol::sessions::{LinkedWorkItem, WorkItemKind};
+    use minicode_inbox::link_dialog::INVALID_URL;
     let runtime = minicode_connection::runtime().expect("the connection runtime");
     let server = serve("demo");
     let source = Arc::new(ConnectInfo {
@@ -206,7 +206,7 @@ fn the_link_dialog_links_and_unlinks_a_session(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn ask_discusses_the_selected_item_in_its_own_session_and_restarts_it(cx: &mut TestAppContext) {
-    use crate::inbox::discussion::DiscussionEvent;
+    use minicode_inbox::discussion::DiscussionEvent;
     let runtime = minicode_connection::runtime().expect("the connection runtime");
     let server = serve("demo");
     let source = Arc::new(ConnectInfo {
@@ -268,8 +268,8 @@ fn ask_discusses_the_selected_item_in_its_own_session_and_restarts_it(cx: &mut T
 
 #[gpui::test]
 fn open_integration_lands_on_the_inbox_settings_page(cx: &mut TestAppContext) {
-    use crate::inbox::InboxEvent;
     use minicode_app_client::rules::inbox::InboxSource;
+    use minicode_inbox::InboxEvent;
     let runtime = minicode_connection::runtime().expect("the connection runtime");
     let server = serve("demo");
     let source = Arc::new(ConnectInfo {

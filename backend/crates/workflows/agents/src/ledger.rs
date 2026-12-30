@@ -1,24 +1,89 @@
 use std::collections::HashMap;
+use std::sync::Arc;
 
-use rusqlite::{Connection, Transaction};
+use rusqlite::{Connection, Transaction, params};
 use tokio::sync::watch;
 
-use crate::store::{AgentStore, BatchState, LatestTurn};
-use minicode_protocol::sessions::{HostSession, SessionAttention, TurnState};
+use crate::RemoteChildrenDb;
+use crate::store::{AgentStore, BatchState, LatestTurn, now_ms};
+use minicode_protocol::sessions::{
+    AgentMessage, AgentMessageKind, DeliveryPolicy, HostSession, SessionAttention, TurnState,
+};
 use minicode_sessions::agents::AgentCreation;
 use minicode_sessions::agents::interactions::PendingInteraction;
 use minicode_sessions::ports::{
     ActionFact, AgentLedger, ClaimedReport, Deletion, NoticeChange, PendingReport,
 };
 
+pub fn tree_paused_tx(tx: &Transaction<'_>, session_id: &str) -> rusqlite::Result<bool> {
+    AgentStore::new(tx).tree_paused(session_id)
+}
+
+pub fn enqueue_remote_outcome(
+    tx: &Transaction<'_>,
+    delivery_id: &str,
+    parent_id: &str,
+    child_id: &str,
+    turn_id: &str,
+    message: &AgentMessage,
+) -> rusqlite::Result<bool> {
+    let parent_exists = tx
+        .prepare_cached("SELECT 1 FROM sessions WHERE id = ?1 LIMIT 1")?
+        .exists([parent_id])?;
+    if !parent_exists {
+        return Ok(false);
+    }
+    let kind = if message.kind == AgentMessageKind::Attention {
+        "attention"
+    } else {
+        "outcome"
+    };
+    let policy = match message.policy {
+        Some(DeliveryPolicy::Passive) => "passive",
+        _ => "wake",
+    };
+    let messages = serde_json::to_string(std::slice::from_ref(message)).map_err(|error| {
+        rusqlite::Error::ToSqlConversionFailure(format!("remote outcome: {error}").into())
+    })?;
+    Ok(tx
+        .prepare_cached(concat!(
+            "INSERT OR IGNORE INTO agent_batches (delivery_id, watcher_id, target_id, \
+             anchor_id, kind, messages, state, wake, policy, route, created_at, updated_at) \
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'pending', 0, ?7, 'remote', ",
+            now_ms!(),
+            ", ",
+            now_ms!(),
+            ")"
+        ))?
+        .execute(params![
+            delivery_id,
+            parent_id,
+            child_id,
+            turn_id,
+            kind,
+            messages,
+            policy,
+        ])?
+        > 0)
+}
+
 pub struct Ledger {
     links: watch::Sender<u64>,
+    remote: Option<Arc<dyn RemoteChildrenDb>>,
 }
 
 impl Ledger {
     pub fn new() -> Ledger {
         Ledger {
             links: watch::Sender::new(0),
+            remote: None,
+        }
+    }
+
+    pub fn with_remote(remote: Arc<dyn RemoteChildrenDb>) -> Ledger {
+        Ledger {
+            links: watch::Sender::new(0),
+            remote: Some(remote),
         }
     }
 
@@ -26,9 +91,17 @@ impl Ledger {
         self.links.subscribe()
     }
 
+    pub fn links_sender(&self) -> watch::Sender<u64> {
+        self.links.clone()
+    }
+
     fn linked(&self) {
         self.links
             .send_modify(|count| *count = count.wrapping_add(1));
+    }
+
+    fn store<'a>(&'a self, conn: &'a Connection) -> AgentStore<'a> {
+        AgentStore::with_remote(conn, self.remote.as_deref())
     }
 }
 
@@ -79,7 +152,22 @@ impl AgentLedger for Ledger {
         archived: bool,
     ) -> Result<(), rusqlite::Error> {
         self.linked();
-        AgentStore::new(tx).archive_changed(id, archived)
+        if archived && let Some(remote) = &self.remote {
+            remote.on_parent_archived(tx, id)?;
+        }
+        self.store(tx).archive_changed(id, archived)
+    }
+
+    fn stop_remote(
+        &self,
+        tx: &Transaction<'_>,
+        parents: &[String],
+        command: &str,
+    ) -> Result<Vec<(String, String)>, rusqlite::Error> {
+        self.remote.as_deref().map_or_else(
+            || Ok(Vec::new()),
+            |remote| remote.stop_children(tx, parents, command),
+        )
     }
 
     fn created(
@@ -108,7 +196,7 @@ impl AgentLedger for Ledger {
     }
 
     fn subtree_settled(&self, conn: &Connection, id: &str) -> Result<bool, rusqlite::Error> {
-        AgentStore::new(conn).subtree_settled(id)
+        self.store(conn).subtree_settled(id)
     }
 
     fn watched_by(&self, conn: &Connection, id: &str) -> Result<Vec<String>, rusqlite::Error> {
@@ -150,7 +238,7 @@ impl AgentLedger for Ledger {
     }
 
     fn pending_watchers(&self, conn: &Connection) -> Result<Vec<String>, rusqlite::Error> {
-        AgentStore::new(conn).pending_watchers()
+        self.store(conn).pending_watchers()
     }
 
     fn pending_addressed(
@@ -184,7 +272,7 @@ impl AgentLedger for Ledger {
         recipient: &str,
         message: &minicode_protocol::sessions::AgentMessage,
     ) -> rusqlite::Result<bool> {
-        AgentStore::new(tx).uncertain_report(recipient, message)
+        self.store(tx).uncertain_report(recipient, message)
     }
 
     fn resolve_report(
@@ -194,7 +282,7 @@ impl AgentLedger for Ledger {
         message: &minicode_protocol::sessions::AgentMessage,
         delivered: bool,
     ) -> rusqlite::Result<bool> {
-        AgentStore::new(tx).resolve_report(recipient, message, delivered)
+        self.store(tx).resolve_report(recipient, message, delivered)
     }
 
     fn report_still_deliverable(
@@ -221,7 +309,7 @@ impl AgentLedger for Ledger {
         watcher: &str,
         retiring: &dyn Fn(&str) -> bool,
     ) -> Result<Vec<PendingReport>, rusqlite::Error> {
-        AgentStore::new(conn).deliverable(watcher, retiring)
+        self.store(conn).deliverable(watcher, retiring)
     }
 
     fn action_committed(

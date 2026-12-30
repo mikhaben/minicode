@@ -4,7 +4,7 @@
 {"expect_stdin": {"method": "session/resume", "params": {"sessionId": "agy_src", "mcpServers": []}}}
 {"respond": {"jsonrpc": "2.0", "id": "$id", "result": {"configOptions": [{"id": "model", "name": "Model", "category": "model", "type": "select", "currentValue": "gemini-3.5-pro", "options": [{"value": "gemini-3.5-pro", "name": "Gemini 3.5 Pro"}]}, {"id": "mode", "name": "Mode", "category": "mode", "type": "select", "currentValue": "default", "options": [{"value": "default", "name": "Default"}]}]}}}
 {"expect_stdin": {"method": "session/fork", "params": {"sessionId": "agy_src", "mcpServers": []}}}
-{"respond": {"jsonrpc": "2.0", "id": "$id", "error": {"code": -32000, "message": "Fork failed"}}}
+{"respond": {"jsonrpc": "2.0", "id": "$id", "error": {"code": -32603, "message": "Fork failed"}}}
 {"expect_stdin": {"method": "session/close", "params": {"sessionId": "agy_src"}}}
 {"respond": {"jsonrpc": "2.0", "id": "$id", "result": {}}}
 {"expect_stdin": {"method": "session/new", "params": {"mcpServers": []}}}

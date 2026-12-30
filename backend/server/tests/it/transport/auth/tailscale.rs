@@ -32,137 +32,12 @@ fn tailscale_calls(daemon: &crate::support::daemon::Daemon) -> Vec<serde_json::V
 }
 
 #[tokio::test]
-async fn tailscale_sets_unconfigured_443_and_reuses_its_exact_proxy() {
-    use minicode_protocol::auth::{AuthPairingCreate, PairingCreateParams};
-    for serve_status in [
-        serde_json::Value::Null,
-        json!({}),
-        json!({"TCP":{"443":{"HTTPS":true}},"Web":{"host.tail.ts.net:443":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:{port}"}}}}}),
-    ] {
-        let already_configured = serve_status.get("TCP").is_some();
-        let (daemon, _binaries) = fake_tailscale(json!({
-            "status":{"Self":{"DNSName":"  host.tail.ts.net.  "}}, "serveStatus":serve_status,
-        }));
-        let result = daemon
-            .connect()
-            .await
-            .call::<AuthPairingCreate>(PairingCreateParams {
-                base: None,
-                tailscale: Some(true),
-            })
-            .await
-            .unwrap();
-        assert_eq!(
-            result.link,
-            format!("https://host.tail.ts.net/pair#code={}", result.code)
-        );
-        let mut expected = vec![
-            json!(["status", "--json"]),
-            json!(["serve", "status", "--json"]),
-        ];
-        if !already_configured {
-            expected.push(json!([
-                "serve",
-                "--bg",
-                "--https=443",
-                format!("http://127.0.0.1:{}", daemon.endpoint().port)
-            ]));
-        }
-        assert_eq!(tailscale_calls(&daemon), expected);
-    }
-}
-
-#[tokio::test]
-async fn funnel_mapping_refused() {
-    use minicode_protocol::auth::{AuthPairingCreate, PairingCreateParams};
-    for (funnel, refused) in [
-        (json!({"host.tail.ts.net:443":true}), true),
-        (json!({"host.tail.ts.net:443":false}), false),
-        (json!({"other.tail.ts.net:443":true}), false),
-    ] {
-        let (daemon, _binaries) = fake_tailscale(json!({
-            "status":{"Self":{"DNSName":"host.tail.ts.net."}},
-            "serveStatus":{
-                "TCP":{"443":{"HTTPS":true}},
-                "Web":{"host.tail.ts.net:443":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:{port}"}}}},
-                "AllowFunnel":funnel,
-            },
-        }));
-        let result = daemon
-            .connect()
-            .await
-            .call::<AuthPairingCreate>(PairingCreateParams {
-                base: None,
-                tailscale: Some(true),
-            })
-            .await;
-        if refused {
-            let CallError::Server(error) = result.unwrap_err() else {
-                panic!("expected server refusal");
-            };
-            assert_eq!(error.code, ErrorCode::Conflict);
-            assert_eq!(error.reason.as_deref(), Some("tailscale_funnel_enabled"));
-            assert!(error.message.contains("tailscale funnel --https=443 off"));
-        } else {
-            assert!(result.is_ok());
-        }
-        assert_eq!(
-            tailscale_calls(&daemon),
-            vec![
-                json!(["status", "--json"]),
-                json!(["serve", "status", "--json"])
-            ]
-        );
-    }
-}
-
-#[tokio::test]
-async fn tailscale_refuses_other_443_mappings_without_overwriting() {
-    use minicode_protocol::auth::{AuthPairingCreate, PairingCreateParams};
-    for config in [
-        json!({"TCP":{"443":{"HTTPS":true}},"Web":{"host.tail.ts.net:443":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:9999"}}}}}),
-        json!({"TCP":{"443":{"TCPForward":"127.0.0.1:9999"}}}),
-        json!({"Web":{"other.tail.ts.net:443":{"Handlers":{"/":{"Path":"/some/files"}}}}}),
-    ] {
-        let (daemon, _binaries) = fake_tailscale(
-            json!({"status":{"Self":{"DNSName":"host.tail.ts.net."}},"serveStatus":config}),
-        );
-        let error = daemon
-            .connect()
-            .await
-            .call::<AuthPairingCreate>(PairingCreateParams {
-                base: None,
-                tailscale: Some(true),
-            })
-            .await
-            .unwrap_err();
-        let CallError::Server(error) = error else {
-            panic!("server rejection expected")
-        };
-        assert_eq!(
-            (error.code, error.reason.as_deref()),
-            (ErrorCode::Conflict, Some("tailscale_port_taken"))
-        );
-        assert!(
-            error.message.contains("9999") || error.message.contains("/some/files"),
-            "{}",
-            error.message
-        );
-        assert_eq!(
-            tailscale_calls(&daemon),
-            vec![
-                json!(["status", "--json"]),
-                json!(["serve", "status", "--json"])
-            ]
-        );
-    }
-}
-
-#[tokio::test]
-async fn tailscale_runs_the_macos_app_binary_as_its_cli_and_names_output_that_isnt_json() {
+async fn tailscale_sets_unconfigured_443_and_runs_the_macos_app_binary_as_its_cli() {
     use minicode_protocol::auth::{AuthPairingCreate, PairingCreateParams};
     let (daemon, _binaries) = fake_tailscale(json!({
-        "macApp":true, "status":{"Self":{"DNSName":"host.tail.ts.net."}}, "serveStatus":null,
+        "macApp": true,
+        "status": {"Self": {"DNSName": "  host.tail.ts.net.  "}},
+        "serveStatus": serde_json::Value::Null,
     }));
     let result = daemon
         .connect()
@@ -173,14 +48,68 @@ async fn tailscale_runs_the_macos_app_binary_as_its_cli_and_names_output_that_is
         })
         .await
         .unwrap();
-    assert!(
-        result
-            .link
-            .starts_with("https://host.tail.ts.net/pair#code=")
+    assert_eq!(
+        result.link,
+        format!("https://host.tail.ts.net/pair#code={}", result.code)
     );
+    assert_eq!(
+        tailscale_calls(&daemon),
+        vec![
+            json!(["status", "--json"]),
+            json!(["serve", "status", "--json"]),
+            json!([
+                "serve",
+                "--bg",
+                "--https=443",
+                format!("http://127.0.0.1:{}", daemon.endpoint().port)
+            ]),
+        ]
+    );
+}
 
+#[tokio::test]
+async fn funnel_mapping_refused() {
+    use minicode_protocol::auth::{AuthPairingCreate, PairingCreateParams};
     let (daemon, _binaries) = fake_tailscale(json!({
-        "status":"Tailscale is stopped.", "serveStatus":null,
+        "status": {"Self": {"DNSName": "host.tail.ts.net."}},
+        "serveStatus": {
+            "TCP": {"443": {"HTTPS": true}},
+            "Web": {"host.tail.ts.net:443": {"Handlers": {"/": {"Proxy": "http://127.0.0.1:{port}"}}}},
+            "AllowFunnel": {"host.tail.ts.net:443": true},
+        },
+    }));
+    let result = daemon
+        .connect()
+        .await
+        .call::<AuthPairingCreate>(PairingCreateParams {
+            base: None,
+            tailscale: Some(true),
+        })
+        .await;
+    let CallError::Server(error) = result.unwrap_err() else {
+        panic!("expected server refusal");
+    };
+    assert_eq!(error.code, ErrorCode::Conflict);
+    assert_eq!(error.reason.as_deref(), Some("tailscale_funnel_enabled"));
+    assert!(error.message.contains("tailscale funnel --https=443 off"));
+    assert_eq!(
+        tailscale_calls(&daemon),
+        vec![
+            json!(["status", "--json"]),
+            json!(["serve", "status", "--json"]),
+        ]
+    );
+}
+
+#[tokio::test]
+async fn tailscale_failures_preserve_stderr_only_for_the_caller() {
+    use minicode_protocol::auth::{AuthPairingCreate, PairingCreateParams};
+    let stderr = "permission denied tskey-fixture-secret; sudo tailscale set --operator=$USER\n";
+    let (daemon, _binaries) = fake_tailscale(json!({
+        "status": {"Self": {"DNSName": "host.tail.ts.net."}},
+        "serveStatus": null,
+        "failCommand": "status",
+        "stderr": stderr,
     }));
     let error = daemon
         .connect()
@@ -194,17 +123,35 @@ async fn tailscale_runs_the_macos_app_binary_as_its_cli_and_names_output_that_is
     let CallError::Server(error) = error else {
         panic!("server rejection expected")
     };
-    assert_eq!(error.reason.as_deref(), Some("tailscale_failed"));
-    assert!(
-        error.message.contains("Tailscale is stopped."),
-        "{}",
-        error.message
+    assert_eq!(
+        (error.code, error.reason.as_deref()),
+        (ErrorCode::Unavailable, Some("tailscale_failed"))
     );
+    assert!(error.message.ends_with(stderr), "{}", error.message);
+    assert!(!daemon.output().contains("tskey-fixture-secret"));
+    crate::support::logs::wait_in_folder(&daemon.data("logs"), "request.failed", |record| {
+        record["reason"] == "tailscale_failed"
+    });
+    let log = std::fs::read_to_string(daemon.data("logs/host.log")).unwrap();
+    assert!(!log.contains("tskey-fixture-secret"));
+    assert_eq!(tailscale_calls(&daemon).len(), 1);
 }
 
-#[tokio::test]
-async fn tailscale_that_isnt_connected_says_what_to_do_and_changes_nothing() {
-    use minicode_protocol::auth::{AuthPairingCreate, PairingCreateParams};
+#[test]
+fn tailscale_dns_and_serve_decisions_cover_states_funnel_and_port_443() {
+    use minicode_host::internals::pair::{TailscaleServePlan, tailscale_dns, tailscale_serve_plan};
+
+    assert_eq!(
+        tailscale_dns(&json!({"Self": {"DNSName": "  host.tail.ts.net.  "}})).unwrap(),
+        "host.tail.ts.net"
+    );
+    assert_eq!(
+        tailscale_dns(
+            &json!({"BackendState": "Running", "Self": {"DNSName": "host.tail.ts.net."}})
+        )
+        .unwrap(),
+        "host.tail.ts.net"
+    );
     for (state, says) in [
         (
             "Stopped",
@@ -223,68 +170,81 @@ async fn tailscale_that_isnt_connected_says_what_to_do_and_changes_nothing() {
             "Tailscale is Starting. Wait until it is connected, then try again.",
         ),
     ] {
-        let (daemon, _binaries) = fake_tailscale(json!({
-            "status":{"BackendState":state,"Self":{"DNSName":"host.tail.ts.net."}}, "serveStatus":null,
-        }));
-        let error = daemon
-            .connect()
-            .await
-            .call::<AuthPairingCreate>(PairingCreateParams {
-                base: None,
-                tailscale: Some(true),
-            })
-            .await
-            .unwrap_err();
-        let CallError::Server(error) = error else {
-            panic!("server rejection expected")
-        };
+        let error = tailscale_dns(&json!({
+            "BackendState": state,
+            "Self": {"DNSName": "host.tail.ts.net."},
+        }))
+        .unwrap_err();
         assert_eq!(
             (error.code, error.reason.as_deref(), error.message.as_str()),
             (ErrorCode::Unavailable, Some("tailscale_failed"), says)
         );
-        assert_eq!(tailscale_calls(&daemon), vec![json!(["status", "--json"])]);
     }
-}
+    let bad_dns = tailscale_dns(&json!({"Self": {"DNSName": ""}})).unwrap_err();
+    assert_eq!(bad_dns.reason.as_deref(), Some("tailscale_failed"));
 
-#[tokio::test]
-async fn tailscale_failures_preserve_stderr_only_for_the_caller() {
-    use minicode_protocol::auth::{AuthPairingCreate, PairingCreateParams};
-    let stderr = "permission denied tskey-fixture-secret; sudo tailscale set --operator=$USER\n";
-    for fail_command in ["status", "serveStatus", "serve"] {
-        let (daemon, _binaries) = fake_tailscale(json!({
-            "status":{"Self":{"DNSName":"host.tail.ts.net."}}, "serveStatus":null,
-            "failCommand":fail_command,"stderr":stderr,
-        }));
-        let error = daemon
-            .connect()
-            .await
-            .call::<AuthPairingCreate>(PairingCreateParams {
-                base: None,
-                tailscale: Some(true),
-            })
-            .await
-            .unwrap_err();
-        let CallError::Server(error) = error else {
-            panic!("server rejection expected")
-        };
+    for config in [serde_json::Value::Null, json!({})] {
         assert_eq!(
-            (error.code, error.reason.as_deref()),
-            (ErrorCode::Unavailable, Some("tailscale_failed"))
-        );
-        assert!(error.message.ends_with(stderr), "{}", error.message);
-        assert!(!daemon.output().contains("tskey-fixture-secret"));
-        crate::support::logs::wait_in_folder(&daemon.data("logs"), "request.failed", |record| {
-            record["reason"] == "tailscale_failed"
-        });
-        let log = std::fs::read_to_string(daemon.data("logs/host.log")).unwrap();
-        assert!(!log.contains("tskey-fixture-secret"));
-        assert_eq!(
-            tailscale_calls(&daemon).len(),
-            match fail_command {
-                "status" => 1,
-                "serveStatus" => 2,
-                _ => 3,
+            tailscale_serve_plan("host.tail.ts.net", 3784, config).unwrap(),
+            TailscaleServePlan::Configure {
+                proxy: "http://127.0.0.1:3784".to_owned(),
+                url: "https://host.tail.ts.net".to_owned(),
             }
         );
     }
+    let exact = json!({
+        "TCP": {"443": {"HTTPS": true}},
+        "Web": {"host.tail.ts.net:443": {"Handlers": {"/": {"Proxy": "http://127.0.0.1:3784"}}}},
+    });
+    assert_eq!(
+        tailscale_serve_plan("host.tail.ts.net", 3784, exact).unwrap(),
+        TailscaleServePlan::AlreadyConfigured("https://host.tail.ts.net".to_owned())
+    );
+    for (funnel, refused) in [
+        (json!({"host.tail.ts.net:443": true}), true),
+        (json!({"host.tail.ts.net:443": false}), false),
+        (json!({"other.tail.ts.net:443": true}), false),
+    ] {
+        let result = tailscale_serve_plan(
+            "host.tail.ts.net",
+            3784,
+            json!({
+                "TCP": {"443": {"HTTPS": true}},
+                "Web": {"host.tail.ts.net:443": {"Handlers": {"/": {"Proxy": "http://127.0.0.1:3784"}}}},
+                "AllowFunnel": funnel,
+            }),
+        );
+        if refused {
+            let error = result.unwrap_err();
+            assert_eq!(
+                (error.code, error.reason.as_deref()),
+                (ErrorCode::Conflict, Some("tailscale_funnel_enabled"))
+            );
+            assert!(error.message.contains("tailscale funnel --https=443 off"));
+        } else {
+            assert_eq!(
+                result.unwrap(),
+                TailscaleServePlan::AlreadyConfigured("https://host.tail.ts.net".to_owned())
+            );
+        }
+    }
+    for config in [
+        json!({"TCP": {"443": {"HTTPS": true}}, "Web": {"host.tail.ts.net:443": {"Handlers": {"/": {"Proxy": "http://127.0.0.1:9999"}}}}}),
+        json!({"TCP": {"443": {"TCPForward": "127.0.0.1:9999"}}}),
+        json!({"Web": {"other.tail.ts.net:443": {"Handlers": {"/": {"Path": "/some/files"}}}}}),
+    ] {
+        let error = tailscale_serve_plan("host.tail.ts.net", 3784, config).unwrap_err();
+        assert_eq!(
+            (error.code, error.reason.as_deref()),
+            (ErrorCode::Conflict, Some("tailscale_port_taken"))
+        );
+        assert!(
+            error.message.contains("9999") || error.message.contains("/some/files"),
+            "{}",
+            error.message
+        );
+    }
+    let bad_config =
+        tailscale_serve_plan("host.tail.ts.net", 3784, json!("not an object")).unwrap_err();
+    assert_eq!(bad_config.reason.as_deref(), Some("tailscale_failed"));
 }

@@ -1,7 +1,6 @@
 pub mod archives;
 pub mod chat;
 pub mod context;
-pub mod data;
 pub mod general;
 pub mod inbox;
 #[cfg(all(test, target_os = "macos"))]
@@ -26,12 +25,7 @@ use gpui::{App, Context, ParentElement, Styled, div};
 use minicode_ui::controls::{SettingsLook, SettingsRow, Toggle, ToggleLook};
 use minicode_ui::type_scale::{PX_12, TypeScaled};
 
-pub fn online(machine: &Machine, cx: &App) -> bool {
-    matches!(
-        machine.status(cx),
-        Some(minicode_connection::link::MachineStatus::Open { .. })
-    )
-}
+pub use minicode_app_core::machine_settings::online;
 
 pub fn state_text(machine: &Machine, held: bool, cx: &App) -> Option<String> {
     (!online(machine, cx)).then(|| {

@@ -7,6 +7,16 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      gate:
+        description: Gate to run
+        type: choice
+        default: all
+        options:
+          - all
+          - backend
+          - workspace
+          - native
   schedule:
     - cron: '17 3 * * 1'
 
@@ -14,7 +24,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && inputs.gate || 'all' }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 env:
@@ -25,18 +35,14 @@ env:
 
 jobs:
   workspace:
-    if: github.event_name != 'schedule'
+    if: github.event_name != 'schedule' && (github.event_name != 'workflow_dispatch' || inputs.gate != 'backend')
     name: ${{ matrix.name }}
     runs-on: macos-15
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: Workspace (macOS)
-            command: check
-          - name: Native (macOS)
-            command: check:native
+        include: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.gate == 'workspace' && '[{"name":"Workspace (macOS)","command":"check"}]' || github.event_name == 'workflow_dispatch' && inputs.gate == 'native' && '[{"name":"Native (macOS)","command":"check:native"}]' || '[{"name":"Workspace (macOS)","command":"check"},{"name":"Native (macOS)","command":"check:native"}]') }}
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
         with:
@@ -121,6 +127,7 @@ jobs:
           retention-days: 7
 
   backend:
+    if: github.event_name != 'workflow_dispatch' || inputs.gate == 'all' || inputs.gate == 'backend'
     name: Backend (Linux${{ github.event_name == 'schedule' && ' ARM64' || '' }})
     runs-on: ${{ github.event_name == 'schedule' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     timeout-minutes: 60

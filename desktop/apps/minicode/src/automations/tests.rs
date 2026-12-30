@@ -437,8 +437,8 @@ fn an_unavailable_feed_stops_the_initial_loading_spinners(cx: &mut gpui::TestApp
 
 #[gpui::test]
 fn tab_selects_copies_deletes_and_opens_an_automations_run(cx: &mut gpui::TestAppContext) {
-    use crate::inbox::control_tests::tab_activate;
     use crate::settings::flow_tests::until;
+    use minicode_app_core::testing::keyboard::tab_activate;
     let (workspace, cx, fixture) = crate::workspace::linked_panels::tests::shell(cx);
     workspace.update_in(cx, |workspace, window, cx| {
         workspace.open_automations(None, window, cx)

@@ -197,7 +197,7 @@ impl Inbox {
                     state.busy = false;
                     match result {
                         Ok(status) => {
-                            crate::inbox::read_cache::configured(&page.machine.id.0, cx);
+                            minicode_inbox::read_cache::configured(&page.machine.id.0, cx);
                             if let Some(url) = &status.url {
                                 page.url
                                     .update(cx, |field, cx| field.set_text(url.clone(), cx));

@@ -68,6 +68,7 @@ impl Workspace {
         self.close_inbox(cx);
         self.notes.open = false;
         self.leave_automations();
+        self.close_jobs();
         self.open_clicked(&row, window.modifiers(), window, cx);
         let open: HashSet<&str> = self
             .decks
@@ -164,6 +165,7 @@ impl Workspace {
         self.close_inbox(cx);
         self.notes.open = false;
         self.leave_automations();
+        self.close_jobs();
         self.open_clicked(&row, window.modifiers(), window, cx);
     }
 

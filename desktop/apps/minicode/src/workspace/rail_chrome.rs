@@ -36,6 +36,7 @@ impl Workspace {
                 new_open: matches!(self.menu, Some(Menu::New { .. })),
                 notes_open: self.notes.open,
                 automations_open: self.automations.is_some(),
+                jobs_open: self.jobs.is_some(),
                 new_anchor: &self.new_anchor,
                 inbox_open: self.inbox.is_some(),
                 inbox_unseen: self.inbox_unseen(cx),

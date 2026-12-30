@@ -10,19 +10,17 @@ use minicode_ui::draft_files::{Bytes, DraftFile, attachment_key};
 
 use crate::machine::Machine;
 
-pub use minicode_ui::video_player::{CANT_PLAY, Failed, Video, VideoSource, focus_open};
+pub use minicode_app_core::video::{CANT_PLAY, Failed, Video, VideoSource, focus_open, play};
 
 fn cache_dir(cx: &App) -> Option<PathBuf> {
-    cx.try_global::<crate::settings::runtime::SettingsRuntime>()
-        .map(|runtime| {
-            runtime
-                .cache
-                .join(minicode_ui::video_player::clip_cache::CLIPS_FOLDER)
-        })
-}
-
-pub fn play(key: &str, name: &str, video: Video, failed: Failed, cx: &mut App) {
-    minicode_ui::video_player::play(key, name, video, cache_dir(cx), failed, cx);
+    minicode_app_core::video::cache_dir(cx).or_else(|| {
+        cx.try_global::<crate::settings::runtime::SettingsRuntime>()
+            .map(|runtime| {
+                runtime
+                    .cache
+                    .join(minicode_ui::video_player::clip_cache::CLIPS_FOLDER)
+            })
+    })
 }
 
 pub fn play_local_path(path: PathBuf, failed: Failed, cx: &mut App) {

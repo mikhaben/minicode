@@ -48,7 +48,7 @@ fn a_reset_confirmation_keeps_the_identity_it_opened_with(cx: &mut TestAppContex
 
 #[gpui::test]
 fn replacing_an_api_key_names_it_an_api_key(cx: &mut TestAppContext) {
-    let fixture = Fixture::new(cx);
+    let fixture = crate::settings::flow_tests::offline(cx);
     let (page, cx) = cx.add_window_view(|window, cx| {
         window.activate_window();
         let mut page = AccountsPage::new(fixture.machine.clone(), AccountProvider::Opencode, cx);

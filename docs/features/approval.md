@@ -72,8 +72,8 @@ Automated: the [Minicode](../../desktop/apps/minicode/tests/replay_capture.rs) a
 The Antigravity refusals are proved by `supervised_fails_closed_when_agy_reports_no_session_modes`,
 `supervised_needs_agys_strict_tool_permission_and_full_access_does_not`,
 `agys_tool_permission_is_read_again_before_every_turn` and their neighbours in
-[the harness tests](../../backend/server/tests/it/harness/antigravity.rs), against scripted `agy`
-servers and synthetic settings files. [The turn tests](../../backend/server/tests/it/harness/antigravity_turns.rs)
+[the harness tests](../../backend/crates/core/integrations/tests/it/harness/antigravity.rs), against scripted `agy`
+servers and synthetic settings files. [The turn tests](../../backend/crates/core/integrations/tests/it/harness/antigravity_turns.rs)
 prove the rest against `28-late-permission` through `37-mode-reply-then-update`: a permission after
 Stop, a mode agy did not take, a dropped mode selector, a lasting-only offer, workspace-bounded
 edits, a prompt reply that settles only after the 1,500 updates written before it, and agy
@@ -81,7 +81,7 @@ leaving the asking mode while the turn is configured or right after a mode reply
 with no prompt sent. `agys_question_waits_for_the_users_exact_choice_in_every_mode` in
 [the core tests](../../backend/crates/core/integrations/src/antigravity/core_tests.rs) and
 `request_ids_from_a_reopened_agy_never_match_an_earlier_processes_ids` in
-[the edge tests](../../backend/server/tests/it/harness/antigravity_edges.rs) cover questions and ids. `links_and_folders_that_cannot_be_resolved_are_never_inside` in
+[the edge tests](../../backend/crates/core/integrations/tests/it/harness/antigravity_edges.rs) cover questions and ids. `links_and_folders_that_cannot_be_resolved_are_never_inside` in
 [the shared path check](../../backend/crates/core/harness/src/shared/files.rs) covers the links.
 The [delegated Antigravity journey](../../backend/server/tests/it/flow/agents/antigravity_children.rs)
 approves a scripted child's tool request once, checks that the harness receives the one-time option,

@@ -25,6 +25,8 @@ const HERDR_VARIABLES: [&str; 9] = [
     "HERDR_SESSION",
 ];
 
+const JOB_VARIABLES: [&str; 1] = ["MINICODE_JOB_ID"];
+
 pub fn is_scrubbed(key: &OsStr) -> bool {
     scrubbed_names().any(|name| {
         key.to_str()
@@ -33,7 +35,10 @@ pub fn is_scrubbed(key: &OsStr) -> bool {
 }
 
 pub fn scrubbed_names() -> impl Iterator<Item = &'static str> {
-    AGENT_SESSION_MARKERS.into_iter().chain(HERDR_VARIABLES)
+    AGENT_SESSION_MARKERS
+        .into_iter()
+        .chain(HERDR_VARIABLES)
+        .chain(JOB_VARIABLES)
 }
 
 #[cfg(test)]
@@ -51,6 +56,8 @@ mod tests {
             "herdr_pane_id",
             "HERDR_SOCKET_PATH",
             "HERDR_SESSION",
+            "MINICODE_JOB_ID",
+            "minicode_job_id",
         ] {
             assert!(is_scrubbed(OsStr::new(key)), "{key}");
         }

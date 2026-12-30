@@ -78,6 +78,7 @@ impl AgentStore<'_> {
                             )?
                             .exists(params![recipient, target])?),
                 Route::Native => recipient == target,
+                Route::Remote => self.remote_link(recipient, &target)?,
                 Route::Deleted => self
                     .conn
                     .prepare_cached(
