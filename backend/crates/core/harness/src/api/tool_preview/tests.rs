@@ -592,3 +592,70 @@ fn a_text_diff_numbers_deletions_by_the_old_file() {
         ]
     );
 }
+
+#[test]
+fn task_id_is_never_a_file_path_and_agy_capitalized_keys_produce_previews() {
+    let manage_task = json!({
+        "title": "Run manage_task",
+        "kind": "other",
+        "rawInput": {
+            "Action": "status",
+            "TaskId": "e638ea22-19c3-4ec8-952e-d18661afb0ff/task-264"
+        }
+    });
+    assert_eq!(extract_tool_preview(&manage_task, &manage_task), None);
+
+    let schedule = json!({
+        "title": "Run schedule",
+        "kind": "other",
+        "rawInput": {
+            "DurationSeconds": 15,
+            "Prompt": "check build/output"
+        }
+    });
+    assert_eq!(extract_tool_preview(&schedule, &schedule), None);
+
+    let search_query = json!({
+        "title": "Search",
+        "kind": "search",
+        "rawInput": { "Query": "needle", "SearchDirectory": "/work/src" }
+    });
+    let search = extract_tool_preview(&search_query, &search_query).unwrap();
+    assert_eq!(search.kind, PreviewKind::Search);
+    assert_eq!(search.query.as_deref(), Some("needle"));
+
+    let glob_pattern = json!({
+        "title": "Find",
+        "kind": "search",
+        "rawInput": { "Pattern": "*.rs" }
+    });
+    let glob = extract_tool_preview(&glob_pattern, &glob_pattern).unwrap();
+    assert_eq!(glob.kind, PreviewKind::Search);
+    assert_eq!(glob.query.as_deref(), Some("*.rs"));
+
+    let read = json!({
+        "title": "Read file",
+        "kind": "read",
+        "rawInput": { "AbsolutePath": "/work/src/main.rs", "StartLine": 12 }
+    });
+    let read_preview = extract_tool_preview(&read, &read).unwrap();
+    assert_eq!(read_preview.kind, PreviewKind::Read);
+    assert_eq!(read_preview.path.as_deref(), Some("/work/src/main.rs"));
+    assert_eq!(read_preview.start_line, Some(12));
+
+    let edits = json!({
+        "title": "Edit file",
+        "kind": "edit",
+        "rawInput": {
+            "Path": "/work/src/lib.rs",
+            "Edits": [{ "Target": "old\n", "Replacement": "new\n" }]
+        }
+    });
+    let edit_preview = extract_tool_preview(&edits, &edits).unwrap();
+    assert_eq!(edit_preview.kind, PreviewKind::Write);
+    assert_eq!(edit_preview.path.as_deref(), Some("/work/src/lib.rs"));
+    assert_eq!(
+        (edit_preview.additions, edit_preview.deletions),
+        (Some(1), Some(1))
+    );
+}
