@@ -402,10 +402,11 @@ async fn worker(edits: Arc<dyn EditGate>, rpc: RpcClient, mut rx: mpsc::Unbounde
                     run(&*edits, GateOp::Granted(call_id)).await;
                 }
                 let mut reply = lock(&state);
-                if !cancel.is_cancelled() && *reply == ReplyState::Pending {
-                    if respond_or_fail(&rpc, &id, answer).is_ok() {
-                        *reply = ReplyState::Sent;
-                    }
+                if !cancel.is_cancelled()
+                    && *reply == ReplyState::Pending
+                    && respond_or_fail(&rpc, &id, answer).is_ok()
+                {
+                    *reply = ReplyState::Sent;
                 }
             }
             Job::After { call_id, receipts } => {

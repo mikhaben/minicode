@@ -257,15 +257,8 @@ impl Core {
                 };
                 call.ended = ended;
                 if emit_status.is_some() || detail.is_some() {
-                    self.tool_event(
-                        update,
-                        call_id,
-                        emit_status,
-                        false,
-                        false,
-                        Vec::new(),
-                        detail,
-                    );
+                    let norm = normalize_tool(update);
+                    self.tool_event(call_id, norm, emit_status, false, Vec::new(), detail);
                 }
             }
             return;
@@ -317,7 +310,7 @@ impl Core {
         } else {
             acp::tool_paths(update)
         };
-        self.tool_event_normalized(call_id, norm, status, started, false, paths, detail);
+        self.tool_event(call_id, norm, status, started, paths, detail);
     }
 
     fn subagent_event(
@@ -425,26 +418,10 @@ impl Core {
 
     fn tool_event(
         &mut self,
-        update: &Value,
-        call_id: String,
-        status: Option<String>,
-        started: bool,
-        background: bool,
-        paths: Vec<String>,
-        detail: Option<String>,
-    ) {
-        let norm = normalize_tool(update);
-        self.tool_event_normalized(call_id, norm, status, started, background, paths, detail);
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    fn tool_event_normalized(
-        &mut self,
         call_id: String,
         norm: NormalizedTool,
         status: Option<String>,
         started: bool,
-        background: bool,
         paths: Vec<String>,
         detail: Option<String>,
     ) {
@@ -454,7 +431,7 @@ impl Core {
                 title: norm.title.unwrap_or_else(|| "Tool".to_owned()),
                 kind: norm.kind,
                 status,
-                background,
+                background: false,
                 preview: norm.preview,
                 paths,
                 agent_model: None,

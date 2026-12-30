@@ -316,19 +316,20 @@ impl Core {
             }
             return;
         }
-        if kind == "agent_message_chunk" && !self.compacting() {
-            if let Some(text) = acp::chunk_text(update) {
-                if quota::is_retry_notice(text) {
-                    return;
+        if kind == "agent_message_chunk"
+            && !self.compacting()
+            && let Some(text) = acp::chunk_text(update)
+        {
+            if quota::is_retry_notice(text) {
+                return;
+            }
+            if let Some(body) = quota::terminal_error(text)
+                && quota::names_poisoned_conversation(body)
+            {
+                if let Some(turn) = self.turn.as_mut() {
+                    PendingWarning::record(&mut turn.pending_warning, text, body);
                 }
-                if let Some(body) = quota::terminal_error(text)
-                    && quota::names_poisoned_conversation(body)
-                {
-                    if let Some(turn) = self.turn.as_mut() {
-                        PendingWarning::record(&mut turn.pending_warning, text, body);
-                    }
-                    return;
-                }
+                return;
             }
         }
         self.ack();
