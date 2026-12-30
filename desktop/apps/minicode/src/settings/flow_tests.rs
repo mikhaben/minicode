@@ -175,33 +175,3 @@ pub(crate) fn offline(cx: &mut TestAppContext) -> minicode_app_core::testing::Of
     });
     fixture
 }
-
-#[gpui::test]
-fn clicking_the_navigation_search_opens_the_palette(cx: &mut TestAppContext) {
-    let fixture = Fixture::new(cx);
-    cx.update(minicode_ui::locator::start_locating);
-    let (_, cx) = cx.add_window_view(|_, cx| {
-        Workspace::new(
-            Some(fixture.machine.clone()),
-            DeviceSettings::load(fixture._root.path()),
-            None,
-            None,
-            false,
-            cx,
-        )
-    });
-    cx.run_until_parked();
-    minicode_launch::testing::render_frame(cx);
-    let bounds = cx.read(|cx| {
-        minicode_ui::locator::find(
-            minicode_ui::locator::located(cx),
-            &minicode_ui::locator::Find::Id("rail-search".into()),
-            None,
-        )
-        .expect("navigation Search")
-        .bounds
-    });
-    cx.simulate_click(bounds.center(), gpui::Modifiers::none());
-    cx.run_until_parked();
-    assert!(cx.debug_bounds("minicode-palette-search").is_some());
-}

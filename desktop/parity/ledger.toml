@@ -3192,7 +3192,7 @@ area = "Behavior"
 source = "2480398f687a780d56f9f025c1c43c9c87454e66:apps/minicode-pc/src/app/App.characterization.test.ts: opens search over the current view and starts the same new session from shortcut and row"
 state_ids = []
 behavior = [
-  "minicode-native settings::flow_tests::clicking_the_navigation_search_opens_the_palette",
+  "minicode-native workspace::nav_toggle_tests::search_toggles_the_palette_from_both_rails",
   "minicode-native workspace::palette::tests::picking_a_project_without_conversations_opens_a_draft_in_that_project",
 ]
 native = "wip"
