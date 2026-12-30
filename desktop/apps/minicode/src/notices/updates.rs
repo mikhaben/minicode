@@ -1,6 +1,6 @@
 use gpui::{
-    App, AppContext, Context, Entity, Global, IntoElement, Render, Subscription, Task, Window, div,
-    prelude::*, px,
+    AnyElement, App, AppContext, Context, Entity, Global, IntoElement, Render, Subscription, Task,
+    Window, div, prelude::*, px,
 };
 use minicode_app_client::rules::accounts::{
     compare_semver, harness_title_text, parse_open_code_version,
@@ -31,6 +31,7 @@ pub struct Update {
     pub harness: HarnessId,
     pub installed: String,
     pub latest: String,
+    pub noticed: bool,
 }
 #[derive(Clone, Debug)]
 enum RowState {
@@ -57,6 +58,7 @@ pub struct Updates {
     rows: HashMap<HarnessId, RowState>,
     orbs: HashMap<HarnessId, UpdateOrb>,
     closing_in: u8,
+    looks: HashMap<HarnessId, Task<()>>,
     _closing: Option<Task<()>>,
     _startup_fallback: Option<Task<()>>,
     _check: Option<Task<()>>,
@@ -88,6 +90,7 @@ impl Updates {
             rows: HashMap::new(),
             orbs: HashMap::new(),
             closing_in: 4,
+            looks: HashMap::new(),
             _closing: None,
             _startup_fallback: None,
             _check: None,
@@ -162,7 +165,7 @@ impl Updates {
                     })
                     .collect::<Vec<_>>()
             });
-            let updates = futures::future::join_all(requests.into_iter().map(
+            let updates: Vec<Update> = futures::future::join_all(requests.into_iter().map(
                 |(harness, installed, latest)| async move {
                     let (Ok(installed), Ok(latest)) = futures::join!(installed, latest) else {
                         return None;
@@ -174,6 +177,7 @@ impl Updates {
                         harness,
                         installed,
                         latest,
+                        noticed: true,
                     })
                 },
             ))
@@ -182,26 +186,102 @@ impl Updates {
             .flatten()
             .collect();
             let _ = this.update(cx, |this, cx| {
-                this.updates = updates;
+                for update in updates {
+                    this.found(update);
+                }
                 cx.notify();
             });
         }));
     }
+    fn found(&mut self, update: Update) {
+        match self
+            .updates
+            .iter_mut()
+            .find(|known| known.harness == update.harness)
+        {
+            Some(known) => {
+                known.noticed |= update.noticed;
+                if !matches!(self.rows.get(&update.harness), Some(RowState::Updating)) {
+                    known.installed = update.installed;
+                    known.latest = update.latest;
+                }
+            }
+            None => self.updates.push(update),
+        }
+    }
+    pub fn look(&mut self, harness: HarnessId, installed: &str, cx: &mut Context<Self>) {
+        let Some(installed) = parse_open_code_version(installed).map(str::to_owned) else {
+            return;
+        };
+        let latest = self
+            .machine
+            .request::<ProvidersUpdateLatest>(ProviderParams { provider: harness }, cx);
+        let look = cx.spawn(async move |this, cx| {
+            let latest = latest.await;
+            let _ = this.update(cx, |this, cx| {
+                this.looks.remove(&harness);
+                let Ok(latest) = latest else {
+                    return;
+                };
+                let Some(latest) = parse_open_code_version(&latest.version) else {
+                    return;
+                };
+                if matches!(this.rows.get(&harness), Some(RowState::Updating)) {
+                    return;
+                }
+                if compare_semver(latest, &installed).is_gt() {
+                    if matches!(this.rows.get(&harness), Some(RowState::Updated(_))) {
+                        this.rows.remove(&harness);
+                    }
+                    this.found(Update {
+                        harness,
+                        installed,
+                        latest: latest.to_owned(),
+                        noticed: false,
+                    });
+                } else if this._closing.is_none() {
+                    this.forget(|update| update.harness == harness);
+                }
+                cx.notify();
+            });
+        });
+        self.looks.insert(harness, look);
+    }
+    fn forget(&mut self, gone: impl Fn(&Update) -> bool) {
+        let (left, kept) = std::mem::take(&mut self.updates)
+            .into_iter()
+            .partition(gone);
+        self.updates = kept;
+        let left: Vec<Update> = left;
+        for update in left {
+            self.rows.remove(&update.harness);
+            self.orbs.remove(&update.harness);
+        }
+    }
+    fn noticed(&self) -> impl Iterator<Item = &Update> {
+        self.updates.iter().filter(|update| update.noticed)
+    }
     pub fn visible(&self) -> bool {
-        !self.updates.is_empty()
+        self.noticed().next().is_some()
     }
     fn busy(&self) -> bool {
-        self.rows
-            .values()
-            .any(|row| matches!(row, RowState::Updating))
+        self.noticed()
+            .any(|update| matches!(self.rows.get(&update.harness), Some(RowState::Updating)))
     }
     fn dismiss(&mut self, cx: &mut Context<Self>) {
         if self.busy() {
             return;
         }
-        self.updates.clear();
-        self.rows.clear();
-        self.orbs.clear();
+        let updated: Vec<HarnessId> = self
+            .rows
+            .iter()
+            .filter(|(_, row)| matches!(row, RowState::Updated(_)))
+            .map(|(harness, _)| *harness)
+            .collect();
+        self.forget(|update| update.noticed && updated.contains(&update.harness));
+        for update in &mut self.updates {
+            update.noticed = false;
+        }
         self._closing = None;
         cx.notify();
     }
@@ -283,9 +363,8 @@ impl Updates {
                         .update(cx, |this, cx| {
                             this.closing_in = seconds;
                             if seconds == 0 {
-                                this.updates.clear();
-                                this.rows.clear();
-                                this.orbs.clear();
+                                this.forget(|update| update.noticed);
+                                this._closing = None;
                             }
                             cx.notify();
                         })
@@ -299,11 +378,70 @@ impl Updates {
         cx.notify();
     }
     fn all_updated(&self) -> bool {
-        !self.updates.is_empty()
+        self.visible()
             && self
-                .updates
-                .iter()
+                .noticed()
                 .all(|update| matches!(self.rows.get(&update.harness), Some(RowState::Updated(_))))
+    }
+    pub fn problem(&self, harness: HarnessId) -> Option<&str> {
+        match self.rows.get(&harness)? {
+            RowState::Failed(error) | RowState::Uncertain { error, .. } => Some(error),
+            RowState::Updating | RowState::Updated(_) => None,
+        }
+    }
+    pub fn control(updates: &Entity<Self>, harness: HarnessId, cx: &App) -> Option<AnyElement> {
+        let look = *minicode_ui::theme(cx);
+        let this = updates.read(cx);
+        let update = this
+            .updates
+            .iter()
+            .find(|update| update.harness == harness)?;
+        let state = this.rows.get(&harness);
+        let row = div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap_2()
+            .text_step(PX_11);
+        if let Some(RowState::Updated(version)) = state {
+            return Some(
+                row.text_color(look.done)
+                    .child(format!("Updated to {version}"))
+                    .into_any_element(),
+            );
+        }
+        let updating = matches!(state, Some(RowState::Updating));
+        let online = crate::settings::remaining::online(&this.machine, cx);
+        let owner = updates.downgrade();
+        Some(
+            row.child(
+                div()
+                    .font_family(minicode_ui::font::mono_family(cx))
+                    .text_color(look.text_secondary)
+                    .child(format!("{} → {}", update.installed, update.latest)),
+            )
+            .child(
+                super::button(
+                    format!("update-cli-{harness}"),
+                    state_label(state),
+                    false,
+                    !online || updating,
+                    cx,
+                )
+                .on_click(move |_, _, cx| {
+                    let _ = owner.update(cx, |this, cx| this.start(harness, cx));
+                }),
+            )
+            .into_any_element(),
+        )
+    }
+}
+
+fn state_label(state: Option<&RowState>) -> &'static str {
+    match state {
+        Some(RowState::Updating) => "Updating",
+        Some(RowState::Failed(_) | RowState::Uncertain { .. }) => "Retry",
+        _ => "Update",
     }
 }
 
@@ -326,8 +464,7 @@ impl Render for Updates {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let look = *minicode_ui::theme(cx);
         let pending: Vec<_> = self
-            .updates
-            .iter()
+            .noticed()
             .filter(|update| {
                 !matches!(
                     self.rows.get(&update.harness),
@@ -340,7 +477,7 @@ impl Render for Updates {
         let mut shell = NoticeShell::new(
             "harness-updates",
             "Harness updates",
-            if self.updates.len() == 1 {
+            if self.noticed().count() == 1 {
                 "Harness update available"
             } else {
                 "Harness updates available"
@@ -362,7 +499,7 @@ impl Render for Updates {
                 ),
             );
         }
-        for update in &self.updates {
+        for update in self.noticed() {
             let harness = update.harness;
             let state = self.rows.get(&harness);
             let mut row = NoticeRow::new(
@@ -395,11 +532,7 @@ impl Render for Updates {
                     .child(
                         super::button(
                             format!("update-harness-{harness}"),
-                            match state {
-                                Some(RowState::Updating) => "Updating",
-                                Some(RowState::Failed(_) | RowState::Uncertain { .. }) => "Retry",
-                                _ => "Update",
-                            },
+                            state_label(state),
                             false,
                             !online || matches!(state, Some(RowState::Updating)),
                             cx,
@@ -450,9 +583,8 @@ impl Render for Updates {
                 self.closing_in
             ));
         } else if self
-            .rows
-            .values()
-            .any(|row| matches!(row, RowState::Updated(_)))
+            .noticed()
+            .any(|update| matches!(self.rows.get(&update.harness), Some(RowState::Updated(_))))
         {
             shell = shell.footer("CLI update complete.");
         }

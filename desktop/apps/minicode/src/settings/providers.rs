@@ -14,6 +14,8 @@ use minicode_kernel::error::ErrorCode;
 use minicode_ui::{Field, FieldEvent, FieldKind};
 
 use crate::machine::Machine;
+use crate::notices::updates::Updates;
+use minicode_app_core::machine_settings::Data;
 
 enum CliInspectionIssue {
     Missing,
@@ -55,7 +57,9 @@ pub struct ProvidersPage {
     menu_anchor: [minicode_ui::popover::AnchorSlot; 2],
     _edited: Vec<Subscription>,
     online: bool,
+    updates: Entity<Updates>,
     _status: Subscription,
+    _updates: Subscription,
 }
 
 impl ProvidersPage {
@@ -106,6 +110,9 @@ impl ProvidersPage {
                 )
             })
             .collect();
+        let data = Data::shared(machine.clone(), cx);
+        let updates = Updates::shared(machine.clone(), data, cx);
+        let updated = cx.observe(&updates, |_, _, cx| cx.notify());
         let mut page = Self {
             machine,
             harness,
@@ -128,7 +135,9 @@ impl ProvidersPage {
             menu_anchor: Default::default(),
             _edited: edited,
             online,
+            updates,
             _status: status,
+            _updates: updated,
         };
         page.follow_settings(cx);
         page.inspect(None, cx);
@@ -315,6 +324,7 @@ impl ProvidersPage {
                 match result {
                     Ok((saved, binary)) => {
                         page.settings.accept(saved.saved, saved.revision);
+                        page.look_for_update(&binary, cx);
                         page.binary = Some(binary);
                         page.cli_issue = None;
                         page.dialog = None;
@@ -391,6 +401,14 @@ impl ProvidersPage {
         }));
     }
 
+    fn look_for_update(&self, binary: &ProviderBinary, cx: &mut Context<Self>) {
+        if let Some(installed) = &binary.version {
+            self.updates.update(cx, |updates, cx| {
+                updates.look(self.harness, installed, cx);
+            });
+        }
+    }
+
     pub fn inspect(&mut self, binary_path: Option<String>, cx: &mut Context<Self>) {
         if self.busy {
             return;
@@ -414,6 +432,7 @@ impl ProvidersPage {
                 page.sync_disabled(cx);
                 match result {
                     Ok(binary) => {
+                        page.look_for_update(&binary, cx);
                         page.binary = Some(binary);
                     }
                     Err(CommandError::Server(error)) => {
