@@ -222,6 +222,9 @@ impl LiveState {
     }
 }
 
+#[cfg(test)]
+pub(crate) type SubscribePause = Arc<Mutex<Option<(Arc<Notify>, Arc<Notify>)>>>;
+
 #[derive(Clone)]
 pub struct JobsService {
     pub(crate) store: JobStore,
@@ -235,7 +238,7 @@ pub struct JobsService {
     pub(crate) live: Arc<Mutex<LiveState>>,
     pub(crate) devices: Arc<DevicesState>,
     #[cfg(test)]
-    pub(crate) subscribe_after_list_pause: Arc<Mutex<Option<(Arc<Notify>, Arc<Notify>)>>>,
+    pub(crate) subscribe_after_list_pause: SubscribePause,
 }
 
 impl JobsService {

@@ -29,6 +29,15 @@ const OUTBOX_SELECT: &str = "SELECT seq, child_id, kind, command_id, payload, st
     target_command_id, state, created_at
     FROM remote_agent_outbox";
 
+struct SendAdmitRow {
+    parent_id: String,
+    state_raw: String,
+    remote_sid: Option<String>,
+    removed: i64,
+    deleted: i64,
+    last_error: Option<String>,
+}
+
 #[derive(Debug)]
 enum SendAdmitReject {
     TreePaused,
@@ -62,25 +71,31 @@ impl RemoteAgentsStore {
             .store
             .write(
                 move |tx| -> Result<Result<(), SendAdmitReject>, StoreError> {
-                    let row: Option<(String, String, Option<String>, i64, i64, Option<String>)> =
-                        tx.prepare_cached(
+                    let row: Option<SendAdmitRow> = tx
+                        .prepare_cached(
                             "SELECT parent_session_id, state, remote_session_id, machine_removed,
                                 session_deleted, last_error
                          FROM remote_agent_links WHERE child_id = ?1",
                         )?
                         .query_row([&cid], |row| {
-                            Ok((
-                                row.get(0)?,
-                                row.get(1)?,
-                                row.get(2)?,
-                                row.get(3)?,
-                                row.get(4)?,
-                                row.get(5)?,
-                            ))
+                            Ok(SendAdmitRow {
+                                parent_id: row.get(0)?,
+                                state_raw: row.get(1)?,
+                                remote_sid: row.get(2)?,
+                                removed: row.get(3)?,
+                                deleted: row.get(4)?,
+                                last_error: row.get(5)?,
+                            })
                         })
                         .optional()?;
-                    let Some((parent_id, state_raw, remote_sid, removed, deleted, last_error)) =
-                        row
+                    let Some(SendAdmitRow {
+                        parent_id,
+                        state_raw,
+                        remote_sid,
+                        removed,
+                        deleted,
+                        last_error,
+                    }) = row
                     else {
                         return Ok(Err(SendAdmitReject::NotFound));
                     };
