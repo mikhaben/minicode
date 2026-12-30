@@ -164,6 +164,8 @@ impl SessionView {
         self.agent_feeds
             .follow_again(&machine, &self.key.session_id, cx);
         self.refresh_agents(cx);
+        self.composer
+            .update(cx, |composer, cx| composer.follow_session_jobs_again(cx));
         self.connection_hold.history.clear_recovery();
         if !matches!(self.reading, Reading::Failed(_)) {
             self.resume_history_load(cx);

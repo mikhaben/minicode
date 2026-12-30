@@ -1,10 +1,11 @@
-use gpui::{AppContext, Context, Entity, Window};
+use gpui::{App, AppContext, Context, Entity, Window};
 use minicode_app_client::rules::labels::session_display_title;
 use minicode_ui::icon::HugeIcon;
 
 use super::Workspace;
 use crate::jobs::JobsView;
 use crate::machine::Machine;
+use crate::machine_services::MachineServices;
 use crate::scope::unscoped;
 
 pub struct JobsSurface {
@@ -62,14 +63,35 @@ impl Workspace {
         view
     }
 
-    pub(crate) fn jobs_machine_identity(&self, env: Option<&str>) -> (Option<String>, HugeIcon) {
+    pub(crate) fn jobs_machine_identity(
+        &self,
+        env: Option<&str>,
+        cx: &App,
+    ) -> (Option<String>, HugeIcon) {
         let name = match env {
             None => Some(self.local_name()),
-            Some(env) => self
-                .machine_rows
-                .iter()
-                .find(|machine| machine.environment_id == env)
-                .map(|machine| machine.name.clone()),
+            Some(env) => {
+                let peer = cx.try_global::<MachineServices>().and_then(|services| {
+                    services
+                        .peers
+                        .read(cx)
+                        .rows
+                        .iter()
+                        .find(|peer| peer.environment_id == env)
+                });
+                let name = if let Some(peer) = peer {
+                    self.identity_name(Some(env), &peer.name, true)
+                } else if let Some(row) = self
+                    .machine_rows
+                    .iter()
+                    .find(|machine| machine.environment_id == env)
+                {
+                    self.identity_name(Some(env), &row.name, false)
+                } else {
+                    self.identity_name(Some(env), "", true)
+                };
+                (!name.is_empty()).then_some(name)
+            }
         };
         let icon = self
             .identity_icon(env)

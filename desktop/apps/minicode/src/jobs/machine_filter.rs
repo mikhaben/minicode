@@ -32,7 +32,7 @@ impl JobsView {
             .workspace
             .as_ref()
             .and_then(|workspace| workspace.upgrade())
-            .map(|workspace| workspace.read(cx).jobs_machine_identity(scoped_env));
+            .map(|workspace| workspace.read(cx).jobs_machine_identity(scoped_env, cx));
         let (name, icon) = identity.unwrap_or((
             None,
             if scoped_env.is_none() {

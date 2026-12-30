@@ -64,6 +64,23 @@ fn machine_scope(machine: &MachineId) -> Scope {
 }
 
 impl SessionJobs {
+    fn acquire(
+        feed: &Entity<Leases<JobsActiveTopic>>,
+        owner: &Machine,
+        id: &MachineId,
+        cx: &mut Context<Composer>,
+    ) -> Lease {
+        feed.update(cx, |feed, cx| {
+            feed.acquire(
+                &owner.machines,
+                id,
+                String::new(),
+                JobsActiveParams { app: None },
+                cx,
+            )
+        })
+    }
+
     fn rows_for(&self, machine: &MachineId, state: &JobsActiveState) -> Vec<SessionJob> {
         let agents = self.agents.get(machine);
         let scope = machine_scope(machine);
@@ -114,17 +131,9 @@ impl SessionJobs {
         self.actions.retain(|id, _| wanted.contains(id));
         for id in wanted {
             self.actions.entry(id.clone()).or_default();
-            self.leases.entry(id.clone()).or_insert_with(|| {
-                self.feed.update(cx, |feed, cx| {
-                    feed.acquire(
-                        &self.owner.machines,
-                        &id,
-                        String::new(),
-                        JobsActiveParams { app: None },
-                        cx,
-                    )
-                })
-            });
+            self.leases
+                .entry(id.clone())
+                .or_insert_with(|| Self::acquire(&self.feed, &self.owner, &id, cx));
         }
         true
     }
@@ -229,6 +238,15 @@ impl Composer {
         jobs.sync_leases(cx);
         jobs.refresh(cx);
         self.session_jobs = Some(jobs);
+    }
+
+    pub(crate) fn follow_session_jobs_again(&mut self, cx: &mut Context<Self>) {
+        if let Some(jobs) = &mut self.session_jobs {
+            let id = jobs.owner.id.clone();
+            let lease = SessionJobs::acquire(&jobs.feed, &jobs.owner, &id, cx);
+            jobs.leases.insert(id, lease);
+            jobs.refresh(cx);
+        }
     }
 
     pub(crate) fn set_session_job_agents(

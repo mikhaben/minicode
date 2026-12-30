@@ -361,7 +361,7 @@ mod tests {
             });
             cx.notify();
         });
-        fixture.workspace().update(cx, |workspace, _| {
+        fixture.workspace().update(cx, |workspace, cx| {
             workspace.machine_rows.push(
                 serde_json::from_value(serde_json::json!({
                     "id": "synthetic-ssh-entry",
@@ -378,11 +378,11 @@ mod tests {
                 r#"{"synthetic-ssh":{"identityName":"Named SSH host"},"synthetic-peer-only":{"hostName":"peer.local"}}"#,
             )));
             assert_eq!(
-                workspace.jobs_machine_identity(Some("synthetic-ssh")).0.as_deref(),
+                workspace.jobs_machine_identity(Some("synthetic-ssh"), cx).0.as_deref(),
                 Some("Named SSH host"),
             );
             assert_eq!(
-                workspace.jobs_machine_identity(Some("synthetic-peer-only")).0.as_deref(),
+                workspace.jobs_machine_identity(Some("synthetic-peer-only"), cx).0.as_deref(),
                 Some("peer.local"),
             );
         });
