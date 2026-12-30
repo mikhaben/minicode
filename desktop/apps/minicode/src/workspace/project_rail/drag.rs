@@ -262,6 +262,22 @@ impl Workspace {
             .collect()
     }
 
+    pub(crate) fn project_rail(&self) -> &ProjectRail {
+        &self.projects
+    }
+
+    pub(crate) fn reorder_picked_projects(&mut self, order: &[String], cx: &mut Context<Self>) {
+        let paths = self
+            .sessions
+            .projects()
+            .iter()
+            .map(|project| project.cwd.clone())
+            .chain(order.iter().cloned())
+            .collect::<Vec<_>>();
+        self.projects.order = sync_order(&self.projects.order, &paths);
+        self.reorder_listed_projects(order, cx);
+    }
+
     pub(in crate::workspace) fn reorder_listed_projects(
         &mut self,
         order: &[String],

@@ -19,6 +19,7 @@ use std::rc::Rc;
 
 mod plain;
 mod popover;
+mod reorder;
 
 use crate::project_appearance::{MarkPlace, project_mark};
 use crate::rail::ProjectMark;
@@ -30,6 +31,7 @@ use minicode_ui::type_scale::{PX_11, PX_12, TextStep, TypeScaled};
 const POPOVER_GAP: f32 = 4.;
 const POPOVER_WIDTH: f32 = 286.;
 const POPOVER_MAX: f32 = 380.;
+const ROW_HEIGHT: f32 = 30.;
 const TRIGGER_HEIGHT: f32 = 26.;
 const TRIGGER_COMPACT: f32 = 32.;
 const TRIGGER_GAP: f32 = 6.;
@@ -164,16 +166,20 @@ pub fn project_label(path: &str) -> String {
     }
 }
 
+fn unregistered(cwd: &str, projects: &[PickerProject]) -> bool {
+    looks_like_project(cwd)
+        && !projects
+            .iter()
+            .any(|project| same_project_path(&project.path, cwd))
+}
+
 pub fn ordered_projects(
     cwd: &str,
     projects: &[PickerProject],
     current: impl FnOnce() -> PickerProject,
 ) -> Vec<PickerProject> {
-    let listed = projects
-        .iter()
-        .any(|project| same_project_path(&project.path, cwd));
     let mut all = Vec::with_capacity(projects.len() + 1);
-    if looks_like_project(cwd) && !listed {
+    if unregistered(cwd, projects) {
         all.push(current());
     }
     all.extend(projects.iter().filter(|project| project.listed).cloned());
@@ -228,6 +234,8 @@ pub struct ProjectPicker {
     context_menu: Option<ContextMenu>,
     row_anchors: RefCell<HashMap<String, AnchorSlot>>,
     menu_observer: Option<Subscription>,
+    workspace: Option<gpui::WeakEntity<crate::workspace::Workspace>>,
+    drag: reorder::ProjectDrag,
     _query: Subscription,
 }
 
@@ -277,6 +285,8 @@ impl ProjectPicker {
             context_menu: None,
             row_anchors: RefCell::new(HashMap::new()),
             menu_observer: None,
+            workspace: None,
+            drag: Default::default(),
             _query: typed,
         }
     }
@@ -374,13 +384,12 @@ impl ProjectPicker {
                 .current_mark
                 .clone()
                 .unwrap_or_else(|| plain_mark(&self.cwd)),
-            listed: true,
+            listed: false,
         }
     }
 
     fn shown(&self, cx: &App) -> Vec<PickerProject> {
-        let ordered = ordered_projects(&self.cwd, &self.projects(cx), || self.current());
-        filter_projects(ordered, self.query.read(cx).text())
+        filter_projects(self.choices(cx), self.query.read(cx).text())
     }
 
     fn all_shown(&self, cx: &App) -> bool {
@@ -398,6 +407,8 @@ impl ProjectPicker {
                     }),
                 );
         }
+        self.workspace = crate::window::workspace_in(window.window_handle(), cx)
+            .map(|workspace| workspace.downgrade());
         self.open = true;
         self.active = 0;
         self.query.update(cx, |field, cx| field.set_text("", cx));
@@ -409,6 +420,7 @@ impl ProjectPicker {
 
     pub fn close(&mut self, cx: &mut Context<Self>) {
         self.open = false;
+        self.drag = Default::default();
         self.active = 0;
         self.query.update(cx, |field, cx| field.set_text("", cx));
         cx.notify();
@@ -648,7 +660,9 @@ impl ProjectPicker {
 }
 
 impl Render for ProjectPicker {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.follow_drag(cx);
+        self.settle_drag(window, cx);
         let theme = *theme(cx);
         let trigger = self.trigger(&theme, cx);
         let popover = (self.open && !self.names_any_folder).then(|| self.popover(&theme, cx));
@@ -670,6 +684,8 @@ impl Render for ProjectPicker {
             .child(trigger)
             .children(popover)
             .children(plain)
+            .children(self.lifted_row(&theme, cx))
+            .children(self.drag_listeners(cx))
             .child(self.project_menu.clone())
     }
 }

@@ -8,7 +8,6 @@ use crate::project_picker::project_label;
 use crate::quick_composer::launch::RefusedLaunch;
 use crate::quick_composer::{LAST_PROJECT_KEY, QuickHost, QuickProject, panel};
 use crate::settings::runtime::SettingsRuntime;
-use minicode_app_client::rules::workspace_tabs::same_project_path;
 use minicode_display::paths::looks_like_project;
 
 impl Workspace {
@@ -26,14 +25,7 @@ impl Workspace {
                 mark: project_mark(project),
             })
             .collect();
-        projects.sort_by_key(|project: &QuickProject| {
-            self.projects
-                .pinned
-                .iter()
-                .chain(&self.projects.order)
-                .position(|path| same_project_path(path, &project.cwd))
-                .unwrap_or(usize::MAX)
-        });
+        self.projects.arrange(&mut projects, |project| &project.cwd);
         projects
     }
 

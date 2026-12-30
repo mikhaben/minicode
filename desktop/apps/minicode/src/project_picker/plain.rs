@@ -60,22 +60,23 @@ impl ProjectPicker {
 
     pub(super) fn plain_menu(&self, cx: &mut Context<Self>) -> ActionMenu {
         let closed = cx.weak_entity();
-        let projects = self.projects(cx);
+        let projects = self.listed(cx);
         let initial = projects
             .iter()
-            .filter(|project| project.listed)
             .position(|project| same_project_path(&project.path, &self.cwd))
             .unwrap_or(0);
         let entries = projects
             .iter()
-            .filter(|project| project.listed)
-            .map(|project| {
+            .zip(self.movable(&projects, cx))
+            .map(|(project, movable)| {
                 let picker = cx.weak_entity();
+                let dragged = picker.clone();
+                let dragged_path = project.path.clone();
                 let path = project.path.clone();
                 let mark_path = path.clone();
                 let mark = project.mark.clone();
                 let current = same_project_path(&path, &self.cwd);
-                MenuItem::new(project.label.clone(), move |window, cx| {
+                let item = MenuItem::new(project.label.clone(), move |window, cx| {
                     let _ = picker.update(cx, |picker, cx| {
                         picker.close(cx);
                         if !current {
@@ -92,7 +93,15 @@ impl ProjectPicker {
                         .children(project_mark(&mark, px(16.), MarkPlace::Leading, cx))
                         .into_any_element()
                 })
-                .selected(current)
+                .selected(current);
+                if !movable {
+                    return item.into();
+                }
+                item.wrap(move |row, cx| {
+                    dragged
+                        .update(cx, |picker, cx| picker.draggable(row, &dragged_path, cx))
+                        .unwrap_or_else(|_| div().into_any_element())
+                })
                 .into()
             })
             .collect::<Vec<MenuEntry>>();
@@ -122,6 +131,7 @@ impl ProjectPicker {
         .width(px(240.))
         .max_height(px(320.))
         .initial_active(initial)
+        .track_scroll(&self.drag.scroll)
         .align(Align::Start)
         .when(self.activity.is_keyboard(), |menu| {
             menu.opened_by_keyboard()

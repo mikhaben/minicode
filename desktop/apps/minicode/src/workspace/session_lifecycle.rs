@@ -451,14 +451,8 @@ impl Workspace {
             .iter()
             .map(Self::picker_project)
             .collect::<Vec<_>>();
-        projects.sort_by_key(|project| {
-            self.projects
-                .pinned
-                .iter()
-                .chain(&self.projects.order)
-                .position(|path| same_project_path(path, &project.path))
-                .unwrap_or(usize::MAX)
-        });
+        self.projects
+            .arrange(&mut projects, |project| &project.path);
         projects
     }
 

@@ -23,7 +23,7 @@ the running app, and its traps. The tools that drive the app are in
 | Recover native source, paired-peer and SSH connections | [connections.md](connections.md) | ticketed peer transport, network return, wake, window activation or liveness changes |
 | Name, protect and clean up a machine's worktrees | [worktrees.md](worktrees.md) | branch naming, cleanup rules, local-file policy or removal activity changes |
 | Open and edit files from Explorer, preview documents and images | [files.md](files.md) | file opening, source/preview mode, language recognition or unreadable files change |
-| Give a Minicode project a name, colour and None, Icon, Mascot or Logo mark | [projects.md](projects.md) | the Project appearance popover or any place that draws a project mark changes |
+| Give a Minicode project a name, colour and None, Icon, Mascot or Logo mark, or drag projects into order on desktop | [projects.md](projects.md) | the Project appearance popover, any place that draws a project mark, the project pickers or the saved project order changes |
 | How long ago, dates, clock times and durations in both apps | [time.md](time.md) | any screen shows a time, or a time rule or its wording changes |
 | Minicode desktop's History tab: commit graph, author avatars and the author card | [history.md](history.md) | `git.history`, `git.commitAuthors`, the lane graph or the History tab's columns change |
 | Minicode Widget: usage rings in a screen-edge notch, account cards and its Settings | [minicode-widget.md](minicode-widget.md) | the widget app, its readings, notch, card, Settings or installer change |
@@ -31,4 +31,4 @@ the running app, and its traps. The tools that drive the app are in
 Sweep order for a broad check: chat, visuals, plugins, session notes, approval, providers, accounts, sessions, automations, connections, worktrees, files, projects, time, history, minicode-widget, notes, inbox, search.
 
 Not mapped yet: the Changes tab, Terminal,
-other Settings pages, projects beyond their appearance, MiniBot's other screens, and other phone screens.
+other Settings pages, projects beyond their appearance and order, MiniBot's other screens, and other phone screens.
