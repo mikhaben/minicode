@@ -438,6 +438,14 @@ pub(crate) enum ModePlan {
 
 pub(crate) fn mode_plan(selector: Option<&Selector>, runtime_mode: RuntimeMode) -> ModePlan {
     if runtime_mode == RuntimeMode::FullAccess {
+        let Some(selector) = selector else {
+            return ModePlan::Keep;
+        };
+        if AUTO_MODES.contains(&selector.current.as_str())
+            && let Some(mode) = ASKING_MODES.iter().find(|mode| selector.offers(mode))
+        {
+            return ModePlan::Set((*mode).to_owned());
+        }
         return ModePlan::Keep;
     }
     let Some(selector) = selector else {

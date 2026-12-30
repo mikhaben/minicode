@@ -511,3 +511,41 @@ fn fork_capability_is_read_from_session_capabilities() {
     }));
     assert!(!disabled.fork);
 }
+
+#[test]
+fn full_access_leaves_auto_mode_and_keeps_default_or_absent() {
+    let from_auto = SessionConfig::read(&json!({
+        "configOptions": [{
+            "id": "mode",
+            "category": "mode",
+            "type": "select",
+            "currentValue": "auto",
+            "options": [
+                {"value": "default", "name": "Default"},
+                {"value": "auto", "name": "Auto"}
+            ]
+        }]
+    }));
+    assert_eq!(
+        mode_plan(from_auto.mode.as_ref(), RuntimeMode::FullAccess),
+        ModePlan::Set("default".into())
+    );
+
+    let from_default = SessionConfig::read(&json!({
+        "configOptions": [{
+            "id": "mode",
+            "category": "mode",
+            "type": "select",
+            "currentValue": "default",
+            "options": [
+                {"value": "default", "name": "Default"},
+                {"value": "auto", "name": "Auto"}
+            ]
+        }]
+    }));
+    assert_eq!(
+        mode_plan(from_default.mode.as_ref(), RuntimeMode::FullAccess),
+        ModePlan::Keep
+    );
+    assert_eq!(mode_plan(None, RuntimeMode::FullAccess), ModePlan::Keep);
+}
