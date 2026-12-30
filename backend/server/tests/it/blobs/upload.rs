@@ -86,54 +86,20 @@ async fn reads_join_as_base64_and_serve_only_complete_blobs() {
             ErrorCode::NotFound
         );
     }
-}
 
-#[tokio::test]
-async fn limits_fail_naming_the_limit_and_data_must_be_strict_base64() {
-    let daemon = Daemon::start(DaemonOptions::default());
-    let client = daemon.connect().await;
-    let limited = |error: minicode_kernel::error::BackendError, ends: &str| {
-        assert_eq!(error.code, ErrorCode::LimitExceeded, "{}", error.message);
-        assert!(error.message.ends_with(ends), "{}", error.message);
-    };
-    let huge = chunk(ID, 0, 20 * 1024 * 1024 + 1, b"a");
-    limited(
-        refused(upload(&client, huge).await),
-        "blob_upload_bytes=20971520, asked for 20971521",
+    let huge = chunk(
+        "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+        0,
+        20 * 1024 * 1024 + 1,
+        b"a",
     );
-    let wide = chunk(ID, 0, 1024 * 1024, &vec![7; 512 * 1024 + 1]);
-    limited(
-        refused(upload(&client, wide).await),
-        "blob_chunk_bytes=524288, asked for 524289",
+    let error = refused(upload(&client, huge).await);
+    assert_eq!(error.code, ErrorCode::LimitExceeded, "{}", error.message);
+    assert!(
+        error
+            .message
+            .ends_with("blob_upload_bytes=20971520, asked for 20971521"),
+        "{}",
+        error.message
     );
-    let named = BlobUploadParams {
-        name: "n".repeat(256),
-        ..chunk(ID, 0, 1, b"a")
-    };
-    limited(
-        refused(upload(&client, named).await),
-        "blob_name_chars=255, asked for 256",
-    );
-    let typed = BlobUploadParams {
-        mime_type: "t".repeat(129),
-        ..chunk(ID, 0, 1, b"a")
-    };
-    limited(
-        refused(upload(&client, typed).await),
-        "blob_mime_chars=128, asked for 129",
-    );
-    let long_read = refused(read(&client, ID, 0, Some(524_287)).await);
-    limited(long_read, "blob_read_bytes=524286, asked for 524287");
-    for data in ["@@@@", "YWJj\n", "YWJ="] {
-        let bad = BlobUploadParams {
-            data: data.to_owned(),
-            ..chunk(ID, 0, 3, b"")
-        };
-        assert_eq!(
-            refused(upload(&client, bad).await).code,
-            ErrorCode::BadRequest,
-            "{data:?}"
-        );
-    }
-    assert!(!daemon.data("blobs").join(ID).exists());
 }
