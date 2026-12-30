@@ -95,14 +95,8 @@ async fn a_logo_set_on_the_machine_reaches_every_client_of_its_app_by_revision_a
         (error.code, error.reason.as_deref()),
         (ErrorCode::NotFound, Some("logo_not_found"))
     );
-}
 
-#[tokio::test(flavor = "multi_thread")]
-async fn a_logo_of_an_image_type_this_daemon_does_not_know_is_refused_naming_the_known_ones() {
-    let flow = Flow::start(&[]);
-    let client = flow.daemon.connect().await;
-    let project = flow.open_project(&client).await;
-    let refused = client
+    let unknown = minicode
         .call::<ProjectsLogoSet>(ProjectLogoSetParams {
             project_id: project.id.clone(),
             content_type: ProjectLogoType::Unknown,
@@ -110,8 +104,8 @@ async fn a_logo_of_an_image_type_this_daemon_does_not_know_is_refused_naming_the
             app: None,
         })
         .await;
-    let Err(CallError::Server(error)) = refused else {
-        panic!("a logo of an unknown type was kept: {refused:?}");
+    let Err(CallError::Server(error)) = unknown else {
+        panic!("a logo of an unknown type was kept: {unknown:?}");
     };
     assert_eq!(
         (error.code, error.reason.as_deref(), error.message.as_str()),

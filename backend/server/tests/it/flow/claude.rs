@@ -568,6 +568,13 @@ async fn duplicate_command_replays_its_receipt() {
         .await;
     let again = send(&client, "send-1", &session, "First").await.unwrap();
     assert_eq!(again, first, "a retry answers with the stored receipt");
+    match send(&client, "send-1", &session, "Something else").await {
+        Err(CallError::Server(error)) => {
+            assert_eq!(error.code, ErrorCode::Conflict, "{error:?}");
+            assert_eq!(error.reason.as_deref(), Some("command_signature_mismatch"));
+        }
+        other => panic!("a reused id with other input must conflict, got {other:?}"),
+    }
 
     send(&client, "send-2", &session, "Second").await.unwrap();
     let value = follower
@@ -577,27 +584,6 @@ async fn duplicate_command_replays_its_receipt() {
         .await;
     assert_eq!(texts(value, "user"), ["First", "Second"]);
     assert_eq!(user_texts(&flow.fake.log()), ["First", "Second"]);
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn changed_payload_under_one_command_id_conflicts() {
-    let flow = Flow::start(&["flow/turn.jsonl"]);
-    let client = flow.daemon.connect().await;
-    let project = flow.open_project(&client).await;
-    let session = create(&client, "create-1", &project).await;
-    let mut follower = Follower::new(&client, &session).await;
-    send(&client, "send-1", &session, "Say hello")
-        .await
-        .unwrap();
-    follower.until("the turn to settle", settled_hello).await;
-    match send(&client, "send-1", &session, "Something else").await {
-        Err(CallError::Server(error)) => {
-            assert_eq!(error.code, ErrorCode::Conflict, "{error:?}");
-            assert_eq!(error.reason.as_deref(), Some("command_signature_mismatch"));
-        }
-        other => panic!("a reused id with other input must conflict, got {other:?}"),
-    }
-    assert_eq!(user_texts(&flow.fake.log()), ["Say hello"]);
 }
 
 #[tokio::test(flavor = "multi_thread")]

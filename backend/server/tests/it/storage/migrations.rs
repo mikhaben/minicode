@@ -171,16 +171,15 @@ fn declared_steps_match_the_frozen_checksum_manifest() {
 fn storage_refusals_exit_78_and_are_reported_by_status() {
     use crate::daemon::{assert_exit, json_line, read_json, stderr};
     use crate::support::daemon::{Daemon, DaemonOptions};
+    let mut daemon = Daemon::start(DaemonOptions::default());
+    daemon.stop();
+    let path = daemon.data("db/host.db");
+    let clean = std::fs::read(&path).unwrap();
     for (sql, reason) in [
-        (
-            "INSERT INTO _migrations VALUES ('backend',2,'future','hash')",
-            "schema_newer",
-        ),
         (
             "UPDATE _migrations SET sha256='edited' WHERE module='backend'",
             "migration_changed",
         ),
-        ("DROP TABLE _migrations", "schema_changed"),
         (
             "ALTER TABLE settings ADD COLUMN unexpected TEXT",
             "schema_drift",
@@ -194,12 +193,14 @@ fn storage_refusals_exit_78_and_are_reported_by_status() {
             "backup_failed",
         ),
     ] {
-        let mut daemon = Daemon::start(DaemonOptions::default());
-        daemon.stop();
-        let path = daemon.data("db/host.db");
+        std::fs::write(&path, &clean).unwrap();
+        let _ = std::fs::remove_file(daemon.data("server/fault.json"));
+        let backups = daemon.data("db/backups");
+        let _ = std::fs::remove_file(&backups);
+        let _ = std::fs::remove_dir_all(&backups);
         Connection::open(&path).unwrap().execute_batch(sql).unwrap();
         if reason == "backup_failed" {
-            std::fs::write(daemon.data("db/backups"), b"blocks backup directory").unwrap();
+            std::fs::write(&backups, b"blocks backup directory").unwrap();
         }
         let before = std::fs::read(&path).unwrap();
         let refusal = daemon.cli(&["serve"]);

@@ -305,22 +305,6 @@ async fn another_app_is_refused() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn the_home_project_is_listed_for_minibot() {
-    let flow = Flow::start(&[]);
-    let bot = flow.daemon.connect_app(MINIBOT).await;
-    let home = ensure(&bot).await;
-    let projects = bot
-        .call::<ProjectsList>(ProjectsListParams::default())
-        .await
-        .unwrap();
-    let project = projects
-        .iter()
-        .find(|project| project.id == home.project_id)
-        .unwrap_or_else(|| panic!("{projects:?}"));
-    assert!(!project.unlisted, "{project:?}");
-}
-
-#[tokio::test(flavor = "multi_thread")]
 async fn a_failed_instruction_file_saves_nothing() {
     let flow = Flow::start(&[]);
     let bot = flow.daemon.connect_app(MINIBOT).await;
@@ -389,6 +373,7 @@ async fn the_home_cwd_is_the_projects_through_a_linked_data_dir() {
         .iter()
         .find(|project| project.id == home.project_id)
         .unwrap_or_else(|| panic!("{projects:?}"));
+    assert!(!project.unlisted, "{project:?}");
     assert_eq!(home.cwd, project.cwd);
     assert_ne!(home.cwd, daemon.data("minibot").to_string_lossy());
     let mut topic = bot

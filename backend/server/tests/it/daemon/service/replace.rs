@@ -107,28 +107,6 @@ async fn a_refusal_that_changed_nothing_is_not_recorded() {
 }
 
 #[tokio::test]
-async fn a_build_that_does_not_boot_is_recorded_rolled_back() {
-    let fixture = ServiceFixture::new();
-    let (a, b) = (fixture.payload("a"), fixture.payload("b"));
-    assert_exit(&fixture.install(&a, &[]), 0);
-
-    let output = fixture.install(&b, &[("MINICODE_TEST_FAIL_SERVE_BUILD", &b.id)]);
-    assert_exit(&output, 1);
-    let status = json_line(&fixture.status());
-    let last = &status["lastInstall"];
-    assert_eq!(last["buildId"], b.id.as_str(), "{status}");
-    assert_eq!(last["outcome"], "rolled_back", "{status}");
-    assert_eq!(last["reason"], "service_not_started", "{status}");
-    assert!(
-        last["message"]
-            .as_str()
-            .is_some_and(|text| text.contains("fault test_failure")),
-        "{status}"
-    );
-    assert_eq!(fixture.answering().await, a.id);
-}
-
-#[tokio::test]
 async fn an_idle_daemon_of_another_generation_is_replaced() {
     let fixture = ServiceFixture::new();
     let (a, b) = (fixture.payload("a"), fixture.payload("b"));

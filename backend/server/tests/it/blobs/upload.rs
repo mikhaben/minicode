@@ -32,39 +32,32 @@ async fn read(
     client.call::<BlobsRead>(params).await
 }
 
-fn uploaded(offset: u64, complete: bool) -> BlobUploadResult {
-    BlobUploadResult {
-        id: ID.to_owned(),
-        offset,
-        complete,
-    }
-}
-
 #[tokio::test]
-async fn ordered_chunks_and_an_identical_retry_are_accepted_while_changes_are_refused() {
+async fn reads_join_as_base64_and_serve_only_complete_blobs() {
     let daemon = Daemon::start(DaemonOptions::default());
     let client = daemon.connect().await;
-    let up = |offset, data: &str| upload(&client, chunk(ID, offset, 6, data.as_bytes()));
-    assert_eq!(up(0, "abc").await.unwrap(), uploaded(3, false));
-    assert_eq!(up(0, "abc").await.unwrap(), uploaded(3, false));
+    let webview = daemon.connect_webview("tauri://localhost").await.unwrap();
+    let chunked = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    let up = |offset, data: &str| upload(&client, chunk(chunked, offset, 6, data.as_bytes()));
+    let chunk_ok = |offset, complete| BlobUploadResult {
+        id: chunked.to_owned(),
+        offset,
+        complete,
+    };
+    assert_eq!(up(0, "abc").await.unwrap(), chunk_ok(3, false));
+    assert_eq!(up(0, "abc").await.unwrap(), chunk_ok(3, false));
     let changed = refused(up(0, "xyz").await);
     assert_eq!(
         (changed.code, changed.reason.as_deref()),
         (ErrorCode::Conflict, Some("blob_chunk_mismatch"))
     );
     assert_eq!(refused(up(4, "ef").await).code, ErrorCode::BadRequest);
-    assert_eq!(up(3, "def").await.unwrap(), uploaded(6, true));
-    assert_eq!(up(3, "def").await.unwrap(), uploaded(6, true));
+    assert_eq!(up(3, "def").await.unwrap(), chunk_ok(6, true));
+    assert_eq!(up(3, "def").await.unwrap(), chunk_ok(6, true));
     let escape = refused(upload(&client, chunk("../escape", 0, 1, b"a")).await);
     assert_eq!(escape.code, ErrorCode::BadRequest);
     assert!(!daemon.data("escape").exists());
-}
 
-#[tokio::test]
-async fn reads_join_as_base64_and_serve_only_complete_blobs() {
-    let daemon = Daemon::start(DaemonOptions::default());
-    let client = daemon.connect().await;
-    let webview = daemon.connect_webview("tauri://localhost").await.unwrap();
     let bytes: Vec<u8> = (0..10).collect();
     upload(&client, chunk(ID, 0, 10, &bytes)).await.unwrap();
 

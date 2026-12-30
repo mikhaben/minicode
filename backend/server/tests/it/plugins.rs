@@ -223,30 +223,6 @@ fn sha256(path: &Path) -> String {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_found_plugin_is_listed_off_with_its_commands() {
-    let held = held(&["agents/operator.jsonl"], HELD).await;
-    let empty = list(&held.client).await;
-    assert!(empty.plugins.is_empty() && !empty.truncated, "{empty:?}");
-    assert_eq!(
-        empty.folder,
-        plugins_folder(&held.flow).display().to_string()
-    );
-    write_plugin(&held.flow, "changes", &printing(&held.log, "3 changed"));
-    let plugin = listed(&held.client, "changes").await;
-    let manifest = plugins_folder(&held.flow).join("changes/minicode-plugin.json");
-    assert_eq!(plugin.digest, sha256(&manifest));
-    assert_eq!(
-        (plugin.name.as_deref(), plugin.version.as_deref()),
-        (Some("Changes"), Some("1.0.0"))
-    );
-    assert_eq!(plugin.badges.len(), 1);
-    assert_eq!(plugin.badges[0].key, "changes");
-    assert_eq!(plugin.badges[0].command, ["./changes.sh"]);
-    assert!(!plugin.enabled && !plugin.changed, "{plugin:?}");
-    assert_eq!((plugin.problem, plugin.last_error), (None, None));
-}
-
-#[tokio::test(flavor = "multi_thread")]
 async fn an_invalid_manifest_is_listed_with_its_problem_and_is_not_enabled() {
     let held = held(&["agents/operator.jsonl"], HELD).await;
     let mut unknown = manifest("unknown-field", "U", &["./a.sh"]);
@@ -292,8 +268,25 @@ async fn an_invalid_manifest_is_listed_with_its_problem_and_is_not_enabled() {
 #[tokio::test(flavor = "multi_thread")]
 async fn an_enabled_plugin_badges_the_session_at_turn_start_and_settle() {
     let held = held(&["agents/operator.jsonl"], HELD).await;
+    let empty = list(&held.client).await;
+    assert!(empty.plugins.is_empty() && !empty.truncated, "{empty:?}");
+    assert_eq!(
+        empty.folder,
+        plugins_folder(&held.flow).display().to_string()
+    );
     write_plugin(&held.flow, "changes", &printing(&held.log, "3 changed"));
-    assert!(!listed(&held.client, "changes").await.enabled);
+    let plugin = listed(&held.client, "changes").await;
+    let manifest = plugins_folder(&held.flow).join("changes/minicode-plugin.json");
+    assert_eq!(plugin.digest, sha256(&manifest));
+    assert_eq!(
+        (plugin.name.as_deref(), plugin.version.as_deref()),
+        (Some("Changes"), Some("1.0.0"))
+    );
+    assert_eq!(plugin.badges.len(), 1);
+    assert_eq!(plugin.badges[0].key, "changes");
+    assert_eq!(plugin.badges[0].command, ["./changes.sh"]);
+    assert!(!plugin.enabled && !plugin.changed, "{plugin:?}");
+    assert_eq!((plugin.problem, plugin.last_error), (None, None));
     enable(&held.client, "changes").await;
     assert!(listed(&held.client, "changes").await.enabled);
     let (session, mut follower) = badged_turn(&held).await;
@@ -514,24 +507,6 @@ async fn a_queued_run_of_a_plugin_turned_off_never_starts() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_plugin_turned_off_lists_no_error() {
-    let held = held(&["agents/operator.jsonl"], HELD).await;
-    let body = counted(
-        &held.log,
-        &file(&held.flow, "count"),
-        "printf '%s\\n' '3 changed'",
-        "exit 1",
-    );
-    write_plugin(&held.flow, "changes", &body);
-    enable(&held.client, "changes").await;
-    let (_session, _follower) = badged_turn(&held).await;
-    release(&held.flow, HELD);
-    last_error_once(&held.client).await;
-    set_enabled(&held.client, &[]).await;
-    assert_eq!(listed(&held.client, "changes").await.last_error, None);
-}
-
-#[tokio::test(flavor = "multi_thread")]
 async fn an_empty_first_line_clears_the_badge() {
     let held = held(&["agents/operator.jsonl"], HELD).await;
     let body = counted(
@@ -584,6 +559,8 @@ async fn a_failing_command_clears_the_badge_and_lists_its_error() {
     let error = last_error_once(&held.client).await;
     assert_eq!(error.badge_key, "changes");
     assert!(error.message.contains("status 1"), "{}", error.message);
+    set_enabled(&held.client, &[]).await;
+    assert_eq!(listed(&held.client, "changes").await.last_error, None);
 }
 
 #[tokio::test(flavor = "multi_thread")]

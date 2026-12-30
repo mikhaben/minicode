@@ -434,22 +434,19 @@ async fn provider_control_actions_merge_and_generic_setting_writes_are_refused()
         .await
         .unwrap();
     assert_eq!(disabled.rotation.unwrap().state, AccountRotationState::Off);
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn antigravity_rotation_saves_its_own_flag() {
-    let daemon = Daemon::start(Default::default());
-    let client = daemon.connect().await;
-    super::signin::managing(&client).await;
-    let snapshot = client
+    let antigravity = a
         .call::<AccountsRotationSet>(AccountRotationSetParams::Provider {
             provider: AccountProvider::Antigravity,
             enabled: true,
         })
         .await
         .unwrap();
-    assert!(snapshot.rotation.is_some_and(|rotation| rotation.enabled));
-    let saved = client
+    assert!(
+        antigravity
+            .rotation
+            .is_some_and(|rotation| rotation.enabled)
+    );
+    let saved = a
         .call::<SettingsGet>(SettingsGetParams {
             keys: vec![SettingKey::AccountsAutoRotate],
         })
@@ -457,6 +454,6 @@ async fn antigravity_rotation_saves_its_own_flag() {
         .unwrap();
     assert_eq!(
         saved.values[0].value().unwrap(),
-        json!({"antigravity":true,"claude":false,"codex":false,"opencode":false})
+        json!({"antigravity":true,"claude":false,"codex":false,"opencode":true})
     );
 }
