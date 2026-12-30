@@ -26,7 +26,7 @@ mod compact;
 #[path = "core_tools.rs"]
 mod tools;
 
-use tools::{DaemonTask, ToolCall};
+use tools::ToolCall;
 
 pub(super) const BUSY: &str = "Antigravity is already running a turn";
 
@@ -116,7 +116,6 @@ pub(super) struct Core {
     next_turn: u64,
     last_acked: u64,
     tools: HashMap<String, ToolCall>,
-    daemons: HashMap<String, DaemonTask>,
     stop_deadline: Option<(u64, Instant)>,
     outbox: Vec<HarnessSignal>,
 }
@@ -140,7 +139,6 @@ impl Core {
             next_turn: 0,
             last_acked: 0,
             tools: HashMap::new(),
-            daemons: HashMap::new(),
             stop_deadline: None,
             outbox: Vec::new(),
         }
@@ -164,7 +162,15 @@ impl Core {
             }));
         }
         self.session = Some(session);
-        self.sync_background();
+        self.report_idle();
+    }
+
+    fn report_idle(&mut self) {
+        self.outbox.push(HarnessSignal::ExecutionState {
+            running: Vec::new(),
+            agents: Vec::new(),
+            known: true,
+        });
     }
 
     pub(super) fn push(&mut self, signal: HarnessSignal) {
@@ -955,13 +961,11 @@ impl Core {
         if self.turn.as_ref().is_some_and(|turn| !turn.acked) {
             self.turn = None;
             self.waiting.clear();
-            self.stop_background();
             return;
         }
         if self.turn.is_some() {
             let _ = self.close_turn(outcome);
         }
-        self.stop_background();
     }
 
     fn close_turn(&mut self, outcome: TurnOutcome) -> Vec<(RpcId, Value)> {
@@ -975,7 +979,7 @@ impl Core {
         self.stop_deadline = None;
         self.turn = None;
         self.outbox.push(HarnessSignal::TurnSettled { outcome });
-        self.sync_background();
+        self.report_idle();
         answers
     }
 }

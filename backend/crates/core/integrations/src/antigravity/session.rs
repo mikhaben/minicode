@@ -435,10 +435,7 @@ impl HarnessSession for AcpSession {
     }
 
     async fn interrupt_work(&self, run_id: Option<&str>) -> Result<(), HarnessError> {
-        match run_id {
-            Some(id) => self.stop_turn(Some(id)),
-            None => self.stop_idle_background(),
-        }
+        run_id.map_or(Ok(()), |id| self.stop_turn(Some(id)))
     }
 
     fn validate_answer(
@@ -534,51 +531,10 @@ impl AcpSession {
         }
     }
 
-    fn stop_idle_background(&self) -> Result<(), HarnessError> {
-        let result = {
-            let mut core = self.shared.core();
-            if core.busy() || core.admitting.is_some() || !core.has_running_daemons() {
-                return Ok(());
-            }
-            let send = core.session.as_ref().map_or(Ok(()), |session| {
-                self.shared
-                    .rpc
-                    .notify("session/cancel", Some(json!({"sessionId": session})))
-            });
-            if send.is_ok() {
-                core.stop_background();
-            }
-            send
-        };
-        self.shared.flush();
-        result.map_err(|error| HarnessError::Protocol {
-            message: format!("agy did not take Stop: {error}"),
-        })
-    }
-
     fn stop_turn(&self, run_id: Option<&str>) -> Result<(), HarnessError> {
         let result = {
             let mut core = self.shared.core();
             if !core.busy() || run_id.is_some_and(|id| !core.prompting_run(id)) {
-                if !core.busy()
-                    && core.admitting.is_none()
-                    && run_id.is_none()
-                    && core.has_running_daemons()
-                {
-                    let send = core.session.as_ref().map_or(Ok(()), |session| {
-                        self.shared
-                            .rpc
-                            .notify("session/cancel", Some(json!({"sessionId": session})))
-                    });
-                    if send.is_ok() {
-                        core.stop_background();
-                    }
-                    drop(core);
-                    self.shared.flush();
-                    return send.map_err(|error| HarnessError::Protocol {
-                        message: format!("agy did not take Stop: {error}"),
-                    });
-                }
                 if let Some(admitting) = core.admitting.as_mut().filter(|admitting| {
                     run_id
                         .zip(admitting.run_id.as_deref())

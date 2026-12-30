@@ -4,7 +4,7 @@ use super::Core;
 use crate::antigravity::acp::{self, str_field};
 use minicode_display::tool_title::is_weak_tool_title;
 use minicode_harness::api::tool_preview::{extract_tool_preview, format_agent_type};
-use minicode_harness::api::{HarnessEvent, HarnessSignal, TurnOutcome};
+use minicode_harness::api::{HarnessEvent, TurnOutcome};
 use minicode_protocol::sessions::ToolPreview;
 
 #[derive(Debug)]
@@ -12,10 +12,6 @@ pub(super) struct ToolCall {
     pub turn: u64,
     pub checklist: bool,
     pub subagent: bool,
-    pub background: bool,
-    pub daemon: bool,
-    pub task_id: Option<String>,
-    pub title: Option<String>,
     pub prompt_sent: bool,
     pub started: bool,
     pub ended: bool,
@@ -28,21 +24,12 @@ impl ToolCall {
             turn,
             checklist: false,
             subagent: false,
-            background: false,
-            daemon: false,
-            task_id: None,
-            title: None,
             prompt_sent: false,
             started: false,
             ended: false,
             turn_settled: false,
         }
     }
-}
-
-#[derive(Debug, Clone)]
-pub(super) struct DaemonTask {
-    pub task_id: Option<String>,
 }
 
 struct NormalizedTool {
@@ -101,44 +88,11 @@ fn input_u64(update: &Value, keys: &[&str]) -> Option<u64> {
     }
 }
 
-fn is_daemon_input(update: &Value) -> bool {
-    match input_value(update, &["IsDaemon", "isDaemon", "is_daemon"]) {
-        Some(Value::Bool(flag)) => *flag,
-        Some(Value::String(text)) => text.trim().eq_ignore_ascii_case("true"),
-        _ => false,
-    }
-}
-
-fn background_task_id_from_detail(detail: Option<&str>) -> Option<String> {
-    let text = detail?;
-    let lower = text.to_ascii_lowercase();
-    let marker = "running as a background task with task id:";
-    let pos = lower.find(marker)?;
-    let rest = text[pos + marker.len()..].trim_start();
-    let id = rest
-        .split(|c: char| c.is_whitespace() || matches!(c, '"' | '\'' | ',' | ';'))
-        .next()?
-        .trim();
-    (!id.is_empty()).then(|| id.to_owned())
-}
-
 fn short_task_id(task_id: &str) -> &str {
     task_id
         .rsplit_once('/')
         .map_or(task_id, |(_, tail)| tail)
         .trim()
-}
-
-fn killed_task_id(update: &Value, status: Option<&str>) -> Option<String> {
-    if tool_name(update) != Some("manage_task") || status != Some("completed") {
-        return None;
-    }
-    if !input_str(update, &["Action", "action"])
-        .is_some_and(|action| action.eq_ignore_ascii_case("kill"))
-    {
-        return None;
-    }
-    input_str(update, &["TaskId", "taskId", "task_id"]).map(str::to_owned)
 }
 
 fn normalize_tool(update: &Value) -> NormalizedTool {
@@ -288,8 +242,6 @@ impl Core {
         }
         let status = str_field(update, "status").map(str::to_owned);
         let detail = acp::tool_detail(update);
-        let bg_task_id = background_task_id_from_detail(detail.as_deref());
-        let daemon_flag = is_daemon_input(update);
         let ended = matches!(status.as_deref(), Some("completed" | "failed"));
         let current = self.turn.as_ref().map(|turn| turn.seq);
         if let Some(call) = self
@@ -298,17 +250,12 @@ impl Core {
             .filter(|call| Some(call.turn) != current)
         {
             if call.started && !call.checklist && !call.subagent && !call.ended {
-                let is_daemon = call.daemon;
                 let emit_status = if call.turn_settled && !ended {
                     None
                 } else {
                     status
                 };
                 call.ended = ended;
-                if ended && is_daemon {
-                    self.daemons.remove(&call_id);
-                    self.sync_background();
-                }
                 if emit_status.is_some() || detail.is_some() {
                     self.tool_event(
                         update,
@@ -327,52 +274,22 @@ impl Core {
             return;
         };
         let norm = normalize_tool(update);
-        let (
-            checklist,
-            subagent,
-            started,
-            prompt_sent,
-            became_bg,
-            is_bg,
-            is_daemon,
-            suppress_complete,
-        ) = {
+        let (checklist, subagent, started, prompt_sent) = {
             let call = self
                 .tools
                 .entry(call_id.clone())
                 .or_insert_with(|| ToolCall::new(current));
             call.checklist |= acp::is_checklist(update);
             call.subagent |= is_subagent(update);
-            call.daemon |= daemon_flag;
-            if let Some(title) = &norm.title {
-                call.title = Some(title.clone());
-            }
-            if let Some(task_id) = &bg_task_id {
-                call.task_id = Some(task_id.clone());
-            }
-            let was_bg = call.background;
-            call.background |= call.daemon || bg_task_id.is_some();
-            let became_bg = !was_bg && call.background;
             let started = !std::mem::replace(&mut call.started, true);
-            let bg_launch_ack =
-                status.as_deref() == Some("completed") && (bg_task_id.is_some() || call.daemon);
             if call.subagent {
                 if status.as_deref() == Some("failed") {
                     call.ended = true;
                 }
-            } else if !bg_launch_ack {
+            } else {
                 call.ended |= ended;
             }
-            (
-                call.checklist,
-                call.subagent,
-                started,
-                call.prompt_sent,
-                became_bg,
-                call.background,
-                call.daemon,
-                bg_launch_ack,
-            )
+            (call.checklist, call.subagent, started, call.prompt_sent)
         };
         self.ack();
         self.flush_pending_warning();
@@ -395,107 +312,12 @@ impl Core {
             self.subagent_event(update, call_id, status.as_deref(), started, prompt_sent);
             return;
         }
-        if is_daemon {
-            if status.as_deref() == Some("failed") {
-                self.daemons.remove(&call_id);
-            } else {
-                let task_id = self.tools.get(&call_id).and_then(|c| c.task_id.clone());
-                self.daemons.insert(call_id.clone(), DaemonTask { task_id });
-            }
-        }
-        if let Some(killed) = killed_task_id(update, status.as_deref()) {
-            self.settle_killed_task(&killed);
-        }
         let paths = if norm.suppress_preview {
             Vec::new()
         } else {
             acp::tool_paths(update)
         };
-        if !started && became_bg {
-            let title = self
-                .tools
-                .get(&call_id)
-                .and_then(|c| c.title.clone())
-                .or(norm.title)
-                .unwrap_or_else(|| "Tool".to_owned());
-            self.event(HarnessEvent::ToolStarted {
-                call_id: call_id.clone(),
-                title,
-                kind: norm.kind,
-                status: Some("in_progress".to_owned()),
-                background: true,
-                preview: norm.preview,
-                paths,
-                agent_model: None,
-            });
-            if detail.is_some() {
-                self.event(HarnessEvent::ToolUpdated {
-                    call_id,
-                    title: None,
-                    kind: None,
-                    status: None,
-                    detail,
-                    preview: None,
-                    paths: Vec::new(),
-                    agent_model: None,
-                });
-            }
-            return;
-        }
-        if suppress_complete {
-            if detail.is_some() && !started {
-                self.event(HarnessEvent::ToolUpdated {
-                    call_id,
-                    title: None,
-                    kind: None,
-                    status: None,
-                    detail,
-                    preview: None,
-                    paths: Vec::new(),
-                    agent_model: None,
-                });
-            }
-            return;
-        }
-        let emit_status = if started && is_bg && status.as_deref() == Some("completed") {
-            Some("in_progress".to_owned())
-        } else {
-            status
-        };
-        self.tool_event_normalized(call_id, norm, emit_status, started, is_bg, paths, detail);
-    }
-
-    fn settle_killed_task(&mut self, task_id: &str) {
-        let mut matched: Vec<String> = self
-            .tools
-            .iter()
-            .filter_map(|(id, call)| {
-                (call.task_id.as_deref() == Some(task_id) && call.started && !call.ended)
-                    .then(|| id.clone())
-            })
-            .collect();
-        matched.sort();
-        let mut daemon_changed = false;
-        for call_id in matched {
-            if let Some(call) = self.tools.get_mut(&call_id) {
-                call.ended = true;
-                call.turn_settled = true;
-            }
-            daemon_changed |= self.daemons.remove(&call_id).is_some();
-            self.event(HarnessEvent::ToolUpdated {
-                call_id,
-                title: None,
-                kind: None,
-                status: Some("cancelled".to_owned()),
-                detail: None,
-                preview: None,
-                paths: Vec::new(),
-                agent_model: None,
-            });
-        }
-        if daemon_changed {
-            self.sync_background();
-        }
+        self.tool_event_normalized(call_id, norm, status, started, false, paths, detail);
     }
 
     fn subagent_event(
@@ -560,8 +382,7 @@ impl Core {
             TurnOutcome::Cancelled => "cancelled",
             TurnOutcome::Failed { .. } | TurnOutcome::FailedBy { .. } => "failed",
         };
-        let cancel_daemons = matches!(outcome, TurnOutcome::Cancelled);
-        let mut open: Vec<(String, bool, bool, bool)> = self
+        let mut open: Vec<(String, bool)> = self
             .tools
             .iter()
             .filter_map(|(id, call)| {
@@ -570,78 +391,28 @@ impl Core {
                     && !call.checklist
                     && !call.ended
                     && !call.turn_settled;
-                if !candidate {
-                    return None;
-                }
-                if call.daemon && !cancel_daemons {
-                    return None;
-                }
-                Some((id.clone(), call.subagent, call.background, call.daemon))
+                candidate.then(|| (id.clone(), call.subagent))
             })
             .collect();
         open.sort_by(|a, b| a.0.cmp(&b.0));
-        for (call_id, subagent, is_bg, is_daemon) in open {
+        for (call_id, subagent) in open {
             if let Some(call) = self.tools.get_mut(&call_id) {
                 call.turn_settled = true;
-                if subagent || is_bg || is_daemon {
+                if subagent {
                     call.ended = true;
                 }
-            }
-            if is_daemon {
-                self.daemons.remove(&call_id);
             }
             self.event(HarnessEvent::ToolUpdated {
                 call_id,
                 title: None,
                 kind: subagent.then(|| "agent".to_owned()),
-                status: Some(if is_daemon { "cancelled" } else { status }.to_owned()),
+                status: Some(status.to_owned()),
                 detail: None,
                 preview: None,
                 paths: Vec::new(),
                 agent_model: None,
             });
         }
-    }
-
-    pub(in crate::antigravity) fn stop_background(&mut self) {
-        let mut ids: Vec<String> = self.daemons.keys().cloned().collect();
-        ids.sort();
-        self.daemons.clear();
-        for call_id in ids {
-            if let Some(call) = self.tools.get_mut(&call_id) {
-                call.ended = true;
-                call.turn_settled = true;
-            }
-            self.event(HarnessEvent::ToolUpdated {
-                call_id,
-                title: None,
-                kind: None,
-                status: Some("cancelled".to_owned()),
-                detail: None,
-                preview: None,
-                paths: Vec::new(),
-                agent_model: None,
-            });
-        }
-        self.sync_background();
-    }
-
-    pub(in crate::antigravity) fn has_running_daemons(&self) -> bool {
-        !self.daemons.is_empty()
-    }
-
-    pub(super) fn sync_background(&mut self) {
-        let mut running: Vec<String> = self
-            .daemons
-            .iter()
-            .map(|(call_id, daemon)| daemon.task_id.clone().unwrap_or_else(|| call_id.clone()))
-            .collect();
-        running.sort();
-        self.outbox.push(HarnessSignal::ExecutionState {
-            running,
-            agents: Vec::new(),
-            known: true,
-        });
     }
 
     fn tool_event(

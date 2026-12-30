@@ -1,11 +1,9 @@
 use std::time::Duration;
 
-use minicode_harness::api::{Admission, HarnessEvent, HarnessSignal, TurnOutcome};
-use minicode_protocol::sessions::{RuntimeMode, SessionsCreate, TurnState};
+use minicode_protocol::sessions::{SessionsCreate, TurnState};
 use serde_json::{Value, json};
 
-use super::antigravity::{Lab, MODEL, Run, scenario_path};
-use super::{events, model_config, settled};
+use super::antigravity::{MODEL, scenario_path};
 use crate::flow::{Flow, Follower, command, idle, send, texts};
 use crate::support::fake::{Fake, stdin};
 
@@ -282,99 +280,4 @@ async fn mid_turn_poisoning_remembers_id_and_reopens_fresh_on_next_turn() {
             .any(|frame| frame["method"] == "session/resume"),
         "mid-turn poisoned id must not be resumed: {frames:#?}"
     );
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn idle_interrupt_work_none_stops_daemon_without_cancelling_a_running_turn() {
-    let lab = Lab::new();
-    let scenario = lab.path("idle-stop-race.jsonl");
-    let mut steps = base_init();
-    steps.extend([
-        json!({"expect_stdin": {"method": "session/new"}}),
-        json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": {"sessionId": "agy_1", "configOptions": config_options()}}}),
-        json!({"expect_stdin": {"method": "session/prompt", "params": {"sessionId": "agy_1"}}}),
-        json!({"emit": {"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "agy_1", "update": {"sessionUpdate": "tool_call", "toolCallId": "call_daemon", "title": "python3 -m http.server 8742", "kind": "execute", "status": "in_progress", "rawInput": {"CommandLine": "python3 -m http.server 8742", "IsDaemon": true, "WaitMsBeforeAsync": 500}}}}}),
-        json!({"emit": {"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "agy_1", "update": {"sessionUpdate": "tool_call_update", "toolCallId": "call_daemon", "status": "completed", "content": [{"type": "content", "content": {"type": "text", "text": "Tool is running as a background task with task id: agy_1/task-9"}}]}}}}) ,
-        json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": {"stopReason": "end_turn"}}}),
-        json!({"expect_stdin": {"id": 4, "method": "session/prompt", "params": {"sessionId": "agy_1"}}}),
-        json!({"emit": {"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "agy_1", "update": {"sessionUpdate": "agent_thought_chunk", "content": {"type": "text", "text": "Working..."}}}}}),
-        json!({"pause": "antigravity.foreground_hold"}),
-        json!({"emit": {"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "agy_1", "update": {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "Done."}}}}}),
-        json!({"respond": {"jsonrpc": "2.0", "id": 4, "result": {"stopReason": "end_turn"}}}),
-        json!({"expect_stdin": {"method": "session/cancel", "params": {"sessionId": "agy_1"}}}),
-    ]);
-    let text: String = steps.into_iter().map(|s| format!("{s}\n")).collect();
-    std::fs::write(&scenario, text).unwrap();
-
-    let mut config = model_config(MODEL);
-    config.runtime_mode = RuntimeMode::FullAccess;
-    let mut req = lab.request_at("idle-stop", &scenario, config);
-    req.env.0.insert(
-        "MINICODE_TEST_PAUSE".into(),
-        "antigravity.foreground_hold".into(),
-    );
-    let mut run = Run::open(req).await.expect("open");
-
-    assert_eq!(run.turn("Start server").await, Admission::Accepted);
-    assert_eq!(settled(&run.settled().await), [&TurnOutcome::Completed]);
-
-    assert_eq!(run.turn("Second turn").await, Admission::Accepted);
-    let pause_dir = lab.sandbox.root().join("pause");
-    crate::support::daemon::wait_for_file(&pause_dir.join("antigravity.foreground_hold.reached"));
-
-    run.session
-        .interrupt_work(None)
-        .await
-        .expect("idle interrupt while busy is no-op");
-    tokio::time::sleep(Duration::from_millis(50)).await;
-    assert!(
-        !lab.stdin("idle-stop")
-            .iter()
-            .any(|frame| frame["method"] == "session/cancel"),
-        "interrupt_work(None) must never cancel an active foreground turn"
-    );
-
-    std::fs::write(pause_dir.join("antigravity.foreground_hold.release"), "").unwrap();
-    let after_second = run.until(|signals| settled(signals).len() == 2).await;
-    assert_eq!(
-        settled(&after_second),
-        [&TurnOutcome::Completed, &TurnOutcome::Completed]
-    );
-
-    run.session
-        .interrupt_work(None)
-        .await
-        .expect("idle stop reaches daemon");
-    let stopped = run
-        .until(|signals| {
-            events(signals).iter().any(|event| {
-                matches!(
-                    event,
-                    HarnessEvent::ToolUpdated {
-                        call_id,
-                        status: Some(status),
-                        ..
-                    } if call_id == "call_daemon" && status == "cancelled"
-                )
-            })
-        })
-        .await;
-    assert!(
-        stopped.iter().any(|signal| matches!(
-            signal,
-            HarnessSignal::ExecutionState {
-                running,
-                known: true,
-                ..
-            } if running.is_empty()
-        )),
-        "{stopped:#?}"
-    );
-    assert!(
-        lab.stdin("idle-stop")
-            .iter()
-            .any(|frame| frame["method"] == "session/cancel"),
-        "idle Stop must send session/cancel to agy"
-    );
-    run.close().await;
 }

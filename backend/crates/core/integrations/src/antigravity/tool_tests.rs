@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 use tokio::time::Instant;
 
 use super::*;
-use minicode_harness::api::{HarnessEvent, HarnessSignal, TurnOutcome};
+use minicode_harness::api::{HarnessEvent, HarnessSignal};
 use minicode_protocol::sessions::{PreviewKind, RuntimeMode};
 
 const SESSION: &str = "51e56653-d939-475f-8c08-a0420be065e0";
@@ -279,7 +279,7 @@ fn open_non_daemon_tools_settle_at_turn_end_while_late_updates_still_correct_the
 }
 
 #[test]
-fn backgrounded_command_sets_background_and_settles_with_turn() {
+fn server_command_follows_agys_completed_status_and_cancelled_open_tool_settles_cancelled() {
     let (mut core, seq) = ready_core();
     let bg_text = format!(
         "Tool is running as a background task with task id: {SESSION}/task-12\nTask logs are available at: file:///tmp/task-12.log"
@@ -288,11 +288,15 @@ fn backgrounded_command_sets_background_and_settles_with_turn() {
         &mut core,
         json!({
             "sessionUpdate": "tool_call",
-            "toolCallId": "call_bg",
-            "title": "cargo build",
+            "toolCallId": "call_srv",
+            "title": "python3 -m http.server 8742",
             "kind": "execute",
             "status": "in_progress",
-            "rawInput": { "CommandLine": "cargo build", "WaitMsBeforeAsync": 500 }
+            "rawInput": {
+                "CommandLine": "python3 -m http.server 8742",
+                "IsDaemon": true,
+                "WaitMsBeforeAsync": 500
+            }
         }),
     );
     let _ = core.take_outbox();
@@ -301,39 +305,59 @@ fn backgrounded_command_sets_background_and_settles_with_turn() {
         &mut core,
         json!({
             "sessionUpdate": "tool_call_update",
-            "toolCallId": "call_bg",
+            "toolCallId": "call_srv",
             "status": "completed",
             "content": [{"type": "content", "content": {"type": "text", "text": bg_text}}]
         }),
     );
-    let promoted = core.take_outbox();
+    let done = core.take_outbox();
     assert!(
-        events(&promoted).iter().any(|event| matches!(
-            event,
-            HarnessEvent::ToolStarted {
-                call_id,
-                background: true,
-                status: Some(status),
-                ..
-            } if call_id == "call_bg" && status == "in_progress"
-        )),
-        "backgrounded command was not promoted with background=true: {promoted:#?}"
-    );
-    assert!(
-        !events(&promoted).iter().any(|event| matches!(
+        events(&done).iter().any(|event| matches!(
             event,
             HarnessEvent::ToolUpdated {
                 call_id,
                 status: Some(status),
+                detail: Some(detail),
                 ..
-            } if call_id == "call_bg" && status == "completed"
+            } if call_id == "call_srv"
+                && status == "completed"
+                && detail.contains("running as a background task")
         )),
-        "backgrounded command should not finish while still running: {promoted:#?}"
+        "server command must follow agy's completed status with its detail: {done:#?}"
+    );
+    let _ = core.prompt_done(seq, Ok(json!({"stopReason": "end_turn"})), 2_000);
+    let settled = core.take_outbox();
+    assert!(
+        settled.iter().any(|signal| matches!(
+            signal,
+            HarnessSignal::ExecutionState { running, agents, known: true }
+                if running.is_empty() && agents.is_empty()
+        )),
+        "idle turn must report no running work after server command: {settled:#?}"
+    );
+    assert!(
+        !events(&settled)
+            .iter()
+            .any(|event| matches!(event, HarnessEvent::BackgroundUpdated { .. })),
+        "{settled:#?}"
     );
 
-    let _ = core.cancel(Instant::now());
-    let _ = core.prompt_done(seq, Ok(json!({"stopReason": "cancelled"})), 2_000);
-    let cancelled = core.take_outbox();
+    let (mut cancel_core, cancel_seq) = ready_core();
+    update(
+        &mut cancel_core,
+        json!({
+            "sessionUpdate": "tool_call",
+            "toolCallId": "call_open",
+            "title": "cargo build",
+            "kind": "execute",
+            "status": "in_progress",
+            "rawInput": { "CommandLine": "cargo build" }
+        }),
+    );
+    let _ = cancel_core.take_outbox();
+    let _ = cancel_core.cancel(Instant::now());
+    let _ = cancel_core.prompt_done(cancel_seq, Ok(json!({"stopReason": "cancelled"})), 2_000);
+    let cancelled = cancel_core.take_outbox();
     assert!(
         events(&cancelled).iter().any(|event| matches!(
             event,
@@ -341,169 +365,9 @@ fn backgrounded_command_sets_background_and_settles_with_turn() {
                 call_id,
                 status: Some(status),
                 ..
-            } if call_id == "call_bg" && status == "cancelled"
+            } if call_id == "call_open" && status == "cancelled"
         )),
         "{cancelled:#?}"
-    );
-}
-
-#[test]
-fn running_daemon_sets_background_tracks_like_claude_and_codex_and_never_marks_completed_while_running()
- {
-    let (mut core, seq) = ready_core();
-    let task_id = format!("{SESSION}/task-504");
-    update(
-        &mut core,
-        json!({
-            "sessionUpdate": "tool_call",
-            "toolCallId": "call_daemon",
-            "title": "python3 -m http.server 8742",
-            "kind": "execute",
-            "status": "in_progress",
-            "rawInput": {
-                "CommandLine": "python3 -m http.server 8742",
-                "IsDaemon": true,
-                "WaitMsBeforeAsync": 1500
-            }
-        }),
-    );
-    let started = core.take_outbox();
-    assert!(
-        events(&started).iter().any(|event| matches!(
-            event,
-            HarnessEvent::ToolStarted {
-                call_id,
-                background: true,
-                status: Some(status),
-                ..
-            } if call_id == "call_daemon" && status == "in_progress"
-        )),
-        "{started:#?}"
-    );
-
-    update(
-        &mut core,
-        json!({
-            "sessionUpdate": "tool_call_update",
-            "toolCallId": "call_daemon",
-            "status": "completed",
-            "content": [{"type": "content", "content": {"type": "text", "text": format!("Tool is running as a background task with task id: {task_id}")}}]
-        }),
-    );
-    let launched = core.take_outbox();
-    assert!(
-        !events(&launched).iter().any(|event| matches!(
-            event,
-            HarnessEvent::ToolUpdated {
-                call_id,
-                status: Some(status),
-                ..
-            } if call_id == "call_daemon" && status == "completed"
-        )),
-        "daemon must not be marked completed while running: {launched:#?}"
-    );
-
-    let _ = core.prompt_done(seq, Ok(json!({"stopReason": "end_turn"})), 2_000);
-    let idle = core.take_outbox();
-    assert!(
-        !events(&idle).iter().any(|event| matches!(
-            event,
-            HarnessEvent::ToolUpdated {
-                call_id,
-                status: Some(status),
-                ..
-            } if call_id == "call_daemon" && status == "completed"
-        )),
-        "daemon must not be marked completed at turn end: {idle:#?}"
-    );
-    assert!(
-        !events(&idle)
-            .iter()
-            .any(|event| matches!(event, HarnessEvent::BackgroundUpdated { .. })),
-        "running daemon must not emit BackgroundUpdated: {idle:#?}"
-    );
-    assert!(
-        idle.iter().any(|signal| matches!(
-            signal,
-            HarnessSignal::ExecutionState { running, agents, known: true }
-                if running == &[task_id.clone()] && agents.is_empty()
-        )),
-        "running daemon must report ExecutionState: {idle:#?}"
-    );
-
-    let seq2 = core.begin();
-    update(
-        &mut core,
-        json!({
-            "sessionUpdate": "tool_call",
-            "toolCallId": "call_kill",
-            "name": "manage_task",
-            "title": "Run manage_task",
-            "kind": "other",
-            "status": "completed",
-            "rawInput": { "Action": "kill", "TaskId": task_id }
-        }),
-    );
-    let _ = core.prompt_done(seq2, Ok(json!({"stopReason": "end_turn"})), 3_000);
-    let after_kill = core.take_outbox();
-    assert!(
-        events(&after_kill).iter().any(|event| matches!(
-            event,
-            HarnessEvent::ToolUpdated {
-                call_id,
-                status: Some(status),
-                ..
-            } if call_id == "call_daemon" && status == "cancelled"
-        )),
-        "killed daemon must settle as cancelled: {after_kill:#?}"
-    );
-    assert!(
-        !events(&after_kill)
-            .iter()
-            .any(|event| matches!(event, HarnessEvent::BackgroundUpdated { .. })),
-        "{after_kill:#?}"
-    );
-    assert!(
-        after_kill.iter().any(|signal| matches!(
-            signal,
-            HarnessSignal::ExecutionState { running, agents, known: true }
-                if running.is_empty() && agents.is_empty()
-        )),
-        "{after_kill:#?}"
-    );
-
-    let (mut exit_core, exit_seq) = ready_core();
-    update(
-        &mut exit_core,
-        json!({
-            "sessionUpdate": "tool_call",
-            "toolCallId": "call_daemon_2",
-            "title": "npm run dev",
-            "kind": "execute",
-            "status": "in_progress",
-            "rawInput": { "CommandLine": "npm run dev", "IsDaemon": true }
-        }),
-    );
-    let _ = exit_core.prompt_done(exit_seq, Ok(json!({"stopReason": "end_turn"})), 2_000);
-    let _ = exit_core.take_outbox();
-    exit_core.exited(TurnOutcome::Completed);
-    let after_exit = exit_core.take_outbox();
-    assert!(
-        events(&after_exit).iter().any(|event| matches!(
-            event,
-            HarnessEvent::ToolUpdated {
-                call_id,
-                status: Some(status),
-                ..
-            } if call_id == "call_daemon_2" && status == "cancelled"
-        )),
-        "process exit must settle running daemon as cancelled: {after_exit:#?}"
-    );
-    assert!(
-        !events(&after_exit)
-            .iter()
-            .any(|event| matches!(event, HarnessEvent::BackgroundUpdated { .. })),
-        "{after_exit:#?}"
     );
 }
 
