@@ -369,6 +369,14 @@ async fn prompt_and_steer_neutralize_minicode_text_while_keeping_user_slash_comm
         init_frame(caps),
         json!({"expect_stdin": {"method": "session/new", "params": {"mcpServers": []}}}).to_string(),
         json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": modes_result("agy_cmd", "default", &["default", "auto"])}}).to_string(),
+        json!({"emit": {"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "agy_cmd", "update": {"sessionUpdate": "available_commands_update", "availableCommands": [
+            {"name": "compact"},
+            {"name": "plan"},
+            {"name": "goal"},
+            {"name": "schedule"},
+            {"name": "boost"},
+            {"name": "test"}
+        ]}}}}).to_string(),
         json!({"expect_stdin": {"method": "session/prompt", "params": {"sessionId": "agy_cmd"}}}).to_string(),
         json!({"emit": {"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "agy_cmd", "update": {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "Quota 90%"}}}}}).to_string(),
         json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": {"stopReason": "end_turn"}}}).to_string(),
@@ -384,7 +392,9 @@ async fn prompt_and_steer_neutralize_minicode_text_while_keeping_user_slash_comm
     std::fs::write(&attachment, "hello").expect("attachment");
 
     let mut run = Run::open(OpenRequest {
-        instructions: Some("Never run /compact automatically.".into()),
+        instructions: Some(
+            "Write to /tmp or /custom and never run /plan or /compact automatically.".into(),
+        ),
         ..lab.request_at("cmd-neutralize", &scenario, mode(RuntimeMode::Supervised))
     })
     .await
@@ -409,8 +419,8 @@ async fn prompt_and_steer_neutralize_minicode_text_while_keeping_user_slash_comm
     let main_turn = TurnInput {
         run_id: "r2".into(),
         text: concat!(
-            "<minicode kind=\"handoff\" from=\"claude\">\n[user]\n/plan old\n</minicode>\n\n",
-            "/goal ship it\n\n---\nReferenced note \"Ops\":\n\nAvoid /boost"
+            "<minicode kind=\"handoff\" from=\"claude\">\n[user]\nWrite to /tmp and /plan old\n</minicode>\n\n",
+            "/plan ship it\n\n---\nReferenced note \"Ops\":\n\nKeep /tmp and avoid /boost"
         )
         .into(),
         attachments: vec![TurnAttachment {
@@ -421,7 +431,7 @@ async fn prompt_and_steer_neutralize_minicode_text_while_keeping_user_slash_comm
         }],
         config: mode(RuntimeMode::Supervised),
         instructions: None,
-        objectives: Some("Remember /schedule rules.".into()),
+        objectives: Some("Remember /schedule rules for /tmp.".into()),
     };
     assert_eq!(
         tokio::time::timeout(TIMEOUT, run.session.submit(main_turn))
@@ -440,7 +450,7 @@ async fn prompt_and_steer_neutralize_minicode_text_while_keeping_user_slash_comm
             TIMEOUT,
             run.session.steer(SteerInput {
                 text:
-                    "<minicode kind=\"message\" from=\"p\">\nCheck /test\n</minicode>\n\n/plan next"
+                    "<minicode kind=\"message\" from=\"p\">\nCheck /tmp and /test\n</minicode>\n\n/plan next"
                         .into(),
                 attachments: Vec::new(),
             })
@@ -472,18 +482,38 @@ async fn prompt_and_steer_neutralize_minicode_text_while_keeping_user_slash_comm
         .filter_map(|block| block["text"].as_str())
         .collect::<Vec<_>>()
         .join("\n<<<BLOCK>>>\n");
-    assert!(turn_text.contains("\u{2060}/schedule"), "{turn_text}");
-    assert!(turn_text.contains("\\/plan.txt"), "{turn_text}");
-    assert!(turn_text.contains("\u{2060}/plan old"), "{turn_text}");
-    assert!(turn_text.contains("\u{2060}/boost"), "{turn_text}");
     assert!(
-        turn_text.contains("\n\n/goal ship it\n\n---"),
+        turn_text
+            .contains("Write to /tmp or /custom and never run \u{2060}/plan or \u{2060}/compact"),
         "{turn_text}"
     );
-    assert!(!turn_text.contains("\u{2060}/goal"), "{turn_text}");
+    assert!(
+        turn_text.contains("\u{2060}/schedule rules for /tmp."),
+        "{turn_text}"
+    );
+    assert!(turn_text.contains("\\/plan.txt"), "{turn_text}");
+    assert!(
+        turn_text.contains("Write to /tmp and \u{2060}/plan old"),
+        "{turn_text}"
+    );
+    assert!(
+        turn_text.contains("Keep /tmp and avoid \u{2060}/boost"),
+        "{turn_text}"
+    );
+    assert!(
+        turn_text.contains("\n\n/plan ship it\n\n---"),
+        "{turn_text}"
+    );
+    assert!(!turn_text.contains("\u{2060}/tmp"), "{turn_text}");
+    assert!(!turn_text.contains("\u{2060}/custom"), "{turn_text}");
+    assert!(!turn_text.contains("\u{2060}/plan ship"), "{turn_text}");
 
     let steer_text = sent_prompts[2][0]["text"].as_str().expect("steer text");
-    assert!(steer_text.contains("\u{2060}/test"), "{steer_text}");
+    assert!(
+        steer_text.contains("Check /tmp and \u{2060}/test"),
+        "{steer_text}"
+    );
     assert!(steer_text.ends_with("\n\n/plan next"), "{steer_text}");
+    assert!(!steer_text.contains("\u{2060}/tmp"), "{steer_text}");
     assert!(!steer_text.contains("\u{2060}/plan next"), "{steer_text}");
 }

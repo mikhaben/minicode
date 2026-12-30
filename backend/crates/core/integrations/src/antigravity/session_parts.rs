@@ -1,4 +1,5 @@
 use std::borrow::Cow;
+use std::collections::HashSet;
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -167,6 +168,7 @@ pub(super) fn text(body: &str) -> Value {
 pub(super) fn attachment_block(
     attachment: &TurnAttachment,
     image: bool,
+    known_commands: Option<&HashSet<String>>,
 ) -> Result<Value, HarnessError> {
     local_path(attachment, false)?;
     if image && let Some((mime, bytes)) = inline_image(attachment)? {
@@ -178,6 +180,7 @@ pub(super) fn attachment_block(
     }
     Ok(text(&super::commands::neutralize_attachment_text(
         &path_text(attachment, FolderMime::Normalized),
+        known_commands,
     )))
 }
 

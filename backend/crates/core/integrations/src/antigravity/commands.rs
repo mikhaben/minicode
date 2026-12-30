@@ -22,6 +22,10 @@ const CLOSE_TIMEOUT: Duration = Duration::from_millis(500);
 const WORD_JOINER: char = '\u{2060}';
 const REFERENCED_NOTE_PREFIX: &str = "\n\n---\nReferenced note \"";
 const APP_COMMANDS: [&str; 4] = ["add-to-folder", "mcp", "draft", "compact"];
+const TOP_LEVEL_DIRS: [&str; 15] = [
+    "bin", "dev", "etc", "home", "lib", "mnt", "opt", "proc", "root", "sbin", "sys", "tmp", "usr",
+    "var", "Users",
+];
 
 pub(super) struct AntigravityCommands;
 
@@ -218,6 +222,19 @@ pub(super) fn parse_available_commands(update: &Value) -> Vec<NativeCommand> {
         .collect()
 }
 
+pub(super) fn parse_raw_command_names(update: &Value) -> HashSet<String> {
+    let Some(items) = update.get("availableCommands").and_then(Value::as_array) else {
+        return HashSet::new();
+    };
+    items
+        .iter()
+        .filter_map(|item| {
+            let name = str_field(item, "name")?.trim();
+            (!name.is_empty()).then(|| name.to_owned())
+        })
+        .collect()
+}
+
 pub(super) fn is_bare_slash_command(text: &str) -> bool {
     let trimmed = text.trim();
     let Some(rest) = trimmed.strip_prefix('/') else {
@@ -232,21 +249,40 @@ pub(super) fn is_bare_slash_command(text: &str) -> bool {
             .is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
 }
 
-pub(super) fn neutralize_text(text: &str) -> String {
+fn command_candidate(token: &str) -> Option<&str> {
+    if token.is_empty() || token.contains(['/', '\\']) {
+        return None;
+    }
+    let end = token
+        .find(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | ':')))
+        .unwrap_or(token.len());
+    let name = token[..end].trim_end_matches(':');
+    let first = name.chars().next()?;
+    if first.is_ascii_alphanumeric() || first == '_' {
+        Some(name)
+    } else {
+        None
+    }
+}
+
+fn should_neutralize(token: &str, known: Option<&HashSet<String>>) -> bool {
+    let Some(name) = command_candidate(token) else {
+        return false;
+    };
+    match known {
+        Some(names) => names.contains(name),
+        None => !TOP_LEVEL_DIRS.contains(&name),
+    }
+}
+
+pub(super) fn neutralize_text(text: &str, known: Option<&HashSet<String>>) -> String {
     let mut out = String::with_capacity(text.len());
     let mut prev: Option<char> = None;
     for (at, c) in text.char_indices() {
         if c == '/' && prev.is_none_or(char::is_whitespace) {
             let rest = &text[at + 1..];
             let end = rest.find(char::is_whitespace).unwrap_or(rest.len());
-            let token = &rest[..end];
-            if !token.is_empty()
-                && !token.contains(['/', '\\'])
-                && token
-                    .chars()
-                    .next()
-                    .is_some_and(|first| first.is_ascii_alphanumeric() || first == '_')
-            {
+            if should_neutralize(&rest[..end], known) {
                 out.push(WORD_JOINER);
             }
         }
@@ -256,17 +292,23 @@ pub(super) fn neutralize_text(text: &str) -> String {
     out
 }
 
-pub(super) fn neutralize_attachment_text(text: &str) -> String {
+pub(super) fn neutralize_attachment_text(text: &str, known: Option<&HashSet<String>>) -> String {
     let Some((prefix, quoted)) = text.split_once(": \"") else {
-        return neutralize_text(text);
+        return neutralize_text(text, known);
     };
     let mut out = String::with_capacity(text.len());
     out.push_str(prefix);
     out.push_str(": \"");
     let mut prev = '"';
-    for c in quoted.chars() {
+    for (at, c) in quoted.char_indices() {
         if c == '/' && prev.is_whitespace() {
-            out.push('\\');
+            let rest = &quoted[at + 1..];
+            let end = rest
+                .find(|ch: char| ch.is_whitespace() || ch == '"')
+                .unwrap_or(rest.len());
+            if should_neutralize(&rest[..end], known) {
+                out.push('\\');
+            }
         }
         out.push(c);
         prev = c;
@@ -274,7 +316,7 @@ pub(super) fn neutralize_attachment_text(text: &str) -> String {
     out
 }
 
-pub(super) fn neutralize_prompt_text(text: &str) -> String {
+pub(super) fn neutralize_prompt_text(text: &str, known: Option<&HashSet<String>>) -> String {
     let (envelopes, rest) = split_leading_envelopes(text);
     let (user_words, notes) = split_trailing_notes(rest);
     if envelopes.is_empty() && notes.is_empty() {
@@ -282,11 +324,11 @@ pub(super) fn neutralize_prompt_text(text: &str) -> String {
     }
     let mut out = String::with_capacity(text.len());
     if !envelopes.is_empty() {
-        out.push_str(&neutralize_text(envelopes));
+        out.push_str(&neutralize_text(envelopes, known));
     }
     out.push_str(user_words);
     if !notes.is_empty() {
-        out.push_str(&neutralize_text(notes));
+        out.push_str(&neutralize_text(notes, known));
     }
     out
 }
@@ -401,24 +443,44 @@ mod tests {
     }
 
     #[test]
-    fn neutralize_text_breaks_slash_commands_while_keeping_paths_and_urls() {
+    fn neutralize_text_uses_known_commands_and_preserves_paths_and_top_level_dirs() {
+        let known = parse_raw_command_names(&json!({
+            "availableCommands": [
+                {"name": "compact"},
+                {"name": "plan"},
+                {"name": "mcp"},
+                {"name": "3d"},
+                {"name": "swarm_monitor"}
+            ]
+        }));
         assert_eq!(
-            neutralize_text("/compact then /plan, /3d and /swarm_monitor"),
+            neutralize_text(
+                "Write to /tmp or /etc or /custom, not /compact, /plan. /mcp: /3d and /swarm_monitor",
+                Some(&known),
+            ),
             format!(
-                "{WORD_JOINER}/compact then {WORD_JOINER}/plan, {WORD_JOINER}/3d and {WORD_JOINER}/swarm_monitor"
+                "Write to /tmp or /etc or /custom, not {WORD_JOINER}/compact, {WORD_JOINER}/plan. {WORD_JOINER}/mcp: {WORD_JOINER}/3d and {WORD_JOINER}/swarm_monitor"
             )
         );
-        let paths =
-            "Read /Users/me/project/src/main.rs and https://example.com/plan or a/b and 1 / 2";
-        assert_eq!(neutralize_text(paths), paths);
+        let fallback = "Write to /tmp, /etc, /usr, /var, /home, /opt, /bin, /dev or /plan.";
+        assert_eq!(
+            neutralize_text(fallback, None),
+            format!(
+                "Write to /tmp, /etc, /usr, /var, /home, /opt, /bin, /dev or {WORD_JOINER}/plan."
+            )
+        );
+        let paths = "Read /Users/me/project/src/main.rs, /plan/notes.md and https://example.com/plan or a/b and 1 / 2";
+        assert_eq!(neutralize_text(paths, Some(&known)), paths);
+        assert_eq!(neutralize_text(paths, None), paths);
     }
 
     #[test]
-    fn neutralize_attachment_escapes_space_slash_inside_json_path_only() {
+    fn neutralize_attachment_escapes_matching_command_tokens_inside_json_path_only() {
+        let known: HashSet<String> = ["plan".into()].into_iter().collect();
         let normal = "Attached file (read from disk): \"/tmp/report.pdf\"";
-        assert_eq!(neutralize_attachment_text(normal), normal);
+        assert_eq!(neutralize_attachment_text(normal, Some(&known)), normal);
         let spaced = "Attached file (read from disk): \"/tmp/my /plan.pdf\"";
-        let escaped = neutralize_attachment_text(spaced);
+        let escaped = neutralize_attachment_text(spaced, Some(&known));
         assert_eq!(
             escaped,
             "Attached file (read from disk): \"/tmp/my \\/plan.pdf\""
@@ -426,26 +488,43 @@ mod tests {
         let parsed: String =
             serde_json::from_str(escaped.split_once(": ").unwrap().1).expect("valid JSON string");
         assert_eq!(parsed, "/tmp/my /plan.pdf");
+
+        let unknown_cmd = "Attached file (read from disk): \"/tmp/my /other.pdf\"";
+        assert_eq!(
+            neutralize_attachment_text(unknown_cmd, Some(&known)),
+            unknown_cmd
+        );
+        let top_dir = "Attached file (read from disk): \"/tmp/my /tmp.pdf\"";
+        assert_eq!(neutralize_attachment_text(top_dir, None), top_dir);
     }
 
     #[test]
     fn neutralize_prompt_protects_envelopes_and_notes_while_leaving_user_words_alone() {
+        let known: HashSet<String> = ["plan", "test", "compact"]
+            .into_iter()
+            .map(str::to_owned)
+            .collect();
         let prompt = concat!(
-            "<minicode kind=\"handoff\" from=\"claude\">\n[user]\n/plan old\n</minicode>\n\n",
+            "<minicode kind=\"handoff\" from=\"claude\">\n[user]\nWrite to /tmp and /plan old\n</minicode>\n\n",
             "<minicode kind=\"batch\" updates=\"1\">\n",
             "<minicode kind=\"outcome\" from=\"w1\">\nRan /test\n</minicode>\n",
             "<minicode kind=\"outcome\" from=\"w2\"/>\n",
             "</minicode>\n\n",
-            "/goal ship it\n\n---\nReferenced note \"Arch\":\n\nNever run /compact here"
+            "/plan ship it\n\n---\nReferenced note \"Arch\":\n\nKeep /tmp and never run /compact here"
         );
-        let out = neutralize_prompt_text(prompt);
-        assert!(out.contains(&format!("\n{WORD_JOINER}/plan old")), "{out}");
-        assert!(out.contains(&format!("Ran {WORD_JOINER}/test")), "{out}");
+        let out = neutralize_prompt_text(prompt, Some(&known));
         assert!(
-            out.contains(&format!("run {WORD_JOINER}/compact here")),
+            out.contains(&format!("Write to /tmp and {WORD_JOINER}/plan old")),
             "{out}"
         );
-        assert!(out.contains("\n\n/goal ship it\n\n---"), "{out}");
+        assert!(out.contains(&format!("Ran {WORD_JOINER}/test")), "{out}");
+        assert!(
+            out.contains(&format!(
+                "Keep /tmp and never run {WORD_JOINER}/compact here"
+            )),
+            "{out}"
+        );
+        assert!(out.contains("\n\n/plan ship it\n\n---"), "{out}");
     }
 
     #[test]

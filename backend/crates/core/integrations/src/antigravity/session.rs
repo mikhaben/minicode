@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::pin::Pin;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -100,6 +100,7 @@ pub(super) async fn open(
             auto_cli_hint_active: false,
         }),
         objectives: Mutex::new(Objectives::seeded(req.objectives_delivered.clone())),
+        commands: Mutex::new(HashMap::new()),
         configuring: Mutex::new(HashMap::new()),
         env: launch.env,
         app_dir: launch.app_dir,
@@ -285,6 +286,7 @@ pub(super) struct Shared {
     capabilities: Mutex<AgentCapabilities>,
     running: Mutex<Running>,
     objectives: Mutex<Objectives>,
+    commands: Mutex<HashMap<String, HashSet<String>>>,
     pub(super) configuring: Mutex<HashMap<u64, Configuring>>,
     pub(super) env: EnvMap,
     pub(super) app_dir: &'static str,
@@ -367,7 +369,7 @@ impl HarnessSession for AcpSession {
         let delivery = (!bare_command)
             .then(|| lock(&shared.objectives).change(&input.text, input.objectives.as_deref()))
             .flatten();
-        let prepared = configured.and_then(|()| self.prompt(&input, delivery.as_ref()));
+        let prepared = configured.and_then(|()| self.prompt(&session, &input, delivery.as_ref()));
         let mut prompt_meta = None;
         let seq = {
             let mut core = shared.core();
@@ -427,10 +429,11 @@ impl HarnessSession for AcpSession {
         if shared.stop.is_cancelled() {
             return Ok(Admission::rejected_by(HarnessError::Cancelled));
         }
-        if let Err(reason) = shared.core().steerable() {
-            return Ok(Admission::rejected(reason));
-        }
-        let blocks = match self.steer_blocks(&input) {
+        let session = match shared.core().steerable() {
+            Ok(session) => session,
+            Err(reason) => return Ok(Admission::rejected(reason)),
+        };
+        let blocks = match self.steer_blocks(&session, &input) {
             Ok(blocks) => blocks,
             Err(error) => return Ok(Admission::rejected_by(error)),
         };
@@ -599,14 +602,20 @@ impl AcpSession {
         })
     }
 
+    fn known_commands(&self, session: &str) -> Option<HashSet<String>> {
+        lock(&self.shared.commands).get(session).cloned()
+    }
+
     fn prompt(
         &self,
+        session: &str,
         input: &TurnInput,
         delivery: Option<&Delivery>,
     ) -> Result<PreparedPrompt, HarnessError> {
         let mut blocks = Vec::new();
         let mut sent_instructions = false;
         let mut auto_cli_hint_active = None;
+        let known = self.known_commands(session);
         let bare_command =
             commands::is_bare_slash_command(&input.text) && input.attachments.is_empty();
         if !bare_command {
@@ -618,7 +627,7 @@ impl AcpSession {
                     running.has_cli,
                     input.config.runtime_mode,
                 ) {
-                    let safe = commands::neutralize_text(&instructions);
+                    let safe = commands::neutralize_text(&instructions, known.as_ref());
                     blocks.push(text(&separated_prefix(&safe)));
                 }
                 sent_instructions = true;
@@ -632,17 +641,17 @@ impl AcpSession {
             }
         }
         if let Some(delivery) = delivery {
-            let safe = commands::neutralize_text(&delivery.text);
+            let safe = commands::neutralize_text(&delivery.text, known.as_ref());
             blocks.push(text(&separated_prefix(&safe)));
         }
         let image = lock(&self.shared.capabilities).image;
         for attachment in &input.attachments {
-            blocks.push(attachment_block(attachment, image)?);
+            blocks.push(attachment_block(attachment, image, known.as_ref())?);
         }
         let body = if input.text.trim().is_empty() && !input.attachments.is_empty() {
             minicode_harness::shared::attachments::ATTACHMENT_ONLY_PROMPT.to_owned()
         } else {
-            commands::neutralize_prompt_text(&input.text)
+            commands::neutralize_prompt_text(&input.text, known.as_ref())
         };
         blocks.push(text(&body));
         Ok(PreparedPrompt {
@@ -652,16 +661,17 @@ impl AcpSession {
         })
     }
 
-    fn steer_blocks(&self, input: &SteerInput) -> Result<Vec<Value>, HarnessError> {
+    fn steer_blocks(&self, session: &str, input: &SteerInput) -> Result<Vec<Value>, HarnessError> {
         let mut blocks = Vec::new();
+        let known = self.known_commands(session);
         let image = lock(&self.shared.capabilities).image;
         for attachment in &input.attachments {
-            blocks.push(attachment_block(attachment, image)?);
+            blocks.push(attachment_block(attachment, image, known.as_ref())?);
         }
         let body = if input.text.trim().is_empty() && !input.attachments.is_empty() {
             minicode_harness::shared::attachments::ATTACHMENT_ONLY_PROMPT.to_owned()
         } else {
-            commands::neutralize_prompt_text(&input.text)
+            commands::neutralize_prompt_text(&input.text, known.as_ref())
         };
         blocks.push(text(&body));
         Ok(blocks)
@@ -821,6 +831,16 @@ impl Codec for AcpCodec {
             }
             Input::Notification(method, params) => {
                 if method == "session/update" {
+                    if let Some(session_id) = acp::str_field(&params, "sessionId")
+                        && let Some(update) = params.get("update")
+                        && acp::str_field(update, "sessionUpdate")
+                            == Some("available_commands_update")
+                    {
+                        lock(&shared.commands).insert(
+                            session_id.to_owned(),
+                            commands::parse_raw_command_names(update),
+                        );
+                    }
                     let stopped = {
                         let mut core = shared.core();
                         let forward = !core.muted
