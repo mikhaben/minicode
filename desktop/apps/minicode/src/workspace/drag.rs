@@ -158,6 +158,7 @@ pub fn attach(row: Stateful<Div>, drag: &RowDrag, cx: &mut Context<Workspace>) -
                     .unwrap_or_default();
                 crate::rail::Ghost {
                     look: workspace.ghost(&dragged.0),
+                    lift_x: pointer.x,
                     clamp,
                 }
             })

@@ -21,6 +21,7 @@ pub enum GhostLook {
 
 pub struct Ghost {
     pub look: Option<GhostLook>,
+    pub lift_x: Pixels,
     pub clamp: Rc<Cell<f32>>,
 }
 
@@ -28,19 +29,21 @@ impl Ghost {
     pub fn none() -> Self {
         Ghost {
             look: None,
+            lift_x: px(0.),
             clamp: Rc::default(),
         }
     }
 }
 
 impl Render for Ghost {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = *minicode_ui::theme(cx);
         let Some(look) = &self.look else {
             return div().into_any_element();
         };
         let lifted = div()
             .relative()
+            .left(self.lift_x - window.mouse_position().x)
             .top(px(self.clamp.get()))
             .rounded(RADIUS_DESKTOP.sm)
             .bg(theme.bg.blend(theme.fill_selected))

@@ -265,6 +265,23 @@ fn located(cx: &mut VisualTestContext, id: &str) -> gpui::Bounds<Pixels> {
 }
 
 #[gpui::test]
+fn lateral_pointer_travel_keeps_the_lifted_session_in_its_column(cx: &mut TestAppContext) {
+    let (workspace, cx, _data) = three_sessions(cx);
+    let source = bounds(&crate::rail::selector(&key_of("b", &workspace, cx)), cx);
+    let last = bounds(&crate::rail::selector(&key_of("c", &workspace, cx)), cx);
+    let right = point(source.right() + source.size.width, last.center().y);
+    let left = point(px(0.), last.center().y);
+    lift("b", right, Modifiers::none(), &workspace, cx);
+    assert_eq!(bounds("lifted-session", cx).left(), source.left());
+    cx.simulate_mouse_move(left, MouseButton::Left, Modifiers::none());
+    cx.run_until_parked();
+    assert_eq!(bounds("lifted-session", cx).left(), source.left());
+    cx.simulate_mouse_up(left, MouseButton::Left, Modifiers::none());
+    cx.run_until_parked();
+    assert_eq!(listed(&workspace, cx), ["a", "c", "b"]);
+}
+
+#[gpui::test]
 fn a_session_dragged_into_the_nav_stays_in_its_band(cx: &mut TestAppContext) {
     let (workspace, cx, _data) = three_sessions(cx);
     cx.update(|_, cx| minicode_ui::locator::start_locating(cx));
@@ -379,18 +396,16 @@ fn a_project_group_lifts_by_its_header_and_the_rows_below_make_room_for_the_whol
                 .bottom(),
         ) - q_rest
     });
-    let from = bounds(&q, cx).center();
-    let to = point(from.x, px(p_rest + 2.));
+    let original = bounds(&q, cx);
+    let from = original.center();
+    let to = point(original.right() + original.size.width, px(p_rest + 2.));
     let none = Modifiers::none();
     cx.simulate_mouse_down(from, MouseButton::Left, none);
     cx.simulate_mouse_move(from + point(px(0.), px(6.)), MouseButton::Left, none);
     cx.run_until_parked();
     cx.simulate_mouse_move(to, MouseButton::Left, none);
     cx.run_until_parked();
-    assert!(
-        cx.debug_bounds("lifted-header").is_some(),
-        "the header rides the pointer"
-    );
+    assert_eq!(bounds("lifted-header", cx).left(), original.left());
     workspace.read_with(cx, |workspace, _| {
         assert_eq!(workspace.dragging.slot(), Some((1, 0)));
         let plan_key = RailKey::Session {
