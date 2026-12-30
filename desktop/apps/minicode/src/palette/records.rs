@@ -9,6 +9,8 @@ use minicode_connection::minicode_protocol::jobs::{
 use minicode_ui::icon::HugeIcon;
 use minicode_ui::palette::PaletteIcon;
 
+use crate::jobs::state::{classify_job, is_job_machine_offline};
+
 use super::{Picked, Row};
 
 pub(super) struct SearchJobs {
@@ -116,9 +118,7 @@ pub(super) fn rank_job(
     query: &str,
 ) -> Option<(AppSearchHit, Row)> {
     let machine = job.machine_name.as_deref().unwrap_or("This Mac");
-    let status =
-        crate::jobs::classify_job(job, crate::jobs::is_job_machine_offline(job, machines, &[]))
-            .label();
+    let status = classify_job(job, is_job_machine_offline(job, machines, &[])).label();
     let score = record_score(
         query,
         &job.title,
