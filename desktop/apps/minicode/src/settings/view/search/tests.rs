@@ -49,7 +49,7 @@ fn diff_view_search_opens_its_appearance_layout_control(cx: &mut TestAppContext)
             .iter()
             .any(|result| result.page == "chat" && result.label == "Diff view")
     );
-    let fixture = crate::settings::flow_tests::Fixture::new(cx);
+    let fixture = crate::settings::flow_tests::offline(cx);
     let runtime = cx.read(|cx| cx.global::<SettingsRuntime>().clone());
     let (view, cx) = cx.add_window_view(|_, cx| {
         SettingsView::new(
@@ -98,7 +98,7 @@ fn session_tab_settings_are_both_searchable_as_keybindings() {
 
 #[gpui::test]
 fn the_settings_machine_picker_uses_reacts_thirty_point_page_trigger(cx: &mut TestAppContext) {
-    let fixture = crate::settings::flow_tests::Fixture::new(cx);
+    let fixture = crate::settings::flow_tests::offline(cx);
     cx.update(minicode_ui::locator::start_locating);
     let runtime = cx.read(|cx| cx.global::<SettingsRuntime>().clone());
     let (view, cx) = cx.add_window_view(|_, cx| {
@@ -134,7 +134,7 @@ fn the_settings_machine_picker_uses_reacts_thirty_point_page_trigger(cx: &mut Te
 #[gpui::test]
 fn settings_machine_pickers_disappear_without_a_choice(cx: &mut TestAppContext) {
     use minicode_ui::locator::{Find, Target};
-    let fixture = crate::settings::flow_tests::Fixture::new(cx);
+    let fixture = crate::settings::flow_tests::offline(cx);
     cx.update(minicode_ui::locator::start_locating);
     let runtime = cx.read(|cx| cx.global::<SettingsRuntime>().clone());
     let (view, cx) = cx.add_window_view(|window, cx| {
@@ -235,7 +235,7 @@ fn accounts_machine_picker_sits_beside_the_heading_and_changes_the_target(cx: &m
 
 #[gpui::test]
 fn searching_a_general_control_reveals_its_real_toggle(cx: &mut TestAppContext) {
-    let fixture = crate::settings::flow_tests::Fixture::new(cx);
+    let fixture = crate::settings::flow_tests::offline(cx);
     let runtime = cx.read(|cx| cx.global::<SettingsRuntime>().clone());
     let (view, cx) = cx.add_window_view(|_, cx| {
         SettingsView::new(
@@ -480,7 +480,7 @@ fn arrow_keys_move_the_active_search_result_that_enter_opens(cx: &mut TestAppCon
 
 #[gpui::test]
 fn searching_accounts_providers_and_machines_reveals_their_real_controls(cx: &mut TestAppContext) {
-    let fixture = crate::settings::flow_tests::Fixture::new(cx);
+    let fixture = crate::settings::flow_tests::offline(cx);
     let runtime = cx.read(|cx| cx.global::<SettingsRuntime>().clone());
     let (view, cx) = cx.add_window_view(|_, cx| {
         SettingsView::new(
@@ -555,7 +555,7 @@ fn orb_display_settings_search_matches_natural_queries_and_reveals_real_controls
             "stale alias {stale:?} must not match vivid-status"
         );
     }
-    let fixture = crate::settings::flow_tests::Fixture::new(cx);
+    let fixture = crate::settings::flow_tests::offline(cx);
     let runtime = cx.read(|cx| cx.global::<SettingsRuntime>().clone());
     let (view, cx) = cx.add_window_view(|_, cx| {
         SettingsView::new(

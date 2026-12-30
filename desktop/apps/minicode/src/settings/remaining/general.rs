@@ -271,7 +271,7 @@ mod tests {
 
     #[gpui::test]
     fn turning_sounds_back_on_records_when_so_older_activity_stays_quiet(cx: &mut TestAppContext) {
-        let fixture = Fixture::new(cx);
+        let fixture = crate::settings::flow_tests::offline(cx);
         let store = cx.read(|cx| cx.global::<SettingsRuntime>().store.clone());
         let page = cx.new(|cx| General::new(fixture.machine.clone(), store.clone(), cx));
         page.update(cx, |page, cx| page.sounds(false, cx));

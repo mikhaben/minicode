@@ -51,7 +51,7 @@ mod motion_tests {
     use gpui::AppContext;
     #[gpui::test]
     fn the_pairing_modal_lift_settles_and_restarts(cx: &mut gpui::TestAppContext) {
-        let fixture = crate::settings::flow_tests::Fixture::new(cx);
+        let fixture = crate::settings::flow_tests::offline(cx);
         let dialog = cx.new(|cx| super::PairDevice::new(fixture.machine.clone(), cx));
         crate::objective_editor::tests::assert_owner_lift(dialog, "pair-device", 0.85, cx);
     }

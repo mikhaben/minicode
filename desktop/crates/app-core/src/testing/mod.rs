@@ -41,6 +41,30 @@ pub fn settle_capture(capture: &mut minicode_launch::headless::Capture, window: 
     }
 }
 
+pub struct OfflineFixture {
+    pub machine: Machine,
+    pub root: tempfile::TempDir,
+    pub runtime: tokio::runtime::Runtime,
+}
+
+impl OfflineFixture {
+    pub fn new(cx: &mut TestAppContext) -> Self {
+        let runtime = minicode_connection::runtime().expect("synthetic client runtime");
+        let root = tempfile::tempdir().expect("synthetic device settings");
+        cx.update(init_theme);
+        let machines = cx.new(|_| Machines::new(runtime.handle().clone(), client_options()));
+        let machine = Machine {
+            machines,
+            id: MachineId::local(),
+        };
+        Self {
+            machine,
+            root,
+            runtime,
+        }
+    }
+}
+
 pub struct MachineFixture {
     pub machine: Machine,
     pub sent: Arc<Sent>,

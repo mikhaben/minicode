@@ -78,7 +78,7 @@ mod tests {
 
     #[gpui::test]
     fn the_keybindings_choice_is_saved_and_reloaded(cx: &mut gpui::TestAppContext) {
-        let _fixture = crate::settings::flow_tests::Fixture::new(cx);
+        let _fixture = crate::settings::flow_tests::offline(cx);
         let root = tempfile::tempdir().expect("isolated preferences");
         let store = std::rc::Rc::new(std::cell::RefCell::new(DeviceSettings::load(root.path())));
         let shortcuts = cx.read(|cx| {
@@ -106,7 +106,7 @@ mod tests {
 
     #[gpui::test]
     fn the_new_tabs_switch_is_off_by_default_and_saved_and_reloaded(cx: &mut gpui::TestAppContext) {
-        let _fixture = crate::settings::flow_tests::Fixture::new(cx);
+        let _fixture = crate::settings::flow_tests::offline(cx);
         let root = tempfile::tempdir().expect("isolated preferences");
         let store = std::rc::Rc::new(std::cell::RefCell::new(DeviceSettings::load(root.path())));
         assert!(!new_tabs(&store.borrow()));

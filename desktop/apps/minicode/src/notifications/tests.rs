@@ -22,9 +22,9 @@ const HOUR_MS: u64 = 3_600_000;
 
 #[gpui::test]
 fn project_notifications_sort_accents_and_case_with_the_apps_collator(cx: &mut TestAppContext) {
-    let fixture = Fixture::new(cx);
-    let page =
-        cx.new(|cx| super::settings::ProjectNotificationSettings::new(fixture.store.clone(), cx));
+    let fixture = crate::settings::flow_tests::offline(cx);
+    let store = cx.new(|cx| ProjectNotifications::new(fixture.machine.clone(), cx));
+    let page = cx.new(|cx| super::settings::ProjectNotificationSettings::new(store, cx));
     page.update(cx, |page, cx| {
         page.set_paths(
             ["zebra", "éclair", "Alpha", "alpha"]

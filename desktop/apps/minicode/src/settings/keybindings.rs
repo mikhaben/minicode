@@ -602,7 +602,7 @@ mod tests {
         cx: &mut gpui::TestAppContext,
     ) {
         use crate::settings::view::control_tests::click;
-        let _fixture = crate::settings::flow_tests::Fixture::new(cx);
+        let _fixture = crate::settings::flow_tests::offline(cx);
         let runtime = cx.read(|cx| {
             cx.global::<super::super::runtime::SettingsRuntime>()
                 .clone()
@@ -646,7 +646,7 @@ mod tests {
     fn recorded_chords_are_saved_as_native_syntax_not_their_display_label(
         cx: &mut gpui::TestAppContext,
     ) {
-        let _fixture = crate::settings::flow_tests::Fixture::new(cx);
+        let _fixture = crate::settings::flow_tests::offline(cx);
         let runtime = cx.read(|cx| {
             cx.global::<super::super::runtime::SettingsRuntime>()
                 .clone()
@@ -682,7 +682,7 @@ mod tests {
         cx: &mut gpui::TestAppContext,
     ) {
         use gpui::Focusable;
-        let _fixture = crate::settings::flow_tests::Fixture::new(cx);
+        let _fixture = crate::settings::flow_tests::offline(cx);
         let runtime = cx.read(|cx| {
             cx.global::<super::super::runtime::SettingsRuntime>()
                 .clone()
@@ -737,7 +737,7 @@ mod tests {
     fn quick_composer_disable_and_reset_change_the_global_flag_without_an_in_app_binding(
         cx: &mut gpui::TestAppContext,
     ) {
-        let _fixture = crate::settings::flow_tests::Fixture::new(cx);
+        let _fixture = crate::settings::flow_tests::offline(cx);
         let runtime = cx.read(|cx| {
             cx.global::<super::super::runtime::SettingsRuntime>()
                 .clone()
@@ -783,7 +783,7 @@ mod tests {
     fn keybindings_filter_matches_context_and_rebinding_controls_stay_in_the_shortcut_column(
         cx: &mut gpui::TestAppContext,
     ) {
-        let fixture = crate::settings::flow_tests::Fixture::new(cx);
+        let fixture = crate::settings::flow_tests::offline(cx);
         cx.update(minicode_ui::locator::start_locating);
         let runtime = cx.read(|cx| {
             cx.global::<super::super::runtime::SettingsRuntime>()
@@ -834,11 +834,11 @@ mod tests {
     fn recording_page(
         cx: &mut gpui::TestAppContext,
     ) -> (
-        crate::settings::flow_tests::Fixture,
+        minicode_app_core::testing::OfflineFixture,
         Entity<KeybindingsPage>,
         &mut gpui::VisualTestContext,
     ) {
-        let fixture = crate::settings::flow_tests::Fixture::new(cx);
+        let fixture = crate::settings::flow_tests::offline(cx);
         cx.update(minicode_ui::locator::start_locating);
         let runtime = cx.read(|cx| {
             cx.global::<super::super::runtime::SettingsRuntime>()

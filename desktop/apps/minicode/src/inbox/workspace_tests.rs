@@ -167,7 +167,6 @@ fn copying_a_pr_branch_plays_the_copy_cue_only_while_sounds_are_enabled(cx: &mut
 }
 
 #[gpui::test]
-#[ignore = "audit rows 39-40: returning to cached Hunks emits no inbox.diff request"]
 fn tab_expands_the_description_and_requests_full_and_hunk_diff_context(cx: &mut TestAppContext) {
     let (workspace, cx, fixture, session, _) =
         crate::workspace::linked_panels::tests::mount(cx, false);
@@ -202,18 +201,28 @@ fn tab_expands_the_description_and_requests_full_and_hunk_diff_context(cx: &mut 
     until(cx, "initial diff", |cx| {
         detail.read(cx).pr().expect("PR").diff.data.is_some()
     });
-    for (name, full) in [("Full file", true), ("Hunks", false)] {
-        let before = fixture.calls("inbox.diff").len();
-        tab_activate(cx, "Button", name, "space");
-        until(cx, "diff context requested", |_| {
-            fixture.calls("inbox.diff").len() > before
-        });
-        assert_eq!(
-            fixture.calls("inbox.diff").last().expect("request")["params"]["fullContext"],
-            full
-        );
-        until(cx, "diff context loaded", |cx| {
-            detail.read(cx).pr().expect("PR").diff.data.is_some()
-        });
-    }
+    let before = fixture.calls("inbox.diff").len();
+    tab_activate(cx, "Button", "Full file", "space");
+    until(cx, "full diff context requested", |_| {
+        fixture.calls("inbox.diff").len() > before
+    });
+    assert_eq!(
+        fixture.calls("inbox.diff").last().expect("request")["params"]["fullContext"],
+        true
+    );
+    until(cx, "full diff context loaded", |cx| {
+        let pr = detail.read(cx).pr().expect("PR");
+        pr.mode == minicode_inbox::pr::DiffMode::Full && pr.diff.data.is_some()
+    });
+    let after_full = fixture.calls("inbox.diff").len();
+    tab_activate(cx, "Button", "Hunks", "space");
+    until(cx, "cached hunks restored", |cx| {
+        let pr = detail.read(cx).pr().expect("PR");
+        pr.mode == minicode_inbox::pr::DiffMode::Hunks && pr.diff.data.is_some()
+    });
+    assert_eq!(
+        fixture.calls("inbox.diff").len(),
+        after_full,
+        "returning to Hunks serves the fresh cached panel diff without another inbox.diff call"
+    );
 }
