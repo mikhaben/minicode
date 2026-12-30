@@ -9,7 +9,9 @@ use minicode_protocol::sessions::FallbackReason;
 use minicode_testkit::scenario::{self, FakeLogRecord, LOGGED_ENV_ENV, VERSION_ENV};
 use tokio_util::sync::CancellationToken;
 
-use super::antigravity::{Lab, MODEL, Run, TIMEOUT, approval, prompts, scenario_path};
+use super::antigravity::{
+    Lab, MODEL, TIMEOUT, approval, new_lab, open_run, prompts, scenario_path,
+};
 use super::{model_config, prompt, settled};
 use crate::support::fake_exe;
 
@@ -18,7 +20,7 @@ const AGY_IDLE: &str = "antigravity.agy_idle";
 
 #[tokio::test]
 async fn an_agy_key_refusal_redacts_the_remote_authentication_message() {
-    let lab = Lab::new();
+    let lab = new_lab();
     let place = lab.sandbox.home().join(".gemini/antigravity-cli");
     std::fs::create_dir_all(&place).expect("native folder");
     std::fs::write(
@@ -27,7 +29,7 @@ async fn an_agy_key_refusal_redacts_the_remote_authentication_message() {
     )
     .expect("synthetic API key");
     let scenario = scenario_path("45-auth-key-refused");
-    let result = Run::open(lab.request_at("key-refusal", &scenario, TurnConfig::default())).await;
+    let result = open_run(lab.request_at("key-refusal", &scenario, TurnConfig::default())).await;
     let Err(HarnessError::NotAuthenticated { hint }) = result else {
         panic!("the selected key must be refused");
     };
@@ -42,7 +44,7 @@ async fn an_agy_key_refusal_redacts_the_remote_authentication_message() {
 
 #[tokio::test]
 async fn an_agy_key_refusal_in_the_catalog_carries_the_same_fixed_hint() {
-    let lab = Lab::new();
+    let lab = new_lab();
     let place = lab.sandbox.home().join(".gemini/antigravity-cli");
     std::fs::create_dir_all(&place).expect("native folder");
     std::fs::write(
@@ -73,7 +75,7 @@ async fn an_initialize_timeout_keeps_redacted_stderr_as_diagnostics() {
     use std::os::unix::fs::PermissionsExt;
 
     const HELD: &str = "agy.initialize";
-    let lab = Lab::new();
+    let lab = new_lab();
     let script = lab.path("no-initialize-reply.jsonl");
     std::fs::write(
         &script,
@@ -118,14 +120,14 @@ async fn an_initialize_timeout_keeps_redacted_stderr_as_diagnostics() {
 
 #[tokio::test]
 async fn antigravity_refuses_an_explicit_model_equal_to_the_current_placeholder() {
-    let lab = Lab::new();
+    let lab = new_lab();
     let path = lab.path("placeholder.jsonl");
     let fixture = std::fs::read_to_string(scenario_path("01-plain-turn")).unwrap();
     let placeholder = "MODEL_PLACEHOLDER_M532";
     std::fs::write(&path, fixture.replace(MODEL, placeholder)).unwrap();
     let mut request = lab.request("placeholder", "01-plain-turn", TurnConfig::default());
     request.env = lab.env(&path, &lab.log("placeholder"));
-    let run = Run::open(request).await.unwrap();
+    let run = open_run(request).await.unwrap();
     let outcome = tokio::time::timeout(
         TIMEOUT,
         run.session
@@ -159,13 +161,13 @@ async fn reached(lab: &Lab, point: &str) {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn stop_while_the_next_turns_model_switch_is_parked_sends_no_prompt() {
-    let lab = Lab::new();
+    let lab = new_lab();
     let mut request = lab.request("parked", "38-stop-while-configuring", model_config(MODEL));
     request.env.0.insert(
         "MINICODE_TEST_PAUSE".into(),
         format!("{CONFIG_PARKED},{AGY_IDLE}").into(),
     );
-    let mut run = Run::open(request).await.expect("open");
+    let mut run = open_run(request).await.expect("open");
     assert_eq!(run.turn("First").await, Admission::Accepted);
     assert_eq!(settled(&run.settled().await), [&TurnOutcome::Completed]);
     let session = std::sync::Arc::clone(&run.session);
@@ -209,7 +211,7 @@ fn refusal(admitted: &Admission) -> &str {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_thinking_level_agy_offers_no_choice_for_is_refused_before_the_prompt() {
-    let lab = Lab::new();
+    let lab = new_lab();
     let mut request = lab.request(
         "no-thinking",
         "39-no-thinking-selector",
@@ -219,7 +221,7 @@ async fn a_thinking_level_agy_offers_no_choice_for_is_refused_before_the_prompt(
         .env
         .0
         .insert("MINICODE_TEST_PAUSE".into(), AGY_IDLE.into());
-    let run = Run::open(request).await.expect("a default config opens");
+    let run = open_run(request).await.expect("a default config opens");
     let config = TurnConfig {
         model_settings: [("effort".to_owned(), "high".to_owned())].into(),
         ..model_config(MODEL)
@@ -236,13 +238,13 @@ async fn a_thinking_level_agy_offers_no_choice_for_is_refused_before_the_prompt(
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_model_agy_offers_no_choice_for_is_refused_and_no_model_is_claimed() {
-    let lab = Lab::new();
+    let lab = new_lab();
     let mut request = lab.request("no-model", "40-no-model-selector", TurnConfig::default());
     request
         .env
         .0
         .insert("MINICODE_TEST_PAUSE".into(), AGY_IDLE.into());
-    let mut run = Run::open(request)
+    let mut run = open_run(request)
         .await
         .expect("no model asked, so it opens");
     let bound = run.until(|signals| !signals.is_empty()).await;
@@ -267,8 +269,8 @@ async fn a_model_agy_offers_no_choice_for_is_refused_and_no_model_is_claimed() {
 
 #[tokio::test]
 async fn a_model_agy_stopped_offering_is_model_unavailable_so_the_fallback_list_moves_on() {
-    let lab = Lab::new();
-    let run = Run::open(lab.request("retired-model", "01-plain-turn", TurnConfig::default()))
+    let lab = new_lab();
+    let run = open_run(lab.request("retired-model", "01-plain-turn", TurnConfig::default()))
         .await
         .expect("open");
     let retired = "gemini-2.5-pro";
@@ -309,8 +311,8 @@ async fn a_model_agy_stopped_offering_is_model_unavailable_so_the_fallback_list_
 
 #[tokio::test]
 async fn a_thinking_level_agy_does_not_list_stays_a_plain_failure_without_fallback() {
-    let lab = Lab::new();
-    let run = Run::open(lab.request("odd-effort", "01-plain-turn", TurnConfig::default()))
+    let lab = new_lab();
+    let run = open_run(lab.request("odd-effort", "01-plain-turn", TurnConfig::default()))
         .await
         .expect("open");
     let mut config = model_config(MODEL);
@@ -332,10 +334,10 @@ async fn a_thinking_level_agy_does_not_list_stays_a_plain_failure_without_fallba
 
 #[tokio::test]
 async fn request_ids_from_a_reopened_agy_never_match_an_earlier_processes_ids() {
-    let lab = Lab::new();
+    let lab = new_lab();
     let mut seen = Vec::new();
     for name in ["first-process", "reopened-process"] {
-        let mut run = Run::open(lab.request(name, "02-approved-command", model_config(MODEL)))
+        let mut run = open_run(lab.request(name, "02-approved-command", model_config(MODEL)))
             .await
             .expect("open");
         assert_eq!(run.turn("Check the tree").await, Admission::Accepted);
@@ -386,7 +388,7 @@ async fn reading_usage_gives_agy_no_way_to_open_a_browser() {
 #[tokio::test]
 async fn standalone_usage_does_not_retry_authentication_or_network_failures() {
     for (name, needs_sign_in) in [("48-usage-auth", true), ("49-usage-network", false)] {
-        let lab = Lab::new();
+        let lab = new_lab();
         let harness = antigravity::harness();
         let result = harness
             .usage()
@@ -422,7 +424,7 @@ async fn standalone_usage_does_not_retry_authentication_or_network_failures() {
 }
 
 async fn browser_launch_is_disabled(scenario_name: &str, version: &str) {
-    let lab = Lab::new();
+    let lab = new_lab();
     let probe = usage_probe(&lab, scenario_name, version);
     let original = probe
         .env

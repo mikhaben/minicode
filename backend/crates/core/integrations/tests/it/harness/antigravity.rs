@@ -1,226 +1,33 @@
-use std::path::{Path, PathBuf};
-use std::time::Duration;
-
 use minicode_harness::api::{
     Admission, CatalogContext, CodeRefusal, Continuity, FreshReason, HarnessError, HarnessEvent,
-    HarnessSession, HarnessSignal, InteractionReply, OpenRequest, PROBE_DISCOVERY, PROBE_REQUEST,
-    PermissionDecision, ProbeSpawn, ResumeRef, TurnConfig, TurnOutcome,
+    HarnessSignal, InteractionReply, OpenRequest, PROBE_DISCOVERY, PROBE_REQUEST,
+    PermissionDecision, ProbeSpawn, TurnConfig, TurnOutcome,
 };
 use minicode_integrations::antigravity;
-use minicode_kernel::EnvMap;
 use minicode_protocol::sessions::{ApprovalDecision, RuntimeMode};
-use minicode_testkit::contract::{self, Case, ContractFixtures, Fixture, Invariant};
-use minicode_testkit::scenario::{
-    self, FakeLogRecord, LOG_ENV, LOGGED_ENV_ENV, SCENARIO_ENV, VERSION_ENV,
+pub(super) use minicode_testkit::antigravity_lab::{
+    Lab, MODEL, Run, TIMEOUT, approval, scenario_path, text,
 };
-use serde_json::{Value, json};
-use tokio::sync::watch;
+use minicode_testkit::contract::{self, Case, ContractFixtures, Fixture, Invariant};
+use minicode_testkit::scenario::{self, FakeLogRecord, LOGGED_ENV_ENV, VERSION_ENV};
+use serde_json::json;
 use tokio_util::sync::CancellationToken;
 
-use super::{
-    Seen, assert_checked, assert_skips_only, events, model_config, prompt, settled, watched,
-};
-use crate::support::requests::open_request;
-use crate::support::sandbox::Sandbox;
-use crate::support::{fake_exe, guard, scenarios_dir};
+use super::{assert_checked, assert_skips_only, events, model_config, prompt, settled};
+use crate::support::{fake_exe, guard};
 
-pub(super) const TIMEOUT: Duration = Duration::from_secs(20);
-
-pub(super) const MODEL: &str = "gemini-3.5-pro";
-
-pub(super) fn scenario_path(name: &str) -> PathBuf {
-    scenarios_dir()
-        .join("antigravity")
-        .join(format!("{name}.jsonl"))
+pub(super) fn new_lab() -> Lab {
+    Lab::new(fake_exe(), guard())
 }
 
-pub(super) struct Lab {
-    pub(super) sandbox: Sandbox,
-}
-
-impl Lab {
-    pub(super) fn new() -> Lab {
-        let lab = Lab {
-            sandbox: Sandbox::new(),
-        };
-        std::fs::create_dir(lab.path("work")).expect("working folder");
-        lab.tool_permission(Some("strict"));
-        lab
-    }
-
-    pub(super) fn tool_permission(&self, value: Option<&str>) {
-        let dir = self.sandbox.home().join(".gemini/antigravity-cli");
-        std::fs::create_dir_all(&dir).expect("agy settings folder");
-        let settings = match value {
-            Some(value) => json!({"toolPermission": value}),
-            None => json!({}),
-        };
-        std::fs::write(dir.join("settings.json"), settings.to_string()).expect("agy settings");
-    }
-
-    fn sequence(&self, name: &str, scenarios: &[&str]) -> PathBuf {
-        let dir = self.path(name);
-        std::fs::create_dir_all(&dir).expect("scenario folder");
-        for (index, scenario) in scenarios.iter().enumerate() {
-            std::fs::copy(
-                scenario_path(scenario),
-                dir.join(format!("{}.jsonl", index + 1)),
-            )
-            .expect("copy scenario");
-        }
-        dir
-    }
-
-    pub(super) fn path(&self, name: &str) -> PathBuf {
-        self.sandbox.root().join(name)
-    }
-
-    pub(super) fn env(&self, scenario: &Path, log: &Path) -> EnvMap {
-        let mut env = self.sandbox.env();
-        env.0.insert(SCENARIO_ENV.into(), scenario.into());
-        env.0.insert(LOG_ENV.into(), log.into());
-        env
-    }
-
-    pub(super) fn request(&self, name: &str, scenario: &str, config: TurnConfig) -> OpenRequest {
-        let scenario = self.in_work(&scenario_path(scenario));
-        self.request_at(name, &scenario, config)
-    }
-
-    pub(super) fn in_work(&self, scenario: &Path) -> PathBuf {
-        let text = std::fs::read_to_string(scenario).expect("scenario");
-        let work = self.path("work");
-        let written = self.path(&format!(
-            "{}.in-work.jsonl",
-            scenario
-                .file_stem()
-                .expect("scenario name")
-                .to_string_lossy()
-        ));
-        std::fs::write(&written, text.replace("$work", &work.to_string_lossy()))
-            .expect("scenario in work");
-        written
-    }
-
-    pub(super) fn request_at(
-        &self,
-        name: &str,
-        scenario: &Path,
-        config: TurnConfig,
-    ) -> OpenRequest {
-        open_request(
-            &format!("session-{name}"),
-            self.path("work"),
-            fake_exe(),
-            self.env(scenario, &self.log(name)),
-            config,
-            self.path("state"),
-        )
-    }
-
-    fn resumed(&self, name: &str, scenario: &str) -> OpenRequest {
-        OpenRequest {
-            resume: Some(ResumeRef("agy_old".into())),
-            ..self.request(name, scenario, model_config(MODEL))
-        }
-    }
-
-    fn fixture(&self, name: &str, scenario: &str) -> Fixture {
-        Fixture {
-            request: self.request(name, scenario, model_config(MODEL)),
-            fake_log: Some(self.log(name)),
-        }
-    }
-
-    pub(super) fn log(&self, name: &str) -> PathBuf {
-        self.path(&format!("{name}.log"))
-    }
-
-    pub(super) fn stdin(&self, name: &str) -> Vec<Value> {
-        scenario::read_log(&self.log(name))
-            .expect("fake log")
-            .into_iter()
-            .filter_map(|record| match record {
-                FakeLogRecord::Stdin { stdin, .. } => serde_json::from_str(&stdin).ok(),
-                _ => None,
-            })
-            .collect()
-    }
-}
-
-pub(super) struct Run {
-    pub(super) session: std::sync::Arc<dyn HarnessSession>,
-    seen: watch::Receiver<Seen>,
-    continuity: Continuity,
-}
-
-impl Run {
-    pub(super) async fn open(request: OpenRequest) -> Result<Run, HarnessError> {
-        let harness = antigravity::harness();
-        let opened = tokio::time::timeout(TIMEOUT, harness.open(request))
-            .await
-            .expect("open returned")?;
-        Ok(Run {
-            session: opened.session,
-            seen: watched(opened.signals),
-            continuity: opened.continuity,
-        })
-    }
-
-    pub(super) async fn turn(&self, text: &str) -> Admission {
-        tokio::time::timeout(
-            TIMEOUT,
-            self.session.submit(prompt(text, model_config(MODEL))),
-        )
-        .await
-        .expect("submit returned")
-    }
-
-    pub(super) async fn until(
-        &mut self,
-        done: impl Fn(&[HarnessSignal]) -> bool,
-    ) -> Vec<HarnessSignal> {
-        let wait = self.seen.wait_for(|seen| seen.ended || done(&seen.signals));
-        let _ = tokio::time::timeout(TIMEOUT, wait).await;
-        let signals = self.seen.borrow().signals.clone();
-        assert!(done(&signals), "never reached: {signals:#?}");
-        signals
-    }
-
-    pub(super) async fn settled(&mut self) -> Vec<HarnessSignal> {
-        self.until(|signals| !settled(signals).is_empty()).await
-    }
-
-    pub(super) async fn close(self) {
-        tokio::time::timeout(TIMEOUT, self.session.close())
-            .await
-            .expect("close returned");
-    }
-}
-
-pub(super) fn text(signals: &[HarnessSignal]) -> String {
-    events(signals)
-        .into_iter()
-        .filter_map(|event| match event {
-            HarnessEvent::MessageDelta { text } => Some(text.as_str()),
-            _ => None,
-        })
-        .collect()
-}
-
-pub(super) fn approval(
-    signals: &[HarnessSignal],
-) -> Option<minicode_protocol::sessions::RequestId> {
-    events(signals).into_iter().find_map(|event| match event {
-        HarnessEvent::ApprovalRequested { request_id, .. } => Some(request_id.clone()),
-        _ => None,
-    })
+pub(super) async fn open_run(request: OpenRequest) -> Result<Run, HarnessError> {
+    Run::open(&*antigravity::harness(), request).await
 }
 
 #[tokio::test]
 async fn a_turn_streams_reasoning_tools_text_and_context_then_settles() {
-    let lab = Lab::new();
-    let mut run = Run::open(lab.request("turn", "01-plain-turn", model_config(MODEL)))
+    let lab = new_lab();
+    let mut run = open_run(lab.request("turn", "01-plain-turn", model_config(MODEL)))
         .await
         .expect("open");
     assert_eq!(run.continuity, Continuity::FirstStart);
@@ -272,8 +79,8 @@ async fn supervised_asks_the_user_and_relays_allow_and_deny() {
             ApprovalDecision::Deny,
         ),
     ] {
-        let lab = Lab::new();
-        let mut run = Run::open(lab.request(scenario, scenario, model_config(MODEL)))
+        let lab = new_lab();
+        let mut run = open_run(lab.request(scenario, scenario, model_config(MODEL)))
             .await
             .expect("open");
         assert_eq!(run.turn("Check the tree").await, Admission::Accepted);
@@ -293,8 +100,8 @@ async fn supervised_asks_the_user_and_relays_allow_and_deny() {
 
 #[tokio::test]
 async fn stop_sends_session_cancel_and_the_turn_settles_cancelled() {
-    let lab = Lab::new();
-    let mut run = Run::open(lab.request("stop", "04-interrupt", model_config(MODEL)))
+    let lab = new_lab();
+    let mut run = open_run(lab.request("stop", "04-interrupt", model_config(MODEL)))
         .await
         .expect("open");
     assert_eq!(run.turn("Long task").await, Admission::Accepted);
@@ -307,8 +114,8 @@ async fn stop_sends_session_cancel_and_the_turn_settles_cancelled() {
 
 #[tokio::test]
 async fn resume_reopens_the_conversation_without_replaying_it() {
-    let lab = Lab::new();
-    let mut run = Run::open(lab.resumed("resume", "05-resume"))
+    let lab = new_lab();
+    let mut run = open_run(lab.resumed("resume", "05-resume"))
         .await
         .expect("open");
     assert_eq!(run.continuity, Continuity::Resumed);
@@ -321,8 +128,8 @@ async fn resume_reopens_the_conversation_without_replaying_it() {
 
 #[tokio::test]
 async fn a_load_only_agent_reopens_with_its_replay_muted() {
-    let lab = Lab::new();
-    let mut run = Run::open(lab.resumed("load", "07-load"))
+    let lab = new_lab();
+    let mut run = open_run(lab.resumed("load", "07-load"))
         .await
         .expect("open");
     assert_eq!(run.continuity, Continuity::Resumed);
@@ -334,8 +141,8 @@ async fn a_load_only_agent_reopens_with_its_replay_muted() {
 
 #[tokio::test]
 async fn a_missing_conversation_starts_fresh_with_a_notice_unless_resume_is_required() {
-    let lab = Lab::new();
-    let mut run = Run::open(lab.resumed("lost", "06-resume-not-found"))
+    let lab = new_lab();
+    let mut run = open_run(lab.resumed("lost", "06-resume-not-found"))
         .await
         .expect("open");
     assert_eq!(
@@ -354,15 +161,15 @@ async fn a_missing_conversation_starts_fresh_with_a_notice_unless_resume_is_requ
         ..lab.resumed("required", "06-resume-not-found")
     };
     assert!(matches!(
-        Run::open(required).await.map(|_| ()),
+        open_run(required).await.map(|_| ()),
         Err(HarnessError::ConversationLost { .. })
     ));
 }
 
 #[tokio::test]
 async fn auth_required_is_a_sign_in_error_naming_agys_login() {
-    let lab = Lab::new();
-    let opened = Run::open(lab.request("auth", "08-auth-required", model_config(MODEL))).await;
+    let lab = new_lab();
+    let opened = open_run(lab.request("auth", "08-auth-required", model_config(MODEL))).await;
     match opened.map(|_| ()) {
         Err(HarnessError::NotAuthenticated { hint }) => {
             assert!(hint.contains("Choose Sign in"), "{hint}");
@@ -373,8 +180,8 @@ async fn auth_required_is_a_sign_in_error_naming_agys_login() {
 
 #[tokio::test]
 async fn agys_quota_notice_becomes_a_usage_limit_not_a_reply() {
-    let lab = Lab::new();
-    let mut run = Run::open(lab.request("quota", "09-quota-notice", model_config(MODEL)))
+    let lab = new_lab();
+    let mut run = open_run(lab.request("quota", "09-quota-notice", model_config(MODEL)))
         .await
         .expect("open");
     let before = std::time::SystemTime::now()
@@ -399,13 +206,13 @@ async fn agys_quota_notice_becomes_a_usage_limit_not_a_reply() {
 
 #[tokio::test]
 async fn config_is_applied_through_config_options_and_edits_are_allowed_in_place() {
-    let lab = Lab::new();
+    let lab = new_lab();
     let config = TurnConfig {
         model: Some("gemini-3.5-flash".into()),
         model_settings: [("effort".to_owned(), "high".to_owned())].into(),
         runtime_mode: RuntimeMode::AutoAcceptEdits,
     };
-    let mut run = Run::open(lab.request("config", "12-config", config.clone()))
+    let mut run = open_run(lab.request("config", "12-config", config.clone()))
         .await
         .expect("open");
     let admitted = tokio::time::timeout(TIMEOUT, run.session.submit(prompt("Edit", config)))
@@ -444,14 +251,14 @@ pub(super) fn prompts(lab: &Lab, name: &str) -> usize {
 
 #[tokio::test]
 async fn supervised_fails_closed_when_agy_reports_no_session_modes() {
-    let lab = Lab::new();
+    let lab = new_lab();
     for mode in [RuntimeMode::Supervised, RuntimeMode::AutoAcceptEdits] {
         let name = format!("no-modes-{mode:?}");
         let config = TurnConfig {
             runtime_mode: mode,
             ..model_config(MODEL)
         };
-        let error = Run::open(lab.request(&name, "15-no-modes", config))
+        let error = open_run(lab.request(&name, "15-no-modes", config))
             .await
             .map(|_| ())
             .expect_err("no asking mode can be established");
@@ -463,12 +270,12 @@ async fn supervised_fails_closed_when_agy_reports_no_session_modes() {
 
 #[tokio::test]
 async fn switching_to_supervised_without_session_modes_refuses_the_turn() {
-    let lab = Lab::new();
+    let lab = new_lab();
     let full = TurnConfig {
         runtime_mode: RuntimeMode::FullAccess,
         ..model_config(MODEL)
     };
-    let mut run = Run::open(lab.request("switch", "16-no-modes-full-access", full.clone()))
+    let mut run = open_run(lab.request("switch", "16-no-modes-full-access", full.clone()))
         .await
         .expect("full access opens without modes");
     let admitted = tokio::time::timeout(TIMEOUT, run.session.submit(prompt("Go", full)))
@@ -488,8 +295,8 @@ async fn switching_to_supervised_without_session_modes_refuses_the_turn() {
 
 #[tokio::test]
 async fn a_resumed_conversation_offering_no_asking_mode_fails_closed() {
-    let lab = Lab::new();
-    let error = Run::open(lab.resumed("resume-closed", "17-resume-no-asking-mode"))
+    let lab = new_lab();
+    let error = open_run(lab.resumed("resume-closed", "17-resume-no-asking-mode"))
         .await
         .map(|_| ())
         .expect_err("resume offers only auto and plan");
@@ -507,8 +314,8 @@ async fn a_resumed_conversation_offering_no_asking_mode_fails_closed() {
 
 #[tokio::test]
 async fn agy_leaving_the_asking_mode_mid_turn_stops_the_turn() {
-    let lab = Lab::new();
-    let mut run = Run::open(lab.request("escape", "18-mode-escape", model_config(MODEL)))
+    let lab = new_lab();
+    let mut run = open_run(lab.request("escape", "18-mode-escape", model_config(MODEL)))
         .await
         .expect("open");
     assert_eq!(run.turn("Work").await, Admission::Accepted);
@@ -526,7 +333,7 @@ async fn agy_leaving_the_asking_mode_mid_turn_stops_the_turn() {
 
 #[tokio::test]
 async fn the_catalog_lists_the_session_models_with_thinking_levels() {
-    let lab = Lab::new();
+    let lab = new_lab();
     let harness = antigravity::harness();
     let models = harness
         .catalog(CatalogContext {
@@ -587,7 +394,7 @@ const SIGN_IN: [&str; 3] = ["22-signin-methods", "23-signin-login", "24-signin-c
 
 #[tokio::test]
 async fn code_sign_in_runs_agys_advertised_terminal_login_and_confirms_acp_after() {
-    let lab = Lab::new();
+    let lab = new_lab();
     let harness = antigravity::harness();
     let auth = harness.native_auth().expect("native sign-in");
     let started = auth
@@ -626,7 +433,7 @@ async fn code_sign_in_runs_agys_advertised_terminal_login_and_confirms_acp_after
 
 #[tokio::test]
 async fn a_cancelled_code_sign_in_stops_agy_and_never_sends_a_code() {
-    let lab = Lab::new();
+    let lab = new_lab();
     let harness = antigravity::harness();
     let auth = harness.native_auth().expect("native sign-in");
     let probe = sign_in_probe(&lab, "held", &["22-signin-methods", "25-signin-login-held"]);
@@ -651,7 +458,7 @@ async fn a_cancelled_code_sign_in_stops_agy_and_never_sends_a_code() {
 
 #[tokio::test]
 async fn a_login_agy_still_refuses_or_cannot_offer_is_a_failed_sign_in() {
-    let lab = Lab::new();
+    let lab = new_lab();
     let harness = antigravity::harness();
     let auth = harness.native_auth().expect("native sign-in");
     let started = auth
@@ -695,7 +502,7 @@ async fn a_login_agy_still_refuses_or_cannot_offer_is_a_failed_sign_in() {
 
 #[tokio::test]
 async fn supervised_needs_agys_strict_tool_permission_and_full_access_does_not() {
-    let lab = Lab::new();
+    let lab = new_lab();
     for value in [None, Some("request-review"), Some("always-proceed")] {
         lab.tool_permission(value);
         for mode in [RuntimeMode::Supervised, RuntimeMode::AutoAcceptEdits] {
@@ -704,7 +511,7 @@ async fn supervised_needs_agys_strict_tool_permission_and_full_access_does_not()
                 runtime_mode: mode,
                 ..model_config(MODEL)
             };
-            let error = Run::open(lab.request(&name, "01-plain-turn", config))
+            let error = open_run(lab.request(&name, "01-plain-turn", config))
                 .await
                 .map(|_| ())
                 .expect_err("allow rules could skip the approval");
@@ -722,7 +529,7 @@ async fn supervised_needs_agys_strict_tool_permission_and_full_access_does_not()
         runtime_mode: RuntimeMode::FullAccess,
         ..model_config(MODEL)
     };
-    let mut run = Run::open(lab.request("full", "16-no-modes-full-access", full.clone()))
+    let mut run = open_run(lab.request("full", "16-no-modes-full-access", full.clone()))
         .await
         .expect("full access promises no approvals");
     let admitted = tokio::time::timeout(TIMEOUT, run.session.submit(prompt("Go", full)))
@@ -735,8 +542,8 @@ async fn supervised_needs_agys_strict_tool_permission_and_full_access_does_not()
 
 #[tokio::test]
 async fn agys_tool_permission_is_read_again_before_every_turn() {
-    let lab = Lab::new();
-    let mut run = Run::open(lab.request("reread", "01-plain-turn", model_config(MODEL)))
+    let lab = new_lab();
+    let mut run = open_run(lab.request("reread", "01-plain-turn", model_config(MODEL)))
         .await
         .expect("strict opens");
     assert_eq!(run.turn("Hello").await, Admission::Accepted);
@@ -757,7 +564,7 @@ async fn agys_tool_permission_is_read_again_before_every_turn() {
 
 #[tokio::test]
 async fn standalone_usage_is_used_from_agy_1_5_22() {
-    let lab = Lab::new();
+    let lab = new_lab();
     let mut spawn = probe(&lab, "44-standalone-usage");
     spawn.env.0.insert(VERSION_ENV.into(), "agy 1.5.22".into());
     let report = antigravity::harness()
@@ -771,7 +578,7 @@ async fn standalone_usage_is_used_from_agy_1_5_22() {
 
 #[tokio::test]
 async fn a_usage_command_that_ran_a_model_turn_stops_further_reads() {
-    let lab = Lab::new();
+    let lab = new_lab();
     let harness = antigravity::harness();
     let usage = harness.usage().expect("usage probe");
     for version in ["agy 1.5.22", "agy 1.5.22", "agy 1.5.23"] {
@@ -794,7 +601,7 @@ async fn a_usage_command_that_ran_a_model_turn_stops_further_reads() {
 
 #[tokio::test]
 async fn an_agy_older_than_the_usage_command_is_unsupported_without_a_usage_process() {
-    let lab = Lab::new();
+    let lab = new_lab();
     let harness = antigravity::harness();
     let mut spawn = probe(&lab, "44-standalone-usage");
     spawn.env.0.insert(VERSION_ENV.into(), "agy 1.5.21".into());
@@ -824,7 +631,7 @@ async fn an_agy_older_than_the_usage_command_is_unsupported_without_a_usage_proc
 
 #[tokio::test]
 async fn the_contract_holds_for_turns_crashes_floods_and_resumes() {
-    let lab = Lab::new();
+    let lab = new_lab();
     let harness = antigravity::harness();
     let resume = Fixture {
         request: lab.resumed("resume", "05-resume"),
@@ -839,7 +646,7 @@ async fn the_contract_holds_for_turns_crashes_floods_and_resumes() {
         ContractFixtures {
             turn: lab.fixture("turn", "01-plain-turn"),
             crash: lab.fixture("crash", "10-crash"),
-            flood: lab.flood(),
+            flood: flood(&lab),
             unacknowledged: Some(lab.fixture("unacknowledged", "unacknowledged")),
             steer: None,
             compact: Some(Fixture {
@@ -892,29 +699,27 @@ async fn the_contract_holds_for_turns_crashes_floods_and_resumes() {
     );
 }
 
-impl Lab {
-    fn flood(&self) -> Fixture {
-        let mut lines: Vec<String> = std::fs::read_to_string(scenario_path("unacknowledged"))
-            .expect("scenario")
-            .lines()
-            .filter(|line| !line.contains("\"exit\""))
-            .map(str::to_owned)
-            .collect();
-        lines.push(r#"{"ignore_sigterm": {}}"#.to_owned());
-        lines.push(r#"{"spawn_grandchild": {"setsid": true}}"#.to_owned());
-        for n in 0..minicode_harness::api::SIGNAL_CHANNEL_CAPACITY + 100 {
-            lines.push(format!(
-                r#"{{"emit": {{"jsonrpc": "2.0", "method": "session/update", "params": {{"sessionId": "agy_1", "update": {{"sessionUpdate": "agent_message_chunk", "content": {{"type": "text", "text": "token {n} "}}}}}}}}}}"#
-            ));
-        }
-        let path = self.path("flood.jsonl");
-        std::fs::write(&path, lines.join("\n")).expect("flood scenario");
-        Fixture {
-            request: OpenRequest {
-                env: self.env(&path, &self.log("flood")),
-                ..self.request("flood", "01-plain-turn", model_config(MODEL))
-            },
-            fake_log: Some(self.log("flood")),
-        }
+fn flood(lab: &Lab) -> Fixture {
+    let mut lines: Vec<String> = std::fs::read_to_string(scenario_path("unacknowledged"))
+        .expect("scenario")
+        .lines()
+        .filter(|line| !line.contains("\"exit\""))
+        .map(str::to_owned)
+        .collect();
+    lines.push(r#"{"ignore_sigterm": {}}"#.to_owned());
+    lines.push(r#"{"spawn_grandchild": {"setsid": true}}"#.to_owned());
+    for n in 0..minicode_harness::api::SIGNAL_CHANNEL_CAPACITY + 100 {
+        lines.push(format!(
+            r#"{{"emit": {{"jsonrpc": "2.0", "method": "session/update", "params": {{"sessionId": "agy_1", "update": {{"sessionUpdate": "agent_message_chunk", "content": {{"type": "text", "text": "token {n} "}}}}}}}}}}"#
+        ));
+    }
+    let path = lab.path("flood.jsonl");
+    std::fs::write(&path, lines.join("\n")).expect("flood scenario");
+    Fixture {
+        request: OpenRequest {
+            env: lab.env(&path, &lab.log("flood")),
+            ..lab.request("flood", "01-plain-turn", model_config(MODEL))
+        },
+        fake_log: Some(lab.log("flood")),
     }
 }

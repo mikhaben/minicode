@@ -5,17 +5,8 @@ use minicode_protocol::sessions::{
 };
 use serde_json::{Value, json};
 
-use std::path::PathBuf;
-
+use super::antigravity::{MODEL, scenario_path};
 use crate::accounts::antigravity::{GOOGLE_CODE_SCENARIOS, sign_in_google};
-
-const MODEL: &str = "gemini-3.5-pro";
-
-fn scenario_path(name: &str) -> PathBuf {
-    minicode_testkit::support::scenarios_dir()
-        .join("antigravity")
-        .join(format!("{name}.jsonl"))
-}
 use crate::flow::{Flow, Follower, command, idle, send, summary, texts};
 use crate::support::daemon::{TestClient, wait_for_file};
 use crate::support::fake::{Fake, stdin};

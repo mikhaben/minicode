@@ -10,7 +10,8 @@ use minicode_protocol::sessions::{FallbackReason, RuntimeMode};
 use serde_json::json;
 
 use super::antigravity::{
-    Lab, MODEL, Run, TIMEOUT, approval, prompts, scenario_path, sign_in_probe, text, unenforceable,
+    Lab, MODEL, Run, TIMEOUT, approval, new_lab, open_run, prompts, scenario_path, sign_in_probe,
+    text, unenforceable,
 };
 use super::{events, model_config, prompt, settled};
 
@@ -64,7 +65,7 @@ async fn reached(lab: &Lab, point: &str) {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn the_prompt_reply_settles_after_every_update_agy_wrote_before_it() {
-    let lab = Lab::new();
+    let lab = new_lab();
     let mut request = lab.request_at("flood", &flood_scenario(&lab), model_config(MODEL));
     request
         .env
@@ -109,8 +110,8 @@ async fn the_prompt_reply_settles_after_every_update_agy_wrote_before_it() {
 #[tokio::test]
 async fn a_permission_agy_asks_after_stop_is_cancelled_in_every_mode() {
     for runtime_mode in [RuntimeMode::FullAccess, RuntimeMode::Supervised] {
-        let lab = Lab::new();
-        let mut run = Run::open(lab.request("late", "28-late-permission", mode(runtime_mode)))
+        let lab = new_lab();
+        let mut run = open_run(lab.request("late", "28-late-permission", mode(runtime_mode)))
             .await
             .expect("open");
         let admitted = tokio::time::timeout(
@@ -143,8 +144,8 @@ async fn a_permission_agy_asks_after_stop_is_cancelled_in_every_mode() {
 
 #[tokio::test]
 async fn a_mode_agy_did_not_take_refuses_the_turn_before_the_prompt() {
-    let lab = Lab::new();
-    let error = Run::open(lab.request("not-taken", "29-mode-not-taken", model_config(MODEL)))
+    let lab = new_lab();
+    let error = open_run(lab.request("not-taken", "29-mode-not-taken", model_config(MODEL)))
         .await
         .map(|_| ())
         .expect_err("agy kept the auto mode");
@@ -157,8 +158,8 @@ async fn a_mode_agy_did_not_take_refuses_the_turn_before_the_prompt() {
 
 #[tokio::test]
 async fn agy_dropping_its_mode_selector_stops_the_turn_and_refuses_the_next() {
-    let lab = Lab::new();
-    let mut run = Run::open(lab.request("removed", "30-mode-removed", model_config(MODEL)))
+    let lab = new_lab();
+    let mut run = open_run(lab.request("removed", "30-mode-removed", model_config(MODEL)))
         .await
         .expect("open");
     assert_eq!(run.turn("Work").await, Admission::Accepted);
@@ -178,9 +179,9 @@ async fn agy_dropping_its_mode_selector_stops_the_turn_and_refuses_the_next() {
 
 #[tokio::test]
 async fn a_request_offering_only_a_lasting_allow_is_cancelled_even_in_full_access() {
-    let lab = Lab::new();
+    let lab = new_lab();
     let config = mode(RuntimeMode::FullAccess);
-    let mut run = Run::open(lab.request("lasting", "31-lasting-only", config.clone()))
+    let mut run = open_run(lab.request("lasting", "31-lasting-only", config.clone()))
         .await
         .expect("open");
     let admitted = tokio::time::timeout(TIMEOUT, run.session.submit(prompt("Build", config)))
@@ -197,9 +198,9 @@ async fn a_request_offering_only_a_lasting_allow_is_cancelled_even_in_full_acces
 
 #[tokio::test]
 async fn auto_accept_edits_allows_edits_inside_the_workspace_and_asks_for_the_rest() {
-    let lab = Lab::new();
+    let lab = new_lab();
     let config = mode(RuntimeMode::AutoAcceptEdits);
-    let mut run = Run::open(lab.request("edits", "32-workspace-edits", config.clone()))
+    let mut run = open_run(lab.request("edits", "32-workspace-edits", config.clone()))
         .await
         .expect("open");
     let admitted = tokio::time::timeout(TIMEOUT, run.session.submit(prompt("Tidy", config)))
@@ -231,8 +232,8 @@ async fn auto_accept_edits_allows_edits_inside_the_workspace_and_asks_for_the_re
 
 #[tokio::test]
 async fn a_quota_refusal_before_any_update_is_a_usage_limit() {
-    let lab = Lab::new();
-    let mut run = Run::open(lab.request("quota", "33-quota-first-frame", model_config(MODEL)))
+    let lab = new_lab();
+    let mut run = open_run(lab.request("quota", "33-quota-first-frame", model_config(MODEL)))
         .await
         .expect("open");
     assert_eq!(run.turn("Work").await, Admission::Accepted);
@@ -256,7 +257,7 @@ async fn a_quota_refusal_before_any_update_is_a_usage_limit() {
 
 #[tokio::test]
 async fn agy_ending_its_login_before_the_code_fails_the_sign_in_without_input() {
-    let lab = Lab::new();
+    let lab = new_lab();
     let harness = antigravity::harness();
     let auth = harness.native_auth().expect("native sign-in");
     let started = auth
@@ -285,7 +286,7 @@ async fn refused_with_no_prompt(lab: &Lab, name: &str, opened_as: RuntimeMode) {
         .env
         .0
         .insert("MINICODE_TEST_PAUSE".into(), AGY_IDLE.into());
-    let run = Run::open(request).await.expect("open");
+    let run = open_run(request).await.expect("open");
     let config = TurnConfig {
         model_settings: [("effort".to_owned(), "high".to_owned())].into(),
         ..mode(RuntimeMode::Supervised)
@@ -308,7 +309,7 @@ async fn refused_with_no_prompt(lab: &Lab, name: &str, opened_as: RuntimeMode) {
 #[tokio::test(flavor = "multi_thread")]
 async fn agy_leaving_the_asking_mode_while_the_turn_is_configured_sends_no_prompt() {
     refused_with_no_prompt(
-        &Lab::new(),
+        &new_lab(),
         "36-mode-left-while-configuring",
         RuntimeMode::Supervised,
     )
@@ -318,7 +319,7 @@ async fn agy_leaving_the_asking_mode_while_the_turn_is_configured_sends_no_promp
 #[tokio::test(flavor = "multi_thread")]
 async fn an_earlier_mode_reply_never_overrides_a_later_mode_update() {
     refused_with_no_prompt(
-        &Lab::new(),
+        &new_lab(),
         "37-mode-reply-then-update",
         RuntimeMode::FullAccess,
     )
@@ -340,7 +341,7 @@ async fn compact(run: &Run) -> Admission {
 #[tokio::test]
 async fn compaction_needs_a_conversation_and_sends_the_instructions_again_after_it() {
     const RULES: &str = "Follow the project rules.";
-    let lab = Lab::new();
+    let lab = new_lab();
     let opening = std::fs::read_to_string(scenario_path("01-plain-turn")).expect("scenario");
     let expect = |prompt: serde_json::Value| {
         json!({"expect_stdin": {"method": "session/prompt", "params": {"sessionId": "agy_1", "prompt": prompt}}})
@@ -362,7 +363,7 @@ async fn compaction_needs_a_conversation_and_sends_the_instructions_again_after_
     }
     let scenario = lab.path("compact-rules.jsonl");
     std::fs::write(&scenario, steps.join("\n")).expect("scenario written");
-    let mut run = Run::open(OpenRequest {
+    let mut run = open_run(OpenRequest {
         instructions: Some(RULES.into()),
         ..lab.request_at("compact-rules", &scenario, model_config(MODEL))
     })
@@ -389,7 +390,7 @@ async fn compaction_needs_a_conversation_and_sends_the_instructions_again_after_
 
 #[tokio::test]
 async fn a_terminal_not_found_warning_fails_a_text_run_instead_of_returning_warning_prose() {
-    let lab = Lab::new();
+    let lab = new_lab();
     let harness = antigravity::harness();
     let runner = harness.text_runner().expect("antigravity text runner");
     let (tx, _rx) = tokio::sync::mpsc::channel(16);
@@ -452,7 +453,7 @@ fn session_config_result(session_id: Option<&str>) -> serde_json::Value {
 #[tokio::test]
 async fn native_system_prompt_append_is_sent_on_session_new_and_resent_after_compact() {
     const RULES: &str = "Follow the project rules.";
-    let lab = Lab::new();
+    let lab = new_lab();
     let ends =
         json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": {"stopReason": "end_turn"}}})
             .to_string();
@@ -484,7 +485,7 @@ async fn native_system_prompt_append_is_sent_on_session_new_and_resent_after_com
     ]);
     let scenario = lab.path("native-instructions.jsonl");
     std::fs::write(&scenario, steps.join("\n")).expect("scenario");
-    let mut run = Run::open(OpenRequest {
+    let mut run = open_run(OpenRequest {
         instructions: Some(RULES.into()),
         ..lab.request_at("native-instructions", &scenario, model_config(MODEL))
     })
@@ -550,7 +551,7 @@ async fn resume_load_and_dead_session_capability_keep_text_prefix_instructions()
             None,
         ),
     ] {
-        let lab = Lab::new();
+        let lab = new_lab();
         let sid = resume.as_ref().map_or("agy_1", |r| r.0.as_str());
         let mut steps = init_with_caps(caps);
         steps.extend([
@@ -563,7 +564,7 @@ async fn resume_load_and_dead_session_capability_keep_text_prefix_instructions()
         ]);
         let scenario = lab.path(&format!("{name}.jsonl"));
         std::fs::write(&scenario, steps.join("\n")).expect("scenario");
-        let mut run = Run::open(OpenRequest {
+        let mut run = open_run(OpenRequest {
             resume,
             instructions: Some(RULES.into()),
             ..lab.request_at(name, &scenario, model_config(MODEL))
@@ -596,7 +597,7 @@ async fn close_sends_session_close_when_advertised_and_bounds_a_hung_reply() {
         "sessionCapabilities": {"resume": {}, "close": {}}
     });
 
-    let lab = Lab::new();
+    let lab = new_lab();
     let mut steps = init_with_caps(caps.clone());
     steps.extend([
         json!({"expect_stdin": {"method": "session/new", "params": {"mcpServers": []}}})
@@ -609,7 +610,7 @@ async fn close_sends_session_close_when_advertised_and_bounds_a_hung_reply() {
     ]);
     let ok_scenario = lab.path("close-ok.jsonl");
     std::fs::write(&ok_scenario, steps.join("\n") + "\n").expect("scenario");
-    let run = Run::open(lab.request_at("close-ok", &ok_scenario, model_config(MODEL)))
+    let run = open_run(lab.request_at("close-ok", &ok_scenario, model_config(MODEL)))
         .await
         .expect("open close-ok");
     run.close().await;
@@ -622,7 +623,7 @@ async fn close_sends_session_close_when_advertised_and_bounds_a_hung_reply() {
         lab.stdin("close-ok")
     );
 
-    let hung_lab = Lab::new();
+    let hung_lab = new_lab();
     let pause_point = "antigravity.close_hung";
     let mut hung_steps = init_with_caps(caps);
     hung_steps.extend([
@@ -640,7 +641,7 @@ async fn close_sends_session_close_when_advertised_and_bounds_a_hung_reply() {
     req.env
         .0
         .insert("MINICODE_TEST_PAUSE".into(), pause_point.into());
-    let hung = Run::open(req).await.expect("open close-hung");
+    let hung = open_run(req).await.expect("open close-hung");
     let started = tokio::time::Instant::now();
     hung.close().await;
     assert!(

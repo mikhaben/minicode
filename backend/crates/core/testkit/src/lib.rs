@@ -1,3 +1,4 @@
+pub mod antigravity_lab;
 pub mod captures;
 pub mod contract;
 pub mod fake;

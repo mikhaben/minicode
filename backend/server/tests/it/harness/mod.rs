@@ -1,3 +1,4 @@
+mod antigravity;
 mod antigravity_edits;
 mod antigravity_edits_stop;
 mod antigravity_fallback;
