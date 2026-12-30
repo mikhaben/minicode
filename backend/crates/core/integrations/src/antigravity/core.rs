@@ -961,3 +961,7 @@ mod subagent_tests;
 #[cfg(test)]
 #[path = "tool_tests.rs"]
 mod tool_tests;
+
+#[cfg(test)]
+#[path = "error_tests.rs"]
+mod error_tests;
