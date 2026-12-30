@@ -395,8 +395,8 @@ impl JobsView {
                 .text_step(PX_12)
                 .children(shot.map(|s| {
                     decoded_img(s.image.clone())
-                        .w(px(28.))
-                        .h(px(44.))
+                        .w(px(20.))
+                        .h(px(32.))
                         .rounded(RADIUS_DESKTOP.sm)
                         .object_fit(ObjectFit::Contain)
                 }))
@@ -459,6 +459,7 @@ impl JobsView {
 
         Some(
             div()
+                .flex_none()
                 .flex()
                 .flex_col()
                 .gap(px(8.))
@@ -519,26 +520,29 @@ impl JobsView {
                                 }))
                                 .child({
                                     let close_sel = format!("jobs-device-close-{}", lease.handle);
-                                    div().debug_selector(move || close_sel.clone()).child(
-                                        Button::secondary(
-                                            SharedString::from(format!(
-                                                "jobs-device-close-{}",
-                                                lease.handle
-                                            )),
-                                            "Close",
+                                    div()
+                                        .self_start()
+                                        .debug_selector(move || close_sel.clone())
+                                        .child(
+                                            Button::secondary(
+                                                SharedString::from(format!(
+                                                    "jobs-device-close-{}",
+                                                    lease.handle
+                                                )),
+                                                "Close",
+                                            )
+                                            .danger(true)
+                                            .on_click(
+                                                cx.listener(move |view, _, _, cx| {
+                                                    let machine = view.machine.clone();
+                                                    view.device_preview.close_device(
+                                                        close_handle.clone(),
+                                                        machine,
+                                                        cx,
+                                                    );
+                                                }),
+                                            ),
                                         )
-                                        .danger(true)
-                                        .on_click(
-                                            cx.listener(move |view, _, _, cx| {
-                                                let machine = view.machine.clone();
-                                                view.device_preview.close_device(
-                                                    close_handle.clone(),
-                                                    machine,
-                                                    cx,
-                                                );
-                                            }),
-                                        ),
-                                    )
                                 }),
                         )
                         .child({
@@ -546,8 +550,8 @@ impl JobsView {
                             div()
                                 .id(SharedString::from(shot_sel.clone()))
                                 .debug_selector(move || shot_sel.clone())
-                                .w(px(180.))
-                                .min_h(px(120.))
+                                .w(px(140.))
+                                .min_h(px(100.))
                                 .flex()
                                 .items_center()
                                 .justify_center()
@@ -555,8 +559,8 @@ impl JobsView {
                                 .bg(look.bg)
                                 .child(if let Some(shot) = shot {
                                     decoded_img(shot.image.clone())
-                                        .w(px(180.))
-                                        .max_h(px(320.))
+                                        .w(px(140.))
+                                        .max_h(px(220.))
                                         .object_fit(ObjectFit::Contain)
                                         .into_any_element()
                                 } else if let Some(err) = shot_error {

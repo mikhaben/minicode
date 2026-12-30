@@ -791,6 +791,7 @@ impl Render for JobsView {
                             } else {
                                 let disc_sel = format!("ra-discard-{}", child.child_id);
                                 div()
+                                    .self_start()
                                     .debug_selector(move || disc_sel.clone())
                                     .child(
                                         Button::ghost(

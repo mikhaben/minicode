@@ -1,3 +1,5 @@
+#[cfg(test)]
+mod capture_tests;
 mod detail;
 pub mod device;
 pub mod state;

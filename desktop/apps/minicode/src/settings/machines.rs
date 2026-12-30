@@ -412,6 +412,31 @@ impl MachinesPage {
         );
     }
 
+    #[cfg(test)]
+    pub(crate) fn set_capture_jobs_state(
+        &mut self,
+        state: JobsActiveState,
+        remote_agents: RemoteAgentStatusResult,
+        cx: &mut Context<Self>,
+    ) {
+        self.capture_topology(cx);
+        let start_text = state
+            .battery_start_floor
+            .map(|n| n.to_string())
+            .unwrap_or_default();
+        let stop_text = state
+            .battery_stop_floor
+            .map(|n| n.to_string())
+            .unwrap_or_default();
+        self.battery_start
+            .update(cx, |field, cx| field.set_text(start_text, cx));
+        self.battery_stop
+            .update(cx, |field, cx| field.set_text(stop_text, cx));
+        self.jobs_state = Some(state);
+        self.remote_agents_status = Some(remote_agents);
+        cx.notify();
+    }
+
     fn save_device(&mut self, cx: &mut Context<Self>) {
         let Some(id) = self.editing_device.clone() else {
             return;

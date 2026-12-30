@@ -255,6 +255,7 @@ impl JobsView {
             .gap_4()
             .child(
                 div()
+                    .flex_none()
                     .flex()
                     .items_center()
                     .justify_between()
@@ -290,7 +291,7 @@ impl JobsView {
                             )
                     })),
             )
-            .child(facts)
+            .child(div().flex_none().child(facts))
             .children(self.render_job_device_panel(&job, cx));
 
         if let Some(notice) = local_output_notice(&job) {
@@ -397,15 +398,21 @@ impl JobsView {
                         .child(warning.clone()),
                 );
             }
-            detail = detail
-                .child(section_label("Collected files", cx))
-                .children(self.selected_files_dir.as_ref().map(|dir| {
-                    div()
-                        .text_step(PX_12)
-                        .text_color(look.text_tertiary)
-                        .child(dir.clone())
-                }))
-                .child(files_col);
+            detail = detail.child(
+                div()
+                    .flex_none()
+                    .flex()
+                    .flex_col()
+                    .gap(px(6.))
+                    .child(section_label("Collected files", cx))
+                    .children(self.selected_files_dir.as_ref().map(|dir| {
+                        div()
+                            .text_step(PX_12)
+                            .text_color(look.text_tertiary)
+                            .child(dir.clone())
+                    }))
+                    .child(files_col),
+            );
         }
 
         detail.into_any_element()

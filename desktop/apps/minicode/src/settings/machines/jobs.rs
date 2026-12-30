@@ -15,7 +15,7 @@ use minicode_theme::RADIUS_DESKTOP;
 use minicode_ui::badge::{Badge, BadgeTone};
 use minicode_ui::controls::{Segmented, SegmentedLook, Toggle, ToggleLook, section_label};
 use minicode_ui::type_scale::{PX_12, PX_13, TypeScaled};
-use minicode_ui::{Button, theme};
+use minicode_ui::{Button, InputLook, TextInput, theme};
 
 use super::{MachinesPage, topology::Selected};
 
@@ -488,8 +488,22 @@ impl MachinesPage {
                             .flex()
                             .items_center()
                             .gap_2()
-                            .child(div().w(px(76.)).child(self.battery_start.clone()))
-                            .child(div().w(px(76.)).child(self.battery_stop.clone()))
+                            .child(
+                                TextInput::new(
+                                    "machine-battery-start-input",
+                                    self.battery_start.clone(),
+                                    InputLook::minicode(&look),
+                                )
+                                .width(px(76.)),
+                            )
+                            .child(
+                                TextInput::new(
+                                    "machine-battery-stop-input",
+                                    self.battery_stop.clone(),
+                                    InputLook::minicode(&look),
+                                )
+                                .width(px(76.)),
+                            )
                             .child(Button::ghost("machine-battery-save", "Save").on_click(
                                 cx.listener(|page, _, _, cx| page.save_battery_floors(cx)),
                             )),
