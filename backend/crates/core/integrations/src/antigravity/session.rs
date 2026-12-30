@@ -933,3 +933,7 @@ async fn copied(copy: &mut Option<Copy>) {
         None => std::future::pending().await,
     }
 }
+
+#[cfg(test)]
+#[path = "session_drain_tests.rs"]
+mod drain_tests;

@@ -72,6 +72,8 @@ pub(super) struct GateTracker {
     rpc: RpcClient,
     open: HashMap<String, OpenCall>,
     finished: HashSet<String>,
+    #[cfg(test)]
+    after_cancel_check: Option<Box<dyn FnOnce() + Send>>,
 }
 
 impl GateTracker {
@@ -86,6 +88,8 @@ impl GateTracker {
             rpc,
             open: HashMap::new(),
             finished: HashSet::new(),
+            #[cfg(test)]
+            after_cancel_check: None,
         }
     }
 
@@ -296,6 +300,10 @@ impl GateTracker {
             .iter()
             .filter_map(|(id, call)| Self::has_unsent_permission(call).then(|| id.clone()))
             .collect();
+        #[cfg(test)]
+        if let Some(hook) = self.after_cancel_check.take() {
+            hook();
+        }
         for call_id in cancel_ids {
             if let Some(call) = self.open.remove(&call_id) {
                 self.close_call(call_id, call);
@@ -647,9 +655,142 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn failed_rpc_enqueue_keeps_reply_unmarked_so_cancel_still_owns_it() {
+    async fn stop_race_between_check_and_remove_never_sends_allow_and_discards_receipt() {
+        #[derive(Debug)]
+        struct BlockedGate {
+            ops: Mutex<Vec<String>>,
+            entered: Mutex<Option<oneshot::Sender<()>>>,
+            release: Mutex<Option<oneshot::Receiver<()>>>,
+        }
+
+        #[async_trait::async_trait]
+        impl EditGate for BlockedGate {
+            async fn before(&self, call: GateCall) {
+                self.ops
+                    .lock()
+                    .unwrap()
+                    .push(format!("before:{}", call.call_id));
+                if let Some(tx) = self.entered.lock().unwrap().take() {
+                    let _ = tx.send(());
+                }
+                let rx = self.release.lock().unwrap().take();
+                if let Some(rx) = rx {
+                    let _ = rx.await;
+                }
+            }
+
+            async fn granted(&self, call_id: &str) {
+                self.ops.lock().unwrap().push(format!("granted:{call_id}"));
+            }
+
+            async fn after(&self, call_id: &str, receipts: Vec<EditReceipt>) {
+                self.ops
+                    .lock()
+                    .unwrap()
+                    .push(format!("after:{call_id}:{}", receipts.len()));
+            }
+
+            async fn closed(&self, call_id: &str, end: CallEnd) {
+                self.ops
+                    .lock()
+                    .unwrap()
+                    .push(format!("closed:{call_id}:{end:?}"));
+            }
+
+            async fn receipts(&self, _receipts: Vec<EditReceipt>) {}
+        }
+
+        let (entered_tx, entered_rx) = oneshot::channel();
+        let (release_tx, release_rx) = oneshot::channel();
+        let gate = Arc::new(BlockedGate {
+            ops: Mutex::new(Vec::new()),
+            entered: Mutex::new(Some(entered_tx)),
+            release: Mutex::new(Some(release_rx)),
+        });
+        let (rpc, reader, stdout) = test_rpc(16_384);
+        let tracker = Mutex::new(GateTracker::new(Some(gate.clone()), rpc.clone()));
+
+        let edit = json!({
+            "toolCallId": "c_race",
+            "name": "edit_file",
+            "kind": "edit",
+            "status": "in_progress",
+            "locations": [{"path": "/repo/a.txt"}]
+        });
+        let done = json!({
+            "toolCallId": "c_race",
+            "name": "edit_file",
+            "kind": "edit",
+            "status": "completed",
+            "locations": [{"path": "/repo/a.txt"}],
+            "content": [{"type": "diff", "path": "/repo/a.txt", "oldText": "a", "newText": "b"}]
+        });
+        let (after_allow_tx, after_allow_rx) = oneshot::channel();
+        {
+            let mut gates = lock(&tracker);
+            gates.on_auto_allow(&edit, RpcId::Num(21), acp::selected("once"));
+            gates.enqueue(Job::Barrier(after_allow_tx));
+        }
+        entered_rx.await.expect("before entered");
+
+        let (hook_tx, hook_rx) = oneshot::channel();
+        let (resume_tx, resume_rx) = oneshot::channel();
+        {
+            let mut gates = lock(&tracker);
+            gates.after_cancel_check = Some(Box::new(move || {
+                let _ = hook_tx.send(());
+                let _ = resume_rx.blocking_recv();
+            }));
+        }
+        let tracker = Arc::new(tracker);
+        let cancel_tracker = Arc::clone(&tracker);
+        let cancel_task = tokio::task::spawn_blocking(move || {
+            lock(&cancel_tracker).cancel_open();
+        });
+        hook_rx.await.expect("cancel_open checked state");
+        let _ = release_tx.send(());
+        after_allow_rx.await.expect("worker finished Allow job");
+        let _ = resume_tx.send(());
+        cancel_task.await.expect("cancel_open finished");
+
+        {
+            lock(&tracker).on_tool_update(&done);
+        }
+        drain(&tracker).await;
+        drop(tracker);
+        rpc.close();
+        drop(rpc);
+        drop(stdout);
+        let frames = tokio::time::timeout(std::time::Duration::from_secs(2), read_written(reader))
+            .await
+            .expect("reader closed");
+        let sent_allow = frames.iter().any(|f| {
+            f.get("id") == Some(&json!(21))
+                && f.pointer("/result/outcome/outcome").and_then(Value::as_str) == Some("selected")
+        });
+        let ops = gate.ops.lock().unwrap().clone();
+        if sent_allow {
+            assert!(
+                ops.iter().any(|op| op == "after:c_race:1"),
+                "worker sent Allow before Stop removed call, yet completed receipt was discarded: {ops:?}"
+            );
+        } else {
+            assert!(
+                frames.iter().any(|f| {
+                    f.get("id") == Some(&json!(21))
+                        && f.pointer("/result/outcome/outcome").and_then(Value::as_str)
+                            == Some("cancelled")
+                }),
+                "Stop claimed Pending without sending cancelled: {frames:#?}"
+            );
+            assert!(ops.iter().any(|op| op == "closed:c_race:Failed"), "{ops:?}");
+        }
+    }
+
+    #[tokio::test]
+    async fn unsendable_permission_answer_fails_transport_with_limit_without_stop() {
         let spy = Arc::new(SpyGate::default());
-        let (rpc, mut reader, stdout) = test_rpc(16);
+        let (rpc, _reader, _stdout) = test_rpc(16);
         let tracker = Mutex::new(GateTracker::new(Some(spy.clone()), rpc.clone()));
 
         let tool = json!({
@@ -659,15 +800,15 @@ mod tests {
             "status": "in_progress",
             "locations": [{"path": "/repo/a.txt"}]
         });
-        rpc.notify(
-            "filler",
-            Some(json!({"p": "0123456789abcdef0123456789abcdef"})),
-        )
-        .expect("first filler");
-        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
         let mut filled = 0;
         for _ in 0..300 {
-            if rpc.notify("filler", Some(json!({"p": "x"}))).is_err() {
+            if rpc
+                .notify(
+                    "filler",
+                    Some(json!({"p": "0123456789abcdef0123456789abcdef"})),
+                )
+                .is_err()
+            {
                 break;
             }
             filled += 1;
@@ -676,48 +817,27 @@ mod tests {
             filled > 0 && filled < 300,
             "expected full queue, filled={filled}"
         );
-        let (barrier_tx, barrier_rx) = oneshot::channel();
+
         {
             let mut gates = lock(&tracker);
             gates.on_auto_allow(&tool, RpcId::Num(42), acp::selected("once"));
-            gates.enqueue(Job::Barrier(barrier_tx));
         }
-        let _ = barrier_rx.await;
 
-        let read_task = tokio::spawn(async move {
-            let mut buf = Vec::new();
-            let _ = reader.read_to_end(&mut buf).await;
-            buf
-        });
-        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
-        {
-            let mut gates = lock(&tracker);
-            gates.cancel_open();
-        }
-        drain(&tracker).await;
-        drop(tracker);
-        rpc.close();
-        drop(rpc);
-        drop(stdout);
-        let raw = tokio::time::timeout(std::time::Duration::from_secs(2), read_task)
+        let failure = tokio::time::timeout(std::time::Duration::from_millis(200), rpc.failure())
             .await
-            .expect("reader finished")
-            .unwrap();
-        let frames: Vec<Value> = String::from_utf8_lossy(&raw)
-            .lines()
-            .filter_map(|line| serde_json::from_str(line).ok())
-            .collect();
+            .expect("unsendable permission answer must fail the transport without Stop");
+        let error = minicode_harness::shared::driver::write_error(failure);
         assert!(
-            frames.iter().any(|f| {
-                f.get("id") == Some(&json!(42))
-                    && f.pointer("/result/outcome/outcome").and_then(Value::as_str)
-                        == Some("cancelled")
-            }),
-            "failed Allow enqueue wrongly marked reply sent, leaving id 42 unanswered on cancel: {:?}",
-            frames
-                .iter()
-                .filter(|f| f.get("id").is_some())
-                .collect::<Vec<_>>()
+            matches!(
+                &error,
+                minicode_harness::api::HarnessError::LimitExceeded(limit)
+                    if limit.name == "rpc_write_queue" && limit.limit == 256
+            ),
+            "expected rpc_write_queue LimitExceeded, got {error:?}"
+        );
+        assert!(
+            rpc.is_closed(),
+            "transport must close after unsendable answer"
         );
     }
 
