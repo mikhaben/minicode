@@ -318,12 +318,7 @@ async fn agy_leaving_the_asking_mode_while_the_turn_is_configured_sends_no_promp
 
 #[tokio::test(flavor = "multi_thread")]
 async fn an_earlier_mode_reply_never_overrides_a_later_mode_update() {
-    refused_with_no_prompt(
-        &new_lab(),
-        "37-mode-reply-then-update",
-        RuntimeMode::FullAccess,
-    )
-    .await;
+    refused_with_no_prompt(&new_lab(), "37-mode-reply-then-update", RuntimeMode::Auto).await;
 }
 
 async fn compact(run: &Run) -> Admission {
