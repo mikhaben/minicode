@@ -26,6 +26,7 @@ mod gates;
 mod images;
 mod managed;
 mod policy;
+mod prompt;
 mod quota;
 mod session;
 mod session_config;

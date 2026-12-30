@@ -17,11 +17,12 @@ use super::core::{Admitting, BUSY, Core, PermissionReply, TurnState};
 use super::gates::{self, GateTracker};
 use super::images::ImageTracker;
 use super::managed::{self, Login};
-use super::policy::{AUTO_CLI_HINT, LEFT_AUTO_CLI_HINT, enforceable, instructions_for};
+use super::policy::{enforceable, instructions_for};
+use super::prompt::{PreparedPrompt, Running, build_prompt, build_steer_blocks};
 use super::session_config::{Configuring, admissible, apply_config, apply_reply};
 use super::session_parts::{
-    CLOSE_TIMEOUT, Fork, NAME, PoisonedConversations, Reopen, SETUP_TIMEOUT, attachment_block,
-    authenticate_with_key, fork_session, new_session, reopen, separated_prefix, setup_error, text,
+    CLOSE_TIMEOUT, Fork, NAME, PoisonedConversations, Reopen, SETUP_TIMEOUT, authenticate_with_key,
+    fork_session, new_session, reopen, setup_error, text,
 };
 use minicode_harness::api::{
     Admission, Continuity, ControlOutcome, ExitReceipt, FreshReason, HarnessError, HarnessSession,
@@ -276,19 +277,6 @@ async fn setup(shared: &Arc<Shared>, req: &OpenRequest) -> Result<Continuity, Ha
     shared.core().bind(session, model, notice);
     shared.wake.notify_one();
     Ok(continuity)
-}
-
-struct Running {
-    instructions: Option<String>,
-    instructions_due: bool,
-    has_cli: bool,
-    auto_cli_hint_active: bool,
-}
-
-struct PreparedPrompt {
-    blocks: Vec<Value>,
-    sent_instructions: bool,
-    auto_cli_hint_active: Option<bool>,
 }
 
 pub(super) struct Shared {
@@ -646,69 +634,16 @@ impl AcpSession {
         input: &TurnInput,
         delivery: Option<&Delivery>,
     ) -> Result<PreparedPrompt, HarnessError> {
-        let mut blocks = Vec::new();
-        let mut sent_instructions = false;
-        let mut auto_cli_hint_active = None;
         let known = self.known_commands(session);
-        let bare_command =
-            commands::is_bare_slash_command(&input.text) && input.attachments.is_empty();
-        if !bare_command {
-            let running = lock(&self.shared.running);
-            let in_auto = input.config.runtime_mode == RuntimeMode::Auto;
-            if running.instructions_due {
-                if let Some(instructions) = instructions_for(
-                    running.instructions.as_deref(),
-                    running.has_cli,
-                    input.config.runtime_mode,
-                ) {
-                    let safe = commands::neutralize_text(&instructions, known.as_ref());
-                    blocks.push(text(&separated_prefix(&safe)));
-                }
-                sent_instructions = true;
-                auto_cli_hint_active = Some(running.has_cli && in_auto);
-            } else if running.has_cli && in_auto && !running.auto_cli_hint_active {
-                blocks.push(text(&separated_prefix(AUTO_CLI_HINT)));
-                auto_cli_hint_active = Some(true);
-            } else if running.has_cli && !in_auto && running.auto_cli_hint_active {
-                blocks.push(text(&separated_prefix(LEFT_AUTO_CLI_HINT)));
-                auto_cli_hint_active = Some(false);
-            }
-        }
-        if let Some(delivery) = delivery {
-            let safe = commands::neutralize_text(&delivery.text, known.as_ref());
-            blocks.push(text(&separated_prefix(&safe)));
-        }
+        let running = lock(&self.shared.running);
         let image = lock(&self.shared.capabilities).image;
-        for attachment in &input.attachments {
-            blocks.push(attachment_block(attachment, image, known.as_ref())?);
-        }
-        let body = if input.text.trim().is_empty() && !input.attachments.is_empty() {
-            minicode_harness::shared::attachments::ATTACHMENT_ONLY_PROMPT.to_owned()
-        } else {
-            commands::neutralize_prompt_text(&input.text, known.as_ref())
-        };
-        blocks.push(text(&body));
-        Ok(PreparedPrompt {
-            blocks,
-            sent_instructions,
-            auto_cli_hint_active,
-        })
+        build_prompt(&running, image, known.as_ref(), input, delivery)
     }
 
     fn steer_blocks(&self, session: &str, input: &SteerInput) -> Result<Vec<Value>, HarnessError> {
-        let mut blocks = Vec::new();
         let known = self.known_commands(session);
         let image = lock(&self.shared.capabilities).image;
-        for attachment in &input.attachments {
-            blocks.push(attachment_block(attachment, image, known.as_ref())?);
-        }
-        let body = if input.text.trim().is_empty() && !input.attachments.is_empty() {
-            minicode_harness::shared::attachments::ATTACHMENT_ONLY_PROMPT.to_owned()
-        } else {
-            commands::neutralize_prompt_text(&input.text, known.as_ref())
-        };
-        blocks.push(text(&body));
-        Ok(blocks)
+        build_steer_blocks(image, known.as_ref(), input)
     }
 
     async fn acknowledged(&self, seq: u64) -> Admission {
