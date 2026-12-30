@@ -376,20 +376,6 @@ impl JobStore {
             .map_err(store_failed)
     }
 
-    pub async fn record_origin_start(&self, id: &str, started_at: i64) -> Result<(), BackendError> {
-        let id = id.to_owned();
-        self.store
-            .write(move |tx| {
-                tx.execute(
-                    "UPDATE jobs SET started_at = ?2 WHERE id = ?1 AND state != 'ended'",
-                    params![id, started_at],
-                )?;
-                Ok(())
-            })
-            .await
-            .map_err(store_failed)
-    }
-
     pub async fn list_summaries(&self) -> Result<Vec<JobRecord>, BackendError> {
         self.store
             .read(move |conn| {
