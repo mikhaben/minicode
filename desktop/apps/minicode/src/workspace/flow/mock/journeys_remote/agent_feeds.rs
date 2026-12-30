@@ -1,6 +1,7 @@
 use minicode_connection::leases::{Leases, ReadState};
 use minicode_connection::machines::MachineId;
 use minicode_connection::minicode_protocol::agent::{AgentsActive, AgentsWatching};
+use minicode_connection::minicode_protocol::jobs::JobsActiveTopic;
 
 use super::*;
 
@@ -18,7 +19,7 @@ fn read<T>(state: ReadState<T>) -> Read {
 }
 
 #[gpui::test]
-fn an_open_remote_chat_follows_its_agents_again_after_its_machine_reconnects(
+fn an_open_remote_chat_follows_its_agents_and_jobs_again_after_its_machine_reconnects(
     cx: &mut TestAppContext,
 ) {
     let Some((mut flow, server, runtime)) = demo_flow(cx, "demo") else {
@@ -27,26 +28,35 @@ fn an_open_remote_chat_follows_its_agents_again_after_its_machine_reconnects(
     let control = FaultControl::open(runtime.handle(), &server);
     let watching = flow.cx.update(|_, cx| Leases::<AgentsWatching>::shared(cx));
     let active = flow.cx.update(|_, cx| Leases::<AgentsActive>::shared(cx));
+    let jobs = flow
+        .cx
+        .update(|_, cx| Leases::<JobsActiveTopic>::shared(cx));
     let remote = MachineId(REMOTE.into());
     let feeds = move |want: Read| {
-        let (watching, active, remote) = (watching.clone(), active.clone(), remote.clone());
+        let (watching, active, jobs, remote) = (
+            watching.clone(),
+            active.clone(),
+            jobs.clone(),
+            remote.clone(),
+        );
         move |_: &Workspace, cx: &App| {
             let watched = read(watching.read(cx).state(&remote, SAVED));
             let listed = read(active.read(cx).state(&remote, ""));
-            (watched == want && listed == want).then_some(())
+            let jobs = read(jobs.read(cx).state(&remote, ""));
+            (watched == want && listed == want && jobs == want).then_some(())
         }
     };
     bridged(&mut flow);
     flow.open(&remote_id(SAVED));
-    flow.until("the remote chat's agent feeds go live", feeds(Read::Live));
+    flow.until("the remote chat's feeds go live", feeds(Read::Live));
     control.call::<MachinesDisconnect>(MachineIdParams { id: GATEWAY.into() });
     flow.until(
-        "the removed machine's agent feeds are forgotten",
+        "the removed machine's feeds are forgotten",
         feeds(Read::Other),
     );
     control.call::<MachinesConnect>(MachineIdParams { id: GATEWAY.into() });
     flow.until(
-        "the agent feeds follow the machine again",
+        "the agent and Jobs feeds follow the machine again",
         feeds(Read::Live),
     );
 }
