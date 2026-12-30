@@ -35,8 +35,8 @@ export async function archiveConversation(
   return commands.execute(key, environmentId, 'sessions.update', { ...params, archived: true, stopWorking: true });
 }
 
-export const ARCHIVE_PAGE = 25;
-export const ARCHIVE_PAGE_MAX = 500;
+const ARCHIVE_PAGE = 25;
+const ARCHIVE_PAGE_MAX = 500;
 
 export type ArchivePagesState = {
   rows: readonly HostSessionSummary[];
