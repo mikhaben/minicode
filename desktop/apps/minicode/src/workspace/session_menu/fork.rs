@@ -25,13 +25,15 @@ fn live_needs_input(session: &minicode_connection::minicode_protocol::sessions::
             .native_agents
             .iter()
             .any(|agent| !agent.interactions.is_empty())
-        || session.blocks.iter().any(|block| match &**block {
-            Block::Approval(ApprovalBlock { decided: None, .. }) => true,
-            Block::Tool(ToolBlock {
-                approval: Some(ToolApproval { decided: None, .. }),
-                ..
-            }) => true,
-            _ => false,
+        || session.blocks.iter().any(|block| {
+            matches!(
+                &**block,
+                Block::Approval(ApprovalBlock { decided: None, .. })
+                    | Block::Tool(ToolBlock {
+                        approval: Some(ToolApproval { decided: None, .. }),
+                        ..
+                    })
+            )
         })
 }
 
@@ -188,7 +190,7 @@ mod tests {
             "title": "Chat",
             "cwd": "/tmp"
         }))
-        .unwrap();
+        .expect("synthetic session");
         assert!(!live_needs_input(&session));
         session.native_agents.push(NativeAgent {
             id: "na-1".into(),
