@@ -383,6 +383,7 @@ fn jobs_sidebar_materializes_visible_rows_and_reaches_old_filtered_history(
     minicode_ui::settled::bounds(cx, "job-sidebar");
     gpui::frame_stats::stop_observing_draws();
     let built = peak.get();
+    eprintln!("Jobs sidebar peak job rows built per frame: {built}");
     assert!(
         (1..=72).contains(&built),
         "built {built} job rows in one 360 px window draw with 354 records"
@@ -400,7 +401,8 @@ fn jobs_sidebar_materializes_visible_rows_and_reaches_old_filtered_history(
     });
     minicode_ui::settled::click(cx, "jobs-row-remote-history-079");
     assert_eq!(
-        view.read(cx).selected_job().map(|job| job.id.as_str()),
+        view.read_with(cx, |view, _| view.selected_job().map(|job| job.id.clone()))
+            .as_deref(),
         Some("remote-history-079"),
     );
     assert!(cx.debug_bounds("jobs-row-busy-1").is_none());
