@@ -67,3 +67,47 @@ test('Chat menu omits Fork chat on an empty chat', async () => {
 
   expect(screen.queryByRole('button', { name: 'Fork chat' })).toBeNull();
 });
+
+test('Chat menu disables Fork chat while a native subagent awaits an interaction', async () => {
+  const world = await launchChat({
+    'native-wait': () => ({
+      app: 'minicode',
+      projectId: 'project-minicode',
+      revision: 1,
+      status: 'idle',
+      createdAt: 1,
+      updatedAt: 1,
+      session: {
+        id: 'native-wait',
+        harness: 'claude',
+        model: 'claude:opus-5-5',
+        modelSettings: {},
+        runtimeMode: 'supervised',
+        title: 'claude · Native wait',
+        cwd: '/tmp/minicode',
+        nativeAgents: [{
+          id: 'na-1',
+          name: 'Worker',
+          profile: 'stop_only',
+          availability: 'addressable',
+          interactions: [{
+            requestId: 'req-1',
+            kind: 'approval',
+            title: 'Run tests',
+            executionId: 'exec-1',
+          }],
+        }],
+        blocks: [
+          { id: 'u1', role: 'user', text: 'Check tests', turn: { runId: 'r1', state: 'settled' } },
+          { id: 'a1', role: 'assistant', text: 'Spawned worker.' },
+        ],
+      },
+    }),
+  });
+  await world.openChat('native-wait');
+  await fireEvent.press(screen.getByRole('button', { name: 'Session actions' }));
+  await presentSheets();
+  await settle(world.scheduler);
+
+  expect(screen.getByRole('button', { name: 'Fork chat' })).toBeDisabled();
+});

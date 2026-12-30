@@ -6,7 +6,8 @@ use minicode_integrations::antigravity;
 use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_kernel::{Clock, CommandId, SessionId};
 use minicode_protocol::sessions::{
-    AgentModeSetting, Block, CommandReceipt, HostSession, ImageBlock, ImageRef, RequestId,
+    AgentModeSetting, Block, CommandReceipt, HostSession, ImageBlock, ImageRef, NativeAgent,
+    NativeAvailability, NativeControlProfile, NativeInteraction, NativeInteractionKind, RequestId,
     RuntimeMode, SessionDeleteParams, SessionForkParams, SessionStatus, SessionsConfigure,
     SessionsCreate, SessionsDelete, SessionsDraft, SessionsFork, SessionsSend,
 };
@@ -899,6 +900,52 @@ async fn fork_of_off_child_drops_parent_link_and_keeps_off_agent_mode() {
     assert_eq!(
         minicode_sessions::agents::AgentMode::grant(forked.agent_mode),
         Some(minicode_sessions::agents::AgentMode::Own)
+    );
+    engine.stop().await;
+}
+
+#[tokio::test]
+async fn fork_refuses_session_with_pending_native_agent_interaction() {
+    let engine = Engine::start(
+        ScriptedHarness::new(Vec::new()).then(vec![submit(), reply("Done."), completed()]),
+    )
+    .await;
+    let id = engine.create("create-native-wait").await;
+    engine.send(&id, "t1", "Spawn worker").await.unwrap();
+    engine.until(&id, "settled", idle_with(1)).await;
+    let mut stored = engine.fixture.find(&id).await.unwrap();
+    stored.session.native_agents.push(NativeAgent {
+        id: "na-1".into(),
+        parent_agent_id: None,
+        source_call_ids: Vec::new(),
+        name: "Worker".into(),
+        agent_type: None,
+        model: None,
+        effort: None,
+        profile: NativeControlProfile::StopOnly,
+        availability: NativeAvailability::Addressable,
+        execution: None,
+        interactions: vec![NativeInteraction {
+            request_id: RequestId("na-req-1".into()),
+            kind: NativeInteractionKind::Approval,
+            title: "Run command".into(),
+            command: None,
+            questions: Vec::new(),
+            execution_id: "exec-1".into(),
+        }],
+        last_operation: None,
+    });
+    engine
+        .fixture
+        .save(&stored, None, fields(), SaveEvent::Changed)
+        .await;
+    let fixture = engine.stop().await;
+    let engine = Engine::boot(fixture, ScriptedHarness::new(Vec::new()), Clock::system()).await;
+
+    let err = fork(&engine, "fork-native-wait", &id).await.unwrap_err();
+    assert_eq!(
+        (err.code, err.reason.as_deref()),
+        (ErrorCode::Busy, Some("session_needs_input"))
     );
     engine.stop().await;
 }

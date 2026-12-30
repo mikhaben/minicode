@@ -147,9 +147,11 @@ function menuSessionOf(value: HostSession, pinned: boolean): MenuSession {
   const fallback = { disabled: !!value.session.fallbackDisabled, models: value.session.fallbackModels ?? [], primary: value.session.model };
   const blocks = (value.session.blocks ?? []).filter(isKnownBlock);
   const hasSent = blocks.some(block => block.role === 'user' && !block.draft);
-  const needsInput = !!value.session.pendingQuestion || blocks.some(block =>
-    (block.role === 'approval' && !block.decided) || (block.role === 'tool' && !!block.approval && !block.approval.decided),
-  );
+  const needsInput = !!value.session.pendingQuestion
+    || (value.session.nativeAgents ?? []).some(agent => (agent.interactions?.length ?? 0) > 0)
+    || blocks.some(block =>
+      (block.role === 'approval' && !block.decided) || (block.role === 'tool' && !!block.approval && !block.approval.decided),
+    );
   const sending = (value.session.sending ?? []).some(message => !message.refused);
   const forkDisabled = value.status === 'running' || !!value.session.busy || needsInput || sending;
   const fork = hasSent && !value.session.inboxAsk ? (forkDisabled ? 'disabled' : 'ready') : undefined;

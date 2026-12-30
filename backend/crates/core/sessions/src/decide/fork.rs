@@ -169,11 +169,18 @@ pub(crate) fn admit_fork(
     ))
 }
 
+fn has_native_interaction(session: &Session) -> bool {
+    session
+        .native_agents
+        .iter()
+        .any(|agent| !agent.interactions.is_empty())
+}
+
 pub(crate) fn state_refusal(current: &SessionState) -> Option<ForkRefusal> {
     let session = &current.value.session;
     if current.run.is_some() || current.value.status == SessionStatus::Running || session.busy {
         Some(ForkRefusal::Running)
-    } else if session_needs_input(session) {
+    } else if session_needs_input(session) || has_native_interaction(session) {
         Some(ForkRefusal::NeedsInput)
     } else if session
         .sending

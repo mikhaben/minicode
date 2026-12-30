@@ -21,6 +21,10 @@ pub(crate) enum ForkState {
 
 fn live_needs_input(session: &minicode_connection::minicode_protocol::sessions::Session) -> bool {
     session.pending_question.is_some()
+        || session
+            .native_agents
+            .iter()
+            .any(|agent| !agent.interactions.is_empty())
         || session.blocks.iter().any(|block| match &**block {
             Block::Approval(ApprovalBlock { decided: None, .. }) => true,
             Block::Tool(ToolBlock {
@@ -162,5 +166,50 @@ impl Workspace {
             });
         })
         .detach();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::live_needs_input;
+    use minicode_connection::minicode_protocol::sessions::{
+        NativeAgent, NativeAvailability, NativeControlProfile, NativeInteraction,
+        NativeInteractionKind, RequestId, Session,
+    };
+
+    #[test]
+    fn live_needs_input_detects_pending_native_agent_interactions() {
+        let mut session: Session = serde_json::from_value(serde_json::json!({
+            "id": "s1",
+            "harness": "claude",
+            "model": "claude:sonnet-5",
+            "runtimeMode": "supervised",
+            "title": "Chat",
+            "cwd": "/tmp"
+        }))
+        .unwrap();
+        assert!(!live_needs_input(&session));
+        session.native_agents.push(NativeAgent {
+            id: "na-1".into(),
+            parent_agent_id: None,
+            source_call_ids: Vec::new(),
+            name: "Worker".into(),
+            agent_type: None,
+            model: None,
+            effort: None,
+            profile: NativeControlProfile::StopOnly,
+            availability: NativeAvailability::Addressable,
+            execution: None,
+            interactions: vec![NativeInteraction {
+                request_id: RequestId("req-1".into()),
+                kind: NativeInteractionKind::Approval,
+                title: "Run tests".into(),
+                command: None,
+                questions: Vec::new(),
+                execution_id: "exec-1".into(),
+            }],
+            last_operation: None,
+        });
+        assert!(live_needs_input(&session));
     }
 }

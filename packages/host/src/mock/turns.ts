@@ -512,6 +512,7 @@ export const turnMethods = {
     if (source.session.inboxAsk) ctx.fail("bad_request", "ask_session", "Ask sessions cannot be forked");
     const known = blocks(source);
     const needsInput = !!source.session.pendingQuestion
+      || (source.session.nativeAgents ?? []).some((agent) => (agent.interactions?.length ?? 0) > 0)
       || known.some((block) => (block.role === "approval" && !block.decided) || (block.role === "tool" && !!block.approval && !block.approval.decided));
     if (source.status === "running" || source.session.busy || ctx.slice("turns").has(sessionId)) {
       ctx.fail("busy", "session_running", "Wait for the current turn to finish before forking this chat");
