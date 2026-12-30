@@ -225,18 +225,13 @@ struct ServeConfig {
     allow_funnel: HashMap<String, bool>,
 }
 
-pub(crate) async fn tailscale_base(port: u16) -> Result<String, BackendError> {
-    let binary = tailscale_binary()?;
-    let mut env = EnvMap(std::env::vars_os().collect());
-    env.0.insert("TAILSCALE_BE_CLI".into(), "1".into());
-    let guard = GuardConfig {
-        guard_exe: std::env::current_exe()
-            .map_err(|_| tailscale_failed("cannot resolve the daemon guard"))?,
-        admission: None,
-    };
-    let cwd = std::env::current_dir()
-        .map_err(|_| tailscale_failed("cannot resolve the daemon directory"))?;
-    let status = probe(&binary, &["status", "--json"], &env, &guard, &cwd).await?;
+#[derive(Debug, PartialEq, Eq)]
+pub enum TailscaleServePlan {
+    AlreadyConfigured(String),
+    Configure { proxy: String, url: String },
+}
+
+pub fn tailscale_dns(status: &Value) -> Result<String, BackendError> {
     match status["BackendState"].as_str() {
         None | Some("Running") => {}
         Some("Stopped") => {
@@ -272,16 +267,26 @@ pub(crate) async fn tailscale_base(port: u16) -> Result<String, BackendError> {
     {
         return Err(tailscale_failed("tailscale has no usable MagicDNS name"));
     }
-    let config = probe(&binary, &["serve", "status", "--json"], &env, &guard, &cwd).await?;
+    Ok(dns.to_owned())
+}
+
+pub fn tailscale_serve_plan(
+    dns: &str,
+    port: u16,
+    config: Value,
+) -> Result<TailscaleServePlan, BackendError> {
     let config: Option<ServeConfig> = serde_json::from_value(config)
         .map_err(|_| tailscale_failed("tailscale returned invalid serve configuration"))?;
     let proxy = format!("http://127.0.0.1:{port}");
     let authority = format!("{dns}:443");
+    let url = format!("https://{dns}");
     if let Some(config) = &config {
         if config.allow_funnel.get(&authority) == Some(&true) {
-            return Err(BackendError::new(ErrorCode::Conflict,
-                "Tailscale Funnel exposes this daemon publicly; run tailscale funnel --https=443 off")
-                .with_reason("tailscale_funnel_enabled"));
+            return Err(BackendError::new(
+                ErrorCode::Conflict,
+                "Tailscale Funnel exposes this daemon publicly; run tailscale funnel --https=443 off",
+            )
+            .with_reason("tailscale_funnel_enabled"));
         }
         let mapping = config.web.get(&authority);
         if mapping.is_some_and(|mapping| {
@@ -291,7 +296,7 @@ pub(crate) async fn tailscale_base(port: u16) -> Result<String, BackendError> {
             .get("443")
             .is_some_and(|tcp| tcp["HTTPS"] == true)
         {
-            return Ok(format!("https://{dns}"));
+            return Ok(TailscaleServePlan::AlreadyConfigured(url));
         }
         let web443: HashMap<_, _> = config
             .web
@@ -310,13 +315,35 @@ pub(crate) async fn tailscale_base(port: u16) -> Result<String, BackendError> {
             .with_reason("tailscale_port_taken"));
         }
     }
-    probe(
-        &binary,
-        &["serve", "--bg", "--https=443", &proxy],
-        &env,
-        &guard,
-        &cwd,
-    )
-    .await?;
-    Ok(format!("https://{dns}"))
+    Ok(TailscaleServePlan::Configure { proxy, url })
+}
+
+pub(crate) async fn tailscale_base(port: u16) -> Result<String, BackendError> {
+    let binary = tailscale_binary()?;
+    let mut env = EnvMap(std::env::vars_os().collect());
+    env.0.insert("TAILSCALE_BE_CLI".into(), "1".into());
+    let guard = GuardConfig {
+        guard_exe: std::env::current_exe()
+            .map_err(|_| tailscale_failed("cannot resolve the daemon guard"))?,
+        admission: None,
+    };
+    let cwd = std::env::current_dir()
+        .map_err(|_| tailscale_failed("cannot resolve the daemon directory"))?;
+    let status = probe(&binary, &["status", "--json"], &env, &guard, &cwd).await?;
+    let dns = tailscale_dns(&status)?;
+    let config = probe(&binary, &["serve", "status", "--json"], &env, &guard, &cwd).await?;
+    match tailscale_serve_plan(&dns, port, config)? {
+        TailscaleServePlan::AlreadyConfigured(url) => Ok(url),
+        TailscaleServePlan::Configure { proxy, url } => {
+            probe(
+                &binary,
+                &["serve", "--bg", "--https=443", &proxy],
+                &env,
+                &guard,
+                &cwd,
+            )
+            .await?;
+            Ok(url)
+        }
+    }
 }

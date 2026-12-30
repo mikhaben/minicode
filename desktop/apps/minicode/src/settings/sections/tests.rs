@@ -111,7 +111,7 @@ fn canonical_navigation_labels_open_their_pages(cx: &mut gpui::TestAppContext) {
     use crate::settings::view::{SettingsTarget, SettingsView};
     use minicode_ui::locator::{Find, find, located};
 
-    let fixture = crate::settings::flow_tests::Fixture::new(cx);
+    let fixture = crate::settings::flow_tests::offline(cx);
     cx.update(minicode_ui::locator::start_locating);
     let (view, cx) = cx.add_window_view(|_, cx| {
         let runtime = cx

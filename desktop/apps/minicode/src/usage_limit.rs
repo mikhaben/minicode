@@ -1,5 +1,5 @@
 use std::rc::Rc;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::Duration;
 
 use gpui::{
     AnyElement, App, IntoElement, ParentElement, Role, SharedString, Styled, Window, div,
@@ -50,11 +50,7 @@ pub struct LimitActions {
     pub dismiss: Run,
 }
 
-pub fn unix_ms() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |elapsed| elapsed.as_millis() as i64)
-}
+pub use minicode_app_core::clock::unix_ms;
 
 pub fn waiting(limit: &UsageLimit, now: i64) -> bool {
     limit.resets_at.is_some_and(|at| at > now)

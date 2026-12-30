@@ -90,7 +90,7 @@ fn an_existing_inline_html_chip_opens_in_source_editor_and_menu_opens_default_br
     let opened = Arc::new(Mutex::new(Vec::<String>::new()));
     let sink = opened.clone();
     cx.update(|cx| {
-        cx.set_global(crate::files::file_actions::DefaultBrowserOverride(
+        cx.set_global(minicode_files::file_actions::DefaultBrowserOverride(
             Arc::new(move |url| {
                 sink.lock().expect("opened").push(url.to_owned());
                 Ok(())
@@ -124,7 +124,7 @@ fn an_existing_inline_html_chip_opens_in_source_editor_and_menu_opens_default_br
         gpui::MouseButton::Right,
         gpui::Modifiers::none(),
     );
-    click(cx, crate::files::file_actions::OPEN_IN_BROWSER_LABEL);
+    click(cx, minicode_files::file_actions::OPEN_IN_BROWSER_LABEL);
     assert_eq!(
         opened.lock().expect("opened").as_slice(),
         [minicode_app_client::rules::file_preview::local_file_url(&file).expect("encoded url")]
@@ -146,7 +146,7 @@ fn an_existing_inline_html_chip_opens_in_source_editor_and_menu_opens_default_br
         assert_eq!(pane.preview_kind(), None);
         assert_eq!(
             pane.mode(),
-            crate::files::document_preview::ViewMode::Source
+            minicode_files::document_preview::ViewMode::Source
         );
         assert!(pane.preview().is_none());
         assert!(

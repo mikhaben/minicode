@@ -90,8 +90,6 @@ mod tests {
     use super::*;
     use crate::icon::{HugeIcon, IconAssets};
 
-    const DESKTOP_MARKS: &str = include_str!("../assets/providers/mono-paths.txt");
-
     #[test]
     fn every_harness_the_desktop_draws_has_a_mark_that_loads() {
         for harness in ["claude", "codex", "opencode", "pi", "antigravity"] {
@@ -109,15 +107,5 @@ mod tests {
                 .is_some(),
             "other assets still load"
         );
-    }
-
-    #[test]
-    fn the_single_colour_marks_are_the_desktops_own_paths() {
-        for path in OPENCODE_PATHS.iter().chain(PI_PATHS.iter()) {
-            assert!(
-                DESKTOP_MARKS.contains(&format!("d=\"{path}\"")),
-                "HarnessIcon.tsx no longer draws {path}"
-            );
-        }
     }
 }

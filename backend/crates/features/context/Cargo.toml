@@ -10,7 +10,6 @@ workspace = true
 
 [lib]
 doctest = false
-test = false
 
 [dependencies]
 async-trait.workspace = true
@@ -29,3 +28,8 @@ tokio.workspace = true
 tokio-util.workspace = true
 tracing.workspace = true
 uuid.workspace = true
+
+[dev-dependencies]
+minicode-integrations.workspace = true
+minicode-testkit.workspace = true
+tempfile.workspace = true

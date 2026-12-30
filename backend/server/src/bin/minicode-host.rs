@@ -19,7 +19,7 @@ fn main() -> ExitCode {
         return minicode_host::checkpoint_gate::main(args[2..].to_vec());
     }
     if args.get(1).map(OsString::as_os_str) == Some(OsStr::new("guard")) {
-        enter_guard();
+        minicode_platform::process::enter_guard();
         minicode_host::process::run_guard(args[2..].to_vec());
     }
     if args.get(1).map(OsString::as_os_str)
@@ -47,35 +47,4 @@ fn enter_daemon() {
         unsafe { std::env::remove_var(key) };
     }
     minicode_host::process::enter_private_umask(passed.as_deref());
-}
-
-#[allow(
-    unsafe_code,
-    reason = "edition 2024 makes environment writes unsafe; this runs before any thread exists"
-)]
-fn enter_guard() {
-    let mask = std::env::var(HARNESS_UMASK_ENV)
-        .ok()
-        .and_then(|text| rustix::fs::RawMode::from_str_radix(&text, 8).ok());
-    if let Some(mask) = mask {
-        rustix::process::umask(rustix::fs::Mode::from_raw_mode(mask));
-    }
-    let soft = std::env::var(HARNESS_NOFILE_ENV)
-        .ok()
-        .and_then(|text| text.parse::<u64>().ok());
-    if let Some(soft) = soft {
-        use rustix::process::{Resource, Rlimit, getrlimit, setrlimit};
-        let limit = getrlimit(Resource::Nofile);
-        let _ = setrlimit(
-            Resource::Nofile,
-            Rlimit {
-                current: Some(limit.maximum.map_or(soft, |hard| soft.min(hard))),
-                maximum: limit.maximum,
-            },
-        );
-    }
-    unsafe {
-        std::env::remove_var(HARNESS_UMASK_ENV);
-        std::env::remove_var(HARNESS_NOFILE_ENV);
-    }
 }

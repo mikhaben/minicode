@@ -740,7 +740,7 @@ fn a_project_header_click_only_folds_and_its_menu_offers_appearance(cx: &mut Tes
     cx.update(minicode_ui::locator::start_locating);
     let (workspace, cx, _data) = open(cx);
     cx.update(|_, cx| {
-        cx.set_global(crate::files::desktop_os::DesktopOs {
+        cx.set_global(minicode_files::desktop_os::DesktopOs {
             copy_file: std::sync::Arc::new(|_| Ok(())),
             list_editors: std::sync::Arc::new(Vec::new),
             open_editor: std::sync::Arc::new(|_, _| Ok(())),

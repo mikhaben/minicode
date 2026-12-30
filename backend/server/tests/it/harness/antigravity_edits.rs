@@ -16,7 +16,8 @@ use serde_json::{Value, json};
 use tokio::sync::Notify;
 use tokio_util::sync::CancellationToken;
 
-use super::{Lab, MODEL, Run, approval, events, model_config, settled};
+use super::antigravity::{Lab, MODEL, approval, new_lab, open_run};
+use super::{events, model_config, settled};
 use crate::workspace::fixtures::Repository;
 
 struct HookedGate {
@@ -179,7 +180,7 @@ struct EditLab {
 
 impl EditLab {
     async fn new() -> Self {
-        let lab = Lab::new();
+        let lab = new_lab();
         let repo = Repository::new().await;
         let data = lab.path("checkpoints-data");
         std::fs::create_dir_all(&data).expect("data");
@@ -352,7 +353,7 @@ async fn no_permission_edits_are_undoable_for_early_and_late_snapshots() {
             ],
         );
         let mut run =
-            Run::open(env.request(sid, &scenario, RuntimeMode::FullAccess, Arc::clone(&gate)))
+            open_run(env.request(sid, &scenario, RuntimeMode::FullAccess, Arc::clone(&gate)))
                 .await
                 .expect("open");
         assert_eq!(run.turn("Edit files").await, Admission::Accepted);
@@ -447,10 +448,9 @@ async fn two_edits_of_one_file_and_parallel_edits_restore_exact_originals() {
             end_turn(),
         ],
     );
-    let mut run =
-        Run::open(env.request(sid, &scenario, RuntimeMode::FullAccess, Arc::clone(&gate)))
-            .await
-            .expect("open");
+    let mut run = open_run(env.request(sid, &scenario, RuntimeMode::FullAccess, Arc::clone(&gate)))
+        .await
+        .expect("open");
     assert_eq!(run.turn("Multi").await, Admission::Accepted);
     assert_eq!(settled(&run.settled().await), [&TurnOutcome::Completed]);
     run.close().await;
@@ -537,10 +537,9 @@ async fn hunk_diffs_rebuild_only_when_unambiguous_and_never_write_a_fragment() {
             end_turn(),
         ],
     );
-    let mut run =
-        Run::open(env.request(sid, &scenario, RuntimeMode::FullAccess, Arc::clone(&gate)))
-            .await
-            .expect("open");
+    let mut run = open_run(env.request(sid, &scenario, RuntimeMode::FullAccess, Arc::clone(&gate)))
+        .await
+        .expect("open");
     assert_eq!(run.turn("Hunks").await, Admission::Accepted);
     assert_eq!(settled(&run.settled().await), [&TurnOutcome::Completed]);
     run.close().await;
@@ -669,10 +668,9 @@ async fn strict_mode_gates_allow_deny_failure_stop_and_shell_command_stays_unwat
             json!({"respond": {"jsonrpc": "2.0", "id": 3, "result": {"stopReason": "end_turn"}}}),
         ],
     );
-    let mut run =
-        Run::open(env.request(sid, &scenario, RuntimeMode::Supervised, Arc::clone(&gate)))
-            .await
-            .expect("open");
+    let mut run = open_run(env.request(sid, &scenario, RuntimeMode::Supervised, Arc::clone(&gate)))
+        .await
+        .expect("open");
     assert_eq!(run.turn("Strict").await, Admission::Accepted);
     tokio::time::timeout(Duration::from_secs(3), entered.cancelled())
         .await
@@ -793,7 +791,7 @@ async fn strict_mode_gates_allow_deny_failure_stop_and_shell_command_stays_unwat
             json!({"respond": {"jsonrpc": "2.0", "id": 3, "result": {"stopReason": "cancelled"}}}),
         ],
     );
-    let mut run = Run::open(env.request(
+    let mut run = open_run(env.request(
         stop_sid,
         &stop_scenario,
         RuntimeMode::FullAccess,
@@ -908,10 +906,9 @@ async fn diff_without_old_text_proves_prior_from_git_and_refuses_unproven_or_con
             end_turn(),
         ],
     );
-    let mut run =
-        Run::open(env.request(sid, &scenario, RuntimeMode::FullAccess, Arc::clone(&gate)))
-            .await
-            .expect("open");
+    let mut run = open_run(env.request(sid, &scenario, RuntimeMode::FullAccess, Arc::clone(&gate)))
+        .await
+        .expect("open");
     assert_eq!(run.turn("Write all").await, Admission::Accepted);
     assert_eq!(settled(&run.settled().await), [&TurnOutcome::Completed]);
     run.close().await;
@@ -982,7 +979,7 @@ async fn diff_without_old_text_proves_prior_from_git_and_refuses_unproven_or_con
         Arc::clone(&plain_gate),
     );
     plain_req.cwd = plain_dir.clone();
-    let mut plain_run = Run::open(plain_req).await.expect("open plain");
+    let mut plain_run = open_run(plain_req).await.expect("open plain");
     assert_eq!(plain_run.turn("Write plain").await, Admission::Accepted);
     assert_eq!(
         settled(&plain_run.settled().await),

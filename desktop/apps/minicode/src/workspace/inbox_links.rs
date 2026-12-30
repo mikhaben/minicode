@@ -8,7 +8,7 @@ use minicode_connection::minicode_protocol::sessions::{
 use minicode_ui::MenuItem;
 
 use super::Workspace;
-use crate::inbox::link_dialog::{LinkDialog, LinkDialogEvent, menu_label};
+use minicode_inbox::link_dialog::{LinkDialog, LinkDialogEvent, menu_label};
 
 pub struct LinkDialogSurface {
     dialog: Entity<LinkDialog>,

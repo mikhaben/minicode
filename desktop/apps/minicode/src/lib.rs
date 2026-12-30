@@ -10,18 +10,22 @@ pub mod composer;
 pub mod composer_files;
 pub mod composer_menus;
 pub mod confirm;
-pub mod device;
+pub use minicode_app_core::device;
 pub mod drafts;
 pub mod drive;
 pub mod fallback_chain;
-pub mod files;
+pub mod files {
+    pub use minicode_files::{document_preview, editor_pane, file_actions, preview, tree};
+}
+#[cfg(all(test, target_os = "macos"))]
+mod files_capture_tests;
 pub mod glass;
 pub mod inbox;
 pub mod jobs;
 pub mod link_preview;
 pub mod listing;
-pub mod live;
-pub mod machine;
+pub use minicode_app_core::live;
+pub use minicode_app_core::machine;
 pub mod machine_services;
 pub mod model_picker;
 pub mod nav;
@@ -48,14 +52,21 @@ pub mod remote_project;
 pub mod reset_requests;
 pub mod restore;
 pub mod restore_update;
-pub mod scope;
-pub mod session_notice;
+pub use minicode_app_core::scope;
+pub use minicode_app_core::session_notice;
 pub mod session_review;
 pub mod session_view;
 pub mod sessions;
 pub mod settings;
-pub mod shortcuts;
-pub mod source_control;
+pub use minicode_app_core::shortcuts;
+pub mod source_control {
+    pub use minicode_app_core::index_changes;
+    pub(crate) use minicode_app_core::problem::problem;
+    pub(crate) use minicode_app_core::resource;
+    pub use minicode_source_control::{actions, changes, commit_diff, history, working_tree_diff};
+}
+#[cfg(test)]
+mod source_control_resource_tests;
 pub mod subagent_tab;
 pub mod swatches;
 pub mod task_card;
@@ -72,3 +83,9 @@ pub mod workspace;
 #[cfg(test)]
 #[path = "../../../crates/connection/tests/support/mod.rs"]
 mod support;
+
+impl minicode_inbox::visibility::InboxVisibilityHost for crate::workspace::Workspace {
+    fn inbox_shown(&self, id: gpui::EntityId) -> bool {
+        self.inbox_shown(id)
+    }
+}

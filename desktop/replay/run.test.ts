@@ -142,7 +142,7 @@ it("a real fake-harness exit before reply fails the turn and disposes every owne
   const fixture = (await readFile(new URL("./scenarios/chat/default.jsonl", import.meta.url), "utf8")).split("\n").slice(0, 3);
   await writeFile(join(scenarios, "default.jsonl"), [...fixture, JSON.stringify({ exit: 9 })].join("\n") + "\n");
   const current = owner();
-  const evidence = await mkdtemp("/tmp/monorepo-p1-fake-exit-proof-");
+  const evidence = await scratch();
   const daemon = await startTestDaemon({ scenarioDirectory: scenarios, evidenceDir: evidence, lifetimeMs: 180_000, processes: current.port });
   try {
     const project = await daemon.api("projects.add", { cwd: root });
@@ -154,14 +154,20 @@ it("a real fake-harness exit before reply fails the turn and disposes every owne
   } finally { await daemon.dispose(); }
   expect(current.groups.every(group => !groupAlive(group))).toBe(true);
   expect(await readFile(join(evidence, "fake.log"), "utf8")).toContain("No scripted reply");
-  console.log(`fake exit before reply proof: ${evidence}`);
 }, 650_000);
 
 it("a daemon exit before readiness preserves evidence and reaps the owned command", async () => {
   const current = owner();
   const evidence = await scratch();
+  const synthetic: ReturnType<import("../../packages/host/wire/daemon.ts").ProcessPort["launch"]> = {
+    child: undefined as unknown as import("node:child_process").ChildProcess,
+    exited: Promise.resolve({ code: 0, signal: null }),
+    output: () => ({ stdout: "", stderr: "" }),
+    stop: async () => {},
+  };
   const processes: import("../../packages/host/wire/daemon.ts").ProcessPort = {
     launch(program, args, cwd, env, milliseconds) {
+      if (program === "cargo" || args.includes("--version")) return synthetic;
       return args.at(-1) === "serve"
         ? current.port.launch(process.execPath, ["-e", "process.stderr.write('controlled readiness failure'); process.exit(7)"], cwd, env, milliseconds)
         : current.port.launch(program, args, cwd, env, milliseconds);
@@ -170,7 +176,7 @@ it("a daemon exit before readiness preserves evidence and reaps the owned comman
   await expect(startTestDaemon({ processes, evidenceDir: evidence })).rejects.toThrow(/Daemon exited 7 before readiness[\s\S]*controlled readiness failure/);
   expect(current.groups.every(group => !groupAlive(group))).toBe(true);
   expect(await readFile(join(evidence, "daemon.log"), "utf8")).toContain("controlled readiness failure");
-}, 650_000);
+}, 15_000);
 
 it("an action deadline ends a CLI's descendant as well as the direct child", async () => {
   const current = owner();

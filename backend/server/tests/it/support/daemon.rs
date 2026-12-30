@@ -429,22 +429,7 @@ impl Drop for Daemon {
     }
 }
 
-pub fn wait_for_file(path: &Path) {
-    wait_for_file_within(path, DAEMON_WAIT);
-}
-
-pub fn wait_for_file_within(path: &Path, within: Duration) {
-    let deadline = Instant::now() + within;
-    while !path.exists() {
-        assert!(
-            Instant::now() < deadline,
-            "{} did not appear within {} s",
-            path.display(),
-            within.as_secs()
-        );
-        std::thread::sleep(POLL);
-    }
-}
+pub use minicode_testkit::support::{wait_for_file, wait_for_file_within};
 
 pub fn wait_exit(child: &mut Child, limit: Duration) -> Option<ExitStatus> {
     let deadline = Instant::now() + limit;

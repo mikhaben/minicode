@@ -2,11 +2,10 @@ use super::*;
 
 #[tokio::test]
 async fn ping_answers_empty() {
-    use crate::support::daemon::{Daemon, DaemonOptions};
-    let daemon = Daemon::start(DaemonOptions::default());
-    let paired = daemon_pair(&daemon).await;
-    let ticket = token_ticket(daemon.endpoint().port, &paired.device_token).await;
-    let mut raw = device_raw(daemon.endpoint().port, &ticket.ticket, None).await;
+    let host = AuthHost::start().await;
+    let paired = host.pair().await;
+    let ticket = token_ticket(host.port, &paired.device_token).await;
+    let mut raw = device_raw(host.port, &ticket.ticket, None).await;
     let welcome = raw.hello("probe").await;
     assert!(
         welcome
@@ -20,19 +19,18 @@ async fn ping_answers_empty() {
     raw.send_text(r#"{"t":"req","id":2,"method":"backend.ping"}"#)
         .await;
     assert_eq!(raw.res(2).await.0.unwrap(), json!({}));
+    host.finish().await;
 }
 
 #[tokio::test]
 async fn ping_with_env_is_local_only() {
-    use crate::support::daemon::{Daemon, DaemonOptions};
-    let daemon = Daemon::start(DaemonOptions::default());
-    let ticket = daemon
-        .connect()
-        .await
+    let host = AuthHost::start().await;
+    let ticket = host
+        .admin
         .call::<AuthTicket>(AuthTicketParams::default())
         .await
         .unwrap();
-    let mut raw = device_raw(daemon.endpoint().port, &ticket.ticket, Some(ORIGIN)).await;
+    let mut raw = device_raw(host.port, &ticket.ticket, Some(ORIGIN)).await;
     raw.hello("local-probe").await;
     raw.send_text(r#"{"t":"req","id":1,"method":"backend.ping","params":{},"env":"other"}"#)
         .await;
@@ -41,6 +39,7 @@ async fn ping_with_env_is_local_only() {
         (error.code, error.reason.as_deref()),
         (ErrorCode::Forbidden, Some("local_only"))
     );
+    host.finish().await;
 }
 
 #[tokio::test]
@@ -225,10 +224,9 @@ async fn web_client_owns_editors() {
 
 #[tokio::test]
 async fn takeover_same_device_replaces() {
-    use crate::support::daemon::{Daemon, DaemonOptions};
-    let daemon = Daemon::start(DaemonOptions::default());
-    let paired = daemon_pair(&daemon).await;
-    let port = daemon.endpoint().port;
+    let host = AuthHost::start().await;
+    let paired = host.pair().await;
+    let port = host.port;
     let ticket = token_ticket(port, &paired.device_token).await;
     let mut first = device_raw(port, &ticket.ticket, None).await;
     first.hello("same-device").await;
@@ -244,22 +242,21 @@ async fn takeover_same_device_replaces() {
         .send(&super::super::req(1, "backend.ping", json!({}), None))
         .await;
     assert_eq!(second.res(1).await.0.unwrap(), json!({}));
+    host.finish().await;
 }
 
 #[tokio::test]
 async fn takeover_other_principal_refused() {
-    use crate::support::daemon::{Daemon, DaemonOptions};
-    let daemon = Daemon::start(DaemonOptions::default());
-    let paired = daemon_pair(&daemon).await;
-    let other = daemon_pair(&daemon).await;
-    let port = daemon.endpoint().port;
+    let host = AuthHost::start().await;
+    let paired = host.pair().await;
+    let other = host.pair().await;
+    let port = host.port;
     let ticket = token_ticket(port, &paired.device_token).await;
     let mut first = device_raw(port, &ticket.ticket, None).await;
     first.hello("principal").await;
     let other_ticket = token_ticket(port, &other.device_token).await;
-    let unbound = daemon
-        .connect()
-        .await
+    let unbound = host
+        .admin
         .call::<AuthTicket>(AuthTicketParams::default())
         .await
         .unwrap();
@@ -276,4 +273,5 @@ async fn takeover_other_principal_refused() {
         .send(&super::super::req(1, "backend.ping", json!({}), None))
         .await;
     assert_eq!(first.res(1).await.0.unwrap(), json!({}));
+    host.finish().await;
 }

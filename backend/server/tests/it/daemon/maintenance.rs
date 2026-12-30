@@ -105,6 +105,21 @@ async fn maintenance_evicts_old_downloads_and_orphan_history_only() {
         )
         .unwrap();
     }
+    for (name, at) in [
+        ("d-1", "2026-10-01T00:00:00Z"),
+        ("d-2", "2026-10-02T00:00:00Z"),
+        ("d-3", "2026-10-03T00:00:00Z"),
+        ("d-4", "2026-10-04T00:00:00Z"),
+        ("d-5", "2026-10-05T00:00:00Z"),
+    ] {
+        account_backup(&data, "codex", "default", name, at);
+    }
+    for name in ["w-1", "w-2", "w-3"] {
+        account_backup(&data, "codex", "work", name, "2026-09-01T00:00:00Z");
+    }
+    account_backup(&data, "claude", "default", "c-1", "2026-09-01T00:00:00Z");
+    let unreadable = data.join("accounts/codex/backups/no-manifest");
+    fs::create_dir(&unreadable).unwrap();
 
     daemon.restart();
     let boot = daemon.connect().await.welcome().boot_id.clone();
@@ -117,12 +132,21 @@ async fn maintenance_evicts_old_downloads_and_orphan_history_only() {
     assert_eq!(maintained["downloads_removed"], 1);
     assert_eq!(maintained["downloads_bytes"], 1000);
     assert_eq!(maintained["history_rows"], 2);
+    assert_eq!(maintained["backups_removed"], 2, "{maintained}");
     assert!(!cache.join("d-old").exists());
     for kept in ["dev", "b-prev", "c-busy", "e-young"] {
         assert!(cache.join(kept).exists(), "{kept}");
     }
     assert!(backup.exists());
     assert!(data.join("blobs").join(upload).exists());
+    let backups = data.join("accounts/codex/backups");
+    for gone in ["d-1", "d-2"] {
+        assert!(!backups.join(gone).exists(), "{gone}");
+    }
+    for kept in ["d-3", "d-4", "d-5", "w-1", "w-2", "w-3", "no-manifest"] {
+        assert!(backups.join(kept).exists(), "{kept}");
+    }
+    assert!(data.join("accounts/claude/backups/c-1").exists());
     {
         let db = db(&daemon);
         let count = |sql: &str| db.query_row(sql, [], |row| row.get::<_, i64>(0)).unwrap();
@@ -184,46 +208,4 @@ fn account_backup(data: &Path, provider: &str, place: &str, name: &str, created_
         "provider": provider, "version": 1,
     });
     fs::write(dir.join("manifest.json"), manifest.to_string()).unwrap();
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn maintenance_keeps_the_newest_three_account_backups_per_place() {
-    let mut daemon = Daemon::start(DaemonOptions::default());
-    drop(daemon.connect().await);
-    daemon.stop();
-    let data = daemon.data_dir();
-    for (name, at) in [
-        ("d-1", "2026-10-01T00:00:00Z"),
-        ("d-2", "2026-10-02T00:00:00Z"),
-        ("d-3", "2026-10-03T00:00:00Z"),
-        ("d-4", "2026-10-04T00:00:00Z"),
-        ("d-5", "2026-10-05T00:00:00Z"),
-    ] {
-        account_backup(&data, "codex", "default", name, at);
-    }
-    for name in ["w-1", "w-2", "w-3"] {
-        account_backup(&data, "codex", "work", name, "2026-09-01T00:00:00Z");
-    }
-    account_backup(&data, "claude", "default", "c-1", "2026-09-01T00:00:00Z");
-    let unreadable = data.join("accounts/codex/backups/no-manifest");
-    fs::create_dir(&unreadable).unwrap();
-
-    daemon.restart();
-    let boot = daemon.connect().await.welcome().boot_id.clone();
-    let maintained = crate::support::logs::wait_in_folder(
-        &daemon.data("logs"),
-        "storage.maintained",
-        |record| record["boot_id"] == boot.as_str(),
-    );
-    assert_eq!(maintained["outcome"], "ok", "{maintained}");
-    assert_eq!(maintained["backups_removed"], 2, "{maintained}");
-    let backups = data.join("accounts/codex/backups");
-    for gone in ["d-1", "d-2"] {
-        assert!(!backups.join(gone).exists(), "{gone}");
-    }
-    for kept in ["d-3", "d-4", "d-5", "w-1", "w-2", "w-3", "no-manifest"] {
-        assert!(backups.join(kept).exists(), "{kept}");
-    }
-    assert!(data.join("accounts/claude/backups/c-1").exists());
-    daemon.stop();
 }

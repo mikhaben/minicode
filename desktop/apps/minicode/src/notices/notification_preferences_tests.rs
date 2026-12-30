@@ -112,7 +112,7 @@ fn rapid_notification_category_edits_serialize_and_keep_the_latest_choice(cx: &m
     faults.send(serde_json::json!({"action":"release", "method":"settings.set", "match":{"key":"notifications.projects"}}));
     until(cx, "both writes complete", |_| calls().len() == 2);
     let data = cx.update(|_, cx| {
-        crate::settings::remaining::data::Data::shared(fixture.machine.clone(), cx)
+        minicode_app_core::machine_settings::Data::shared(fixture.machine.clone(), cx)
     });
     until(cx, "settings settled", |cx| {
         !data.read(cx).pending.contains("notifications.projects")

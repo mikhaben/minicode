@@ -102,8 +102,27 @@ async fn each_app_sees_its_own_banners_and_every_notice() {
         panic!("another app's banner opened: {open:?}");
     };
     assert_eq!(error.message, format!("Notification {banner} not found"));
-    let claimed = claim(&minicode, vec![banner.clone(), "notice".to_owned()]).await;
-    assert_eq!(ids(&claimed).len(), 2, "{claimed:?}");
+    minicode
+        .call::<NotificationsOpen>(NotificationsOpenParams {
+            id: banner.clone(),
+            app: None,
+        })
+        .await
+        .unwrap();
+    let consumed = minicode
+        .call::<NotificationsConsumeOpen>(NotificationsConsumeOpenParams {
+            app: None,
+            ids: vec![banner.clone()],
+        })
+        .await
+        .unwrap();
+    assert_eq!(consumed.len(), 1, "{consumed:?}");
+    until_pending(&mut mine, |pending| {
+        !pending.iter().any(|notification| notification.id == banner)
+    })
+    .await;
+    let claimed = claim(&minicode, vec!["notice".to_owned()]).await;
+    assert_eq!(ids(&claimed), ["notice"], "{claimed:?}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -259,54 +278,6 @@ async fn each_apps_unclaimed_banners_are_capped_apart_from_the_other_apps() {
         .await
         .unwrap();
     assert!(oldest, "the cap kept the app's newest banners");
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn an_opened_banner_leaves_the_pending_list() {
-    let flow = Flow::start(&["flow/turn.jsonl"]);
-    let client = flow.daemon.connect_desktop(None).await;
-    let mut banners = client
-        .subscribe::<NotificationsTopic>(NotificationsTopicParams { app: None })
-        .await
-        .unwrap();
-    let mut pending = match banners.next().await {
-        Step::Snapshot { data, .. } => data,
-        other => panic!("the notifications topic opened with {other:?}"),
-    };
-    assert!(pending.is_empty(), "{pending:?}");
-    let project = flow.open_project(&client).await;
-    let session = create(&client, "create-1", &project).await;
-    let mut follower = Follower::new(&client, &session).await;
-    send(&client, "send-1", &session, "Say hi").await.unwrap();
-    follower.until("the turn settles", idle).await;
-    while pending.is_empty() {
-        pending = match banners.next().await {
-            Step::Event { data, .. } => data,
-            other => panic!("the notifications topic went on with {other:?}"),
-        };
-    }
-    let banner = pending[0].id.clone();
-    client
-        .call::<NotificationsOpen>(NotificationsOpenParams {
-            id: banner.clone(),
-            app: None,
-        })
-        .await
-        .unwrap();
-    let consumed = client
-        .call::<NotificationsConsumeOpen>(NotificationsConsumeOpenParams {
-            app: None,
-            ids: vec![banner.clone()],
-        })
-        .await
-        .unwrap();
-    assert_eq!(consumed.len(), 1, "{consumed:?}");
-    while pending.iter().any(|notification| notification.id == banner) {
-        pending = match banners.next().await {
-            Step::Event { data, .. } => data,
-            other => panic!("the notifications topic went on with {other:?}"),
-        };
-    }
 }
 
 #[tokio::test(flavor = "multi_thread")]

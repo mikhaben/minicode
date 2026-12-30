@@ -114,7 +114,7 @@ Keep both implementations and their frozen vectors in sync:
 
 ## 5. Verification suites and living docs
 
-- Backend harness scenario journeys: `backend/server/tests/it/harness/` including `contract.rs`, `binaries.rs`, `rotation.rs`, and per-harness modules.
+- Backend harness scenario journeys: `backend/crates/core/integrations/tests/it/harness/` including `contract.rs`, `binaries.rs`, `rotation.rs`, and per-harness modules; `backend/server/tests/it/harness/` for those that need the daemon.
 - Backend provider inspection and folder tests: [backend/server/tests/it/providers/golden.rs](../../../../backend/server/tests/it/providers/golden.rs) and [folders.rs](../../../../backend/server/tests/it/providers/folders.rs).
 - Backend account, usage, and continuation tests: `backend/server/tests/it/accounts/` and `backend/crates/features/accounts/src/`.
 - Desktop provider and footer captures: [desktop/apps/minicode/src/settings/providers/card_captures.rs](../../../../desktop/apps/minicode/src/settings/providers/card_captures.rs), [submit_tests.rs](../../../../desktop/apps/minicode/src/settings/providers/submit_tests.rs), and [usage_footer/tests.rs](../../../../desktop/apps/minicode/src/usage_footer/tests.rs).

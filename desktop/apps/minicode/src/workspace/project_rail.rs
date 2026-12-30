@@ -26,10 +26,10 @@ use serde_json::Value;
 
 use super::Workspace;
 use crate::device::{DeviceSettings, WriteFailure};
-use crate::files::project_menu::{ProjectMenu, ProjectPick};
 use crate::scope::unscoped;
 use crate::sessions::Project;
 use crate::swatches;
+use minicode_files::project_menu::{ProjectMenu, ProjectPick};
 
 pub mod drag;
 mod group_name;
@@ -727,7 +727,9 @@ impl Workspace {
             .projects_ui
             .actions
             .get_or_insert_with(|| {
-                let actions = cx.new(|_| ProjectMenu::new());
+                let actions = cx.new(|_| {
+                    ProjectMenu::with_mute(crate::notifications::mute::project_mute_menu())
+                });
                 cx.observe(&actions, |workspace, actions, cx| {
                     if !actions.read(cx).is_open()
                         && matches!(workspace.projects_ui.menu, Some(RailMenu::Project { .. }))

@@ -15,7 +15,8 @@ use serde_json::{Value, json};
 use tokio::sync::Notify;
 use tokio_util::sync::CancellationToken;
 
-use super::{Lab, MODEL, Run, events, model_config, settled};
+use super::antigravity::{Lab, MODEL, new_lab, open_run};
+use super::{events, model_config, settled};
 use crate::workspace::fixtures::Repository;
 
 struct StopGate {
@@ -181,7 +182,7 @@ fn open_req(
 #[tokio::test(flavor = "multi_thread")]
 async fn stop_preserves_in_transit_edit_receipt_and_forced_exit_drains_queued_after_before_settle()
 {
-    let lab = Lab::new();
+    let lab = new_lab();
     let repo = Repository::new().await;
     let data = lab.path("checkpoints-stop");
     std::fs::create_dir_all(&data).unwrap();
@@ -232,7 +233,7 @@ async fn stop_preserves_in_transit_edit_receipt_and_forced_exit_drains_queued_af
             json!({"respond": {"jsonrpc": "2.0", "id": 3, "result": {"stopReason": "cancelled"}}}),
         ],
     );
-    let mut run = Run::open(open_req(
+    let mut run = open_run(open_req(
         &lab,
         repo.root.as_path().to_owned(),
         sid,
@@ -325,7 +326,7 @@ async fn stop_preserves_in_transit_edit_receipt_and_forced_exit_drains_queued_af
         "MINICODE_TEST_PAUSE".into(),
         "antigravity.forced_close_hold".into(),
     );
-    let mut forced_run = Run::open(forced_req).await.expect("open forced");
+    let mut forced_run = open_run(forced_req).await.expect("open forced");
     assert_eq!(forced_run.turn("Forced").await, Admission::Accepted);
     tokio::time::timeout(Duration::from_secs(3), entered.cancelled())
         .await
@@ -348,7 +349,7 @@ async fn stop_preserves_in_transit_edit_receipt_and_forced_exit_drains_queued_af
         let session = Arc::clone(&forced_run.session);
         async move { session.close().await }
     });
-    super::super::all_gone(&lab.log(forced_sid), Duration::from_secs(10)).await;
+    super::all_gone(&lab.log(forced_sid), Duration::from_secs(10)).await;
     release.cancel();
     let signals = forced_run.settled().await;
     assert!(!settled(&signals).is_empty());

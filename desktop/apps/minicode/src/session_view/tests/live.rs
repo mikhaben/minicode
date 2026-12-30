@@ -61,27 +61,35 @@ fn subscriptions(fixture: &Fixture, topic: &str, session: Option<&str>) -> usize
 }
 
 #[gpui::test]
-#[ignore = "audit row 14: unchanged chip entity moves upward 48 px on hover, leaving the stationary pointer and cancelling its opening timer"]
 fn a_github_reference_loads_its_details_on_hover_and_reports_unavailable_details(
     cx: &mut gpui::TestAppContext,
 ) {
     let (fixture, view) = connected(cx, "demo");
-    let show_link = |view: &Entity<SessionView>, cx: &mut gpui::TestAppContext, number: u64| {
+    let show_link = |view: &Entity<SessionView>, cx: &mut gpui::TestAppContext, url: &str| {
         view.update(cx, |view, cx| {
             let mut host = view.live.value().expect("snapshot").clone();
             host.session.blocks = serde_json::from_value::<Vec<Block>>(json!([
-                {"id":"u", "role":"user", "text":format!("https://github.com/acme/minicode/issues/{number}")}
-            ])).expect("link message").into_iter().map(Arc::new).collect();
+                {"id":"u", "role":"user", "text":url}
+            ]))
+            .expect("link message")
+            .into_iter()
+            .map(Arc::new)
+            .collect();
             view.seed(host, cx);
         });
     };
-    show_link(&view, cx, 42);
+    let ready_url = "https://github.com/minicode/minicode/issues/43";
+    show_link(&view, cx, ready_url);
     let mounted = view.clone();
     let (_, cx) = cx.add_window_view(|_, cx| Pair {
         view: mounted,
         overview: cx.new(SessionOverview::new),
         history: cx.new(TurnHistory::new),
     });
+    settle(cx);
+    cx.executor().advance_clock(
+        crate::transcript_prefs::PROMPT_RISE + crate::transcript_prefs::PROMPT_REVEAL,
+    );
     settle(cx);
     assert!(fixture.calls("inbox.item").is_empty(), "details are lazy");
     let chip = cx
@@ -103,7 +111,7 @@ fn a_github_reference_loads_its_details_on_hover_and_reports_unavailable_details
                 break;
             }
             assert!(std::time::Instant::now() < deadline, "{selector} is drawn");
-            cx.executor().advance_clock(Duration::from_millis(10));
+            std::thread::sleep(Duration::from_millis(10));
         }
     };
     wait_for(cx, "github-work-item-ready");
@@ -124,7 +132,7 @@ fn a_github_reference_loads_its_details_on_hover_and_reports_unavailable_details
         if cx
             .update(|window, _| minicode_ui::a11y::Tree::read(window))
             .and_then(|tree| tree.focused())
-            .is_some_and(|control| control.name.starts_with("Open issue #42"))
+            .is_some_and(|control| control.name.starts_with("Open issue #43"))
         {
             focused = true;
             break;
@@ -139,14 +147,15 @@ fn a_github_reference_loads_its_details_on_hover_and_reports_unavailable_details
     cx.simulate_event(gpui::KeyUpEvent {
         keystroke: gpui::Keystroke::parse("enter").expect("key"),
     });
-    assert_eq!(
-        cx.opened_url().as_deref(),
-        Some("https://github.com/acme/minicode/issues/42")
-    );
+    assert_eq!(cx.opened_url().as_deref(), Some(ready_url));
     for method in ["inbox.item", "inbox.details"] {
         fixture.faults().send(json!({"action":"fail", "method":method, "times":1, "error":crate::support::mock_fault::wire_error("unavailable", "synthetic lookup refusal")}));
     }
-    show_link(&view, cx, 43);
+    show_link(&view, cx, "https://github.com/minicode/atlas-api/issues/53");
+    settle(cx);
+    cx.executor().advance_clock(
+        crate::transcript_prefs::PROMPT_RISE + crate::transcript_prefs::PROMPT_REVEAL,
+    );
     settle(cx);
     let chip = cx
         .debug_bounds("github-work-item-chip")
@@ -234,7 +243,7 @@ fn an_external_git_refresh_rereads_the_open_sessions_changes(cx: &mut gpui::Test
     });
     settle(cx);
     let before = fixture.calls("checkpoints.status").len();
-    cx.update(|_, cx| crate::source_control::resource::refresh(&fixture.machine, &cwd, false, cx));
+    cx.update(|_, cx| minicode_app_core::resource::refresh(&fixture.machine, &cwd, false, cx));
     until(cx, "the external refresh rereads the checkpoint", |_| {
         fixture.calls("checkpoints.status").len() > before
     });
@@ -250,7 +259,7 @@ fn an_external_git_refresh_rereads_the_open_sessions_changes(cx: &mut gpui::Test
     );
     let before = fixture.calls("checkpoints.status").len();
     cx.update(|_, cx| {
-        crate::source_control::resource::refresh(&fixture.machine, "/another/checkout", false, cx)
+        minicode_app_core::resource::refresh(&fixture.machine, "/another/checkout", false, cx)
     });
     settle(cx);
     assert_eq!(
@@ -258,7 +267,7 @@ fn an_external_git_refresh_rereads_the_open_sessions_changes(cx: &mut gpui::Test
         before,
         "another cwd does not reread this session"
     );
-    cx.update(|_, cx| crate::source_control::resource::resume_all(cx));
+    cx.update(|_, cx| minicode_app_core::resource::resume_all(cx));
     until(cx, "resume rereads the checkpoint", |_| {
         fixture.calls("checkpoints.status").len() > before
     });

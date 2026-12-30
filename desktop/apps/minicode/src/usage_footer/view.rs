@@ -25,7 +25,7 @@ fn updated_label(read_at: Option<i64>, now: i64) -> String {
         now,
         AgoStyle::Compact,
         &jiff::tz::TimeZone::system(),
-        &*crate::listing::system_dates(),
+        &*minicode_app_core::clock::system_dates(),
     );
     format!("Updated {ago}")
 }
@@ -409,7 +409,7 @@ impl UsageFooter {
                             failed,
                             now,
                             &jiff::tz::TimeZone::system(),
-                            &*crate::listing::system_dates(),
+                            &*minicode_app_core::clock::system_dates(),
                         )),
                 );
             }
@@ -484,7 +484,7 @@ impl UsageFooter {
                                             now,
                                             crate::settings::accounts::usage_clock(cx),
                                             &jiff::tz::TimeZone::system(),
-                                            &*crate::listing::system_dates(),
+                                            &*minicode_app_core::clock::system_dates(),
                                         )
                                     )),
                             ),
@@ -536,7 +536,7 @@ impl UsageFooter {
                             now,
                             crate::settings::accounts::usage_clock(cx),
                             &jiff::tz::TimeZone::system(),
-                            &*crate::listing::system_dates(),
+                            &*minicode_app_core::clock::system_dates(),
                         )
                     },
                 );

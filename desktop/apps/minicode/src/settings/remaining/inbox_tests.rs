@@ -84,7 +84,7 @@ fn inbox_mounts_project_notifications_and_saves_the_category_for_the_displayed_p
 
 #[gpui::test]
 fn unread_project_preferences_never_offer_category_mutations(cx: &mut gpui::TestAppContext) {
-    let fixture = Fixture::new(cx);
+    let fixture = crate::settings::flow_tests::offline(cx);
     let mut machine = fixture.machine.clone();
     machine.id = minicode_connection::machines::MachineId("unopened-test-machine".into());
     let store = cx.update(|cx| prefs::install(machine.clone(), cx));

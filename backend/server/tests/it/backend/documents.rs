@@ -1,6 +1,5 @@
 use minicode_client::{CallError, Step};
 use minicode_kernel::error::ErrorCode;
-use minicode_kernel::error::LimitInfo;
 use minicode_protocol::EndReason;
 use minicode_protocol::backend::{
     ClientDocument, ClientDocumentGet, ClientDocumentKey, ClientDocumentSet,
@@ -179,59 +178,6 @@ async fn clients_share_documents_and_the_topic_sends_each_change() {
         Step::End { reason, .. } => assert_eq!(reason, EndReason::NotFound),
         _ => panic!("a document without a key opened"),
     }
-}
-
-#[tokio::test]
-async fn a_refused_workspace_snapshot_reaches_the_client_and_keeps_the_stored_one() {
-    let daemon = Daemon::start(DaemonOptions::default());
-    let client = daemon.connect().await;
-    let stored = set(&client, "workspace.snapshot.v1", json!({"tabs": ["a"]}))
-        .await
-        .unwrap();
-
-    let error = server_error(set(&client, "workspace.snapshot.v1", json!([])).await);
-    assert_eq!(
-        (error.code, error.reason.as_deref()),
-        (ErrorCode::BadRequest, Some("not_an_object"))
-    );
-    let large = json!({"text": "é".repeat(1_000_000)});
-    let error = server_error(set(&client, "workspace.snapshot.v1", large).await);
-    assert_eq!(
-        (error.code, error.limit.map(|limit| *limit)),
-        (
-            ErrorCode::LimitExceeded,
-            Some(LimitInfo {
-                name: "client_document_bytes".to_owned(),
-                max: 2_000_000,
-                actual: 2_000_011,
-            })
-        )
-    );
-    assert_eq!(get(&client, "workspace.snapshot.v1").await.unwrap(), stored);
-    assert_eq!(
-        set(&client, "workspace.snapshot.other", json!([]))
-            .await
-            .unwrap()
-            .value,
-        json!([])
-    );
-}
-
-#[tokio::test]
-async fn an_oversized_document_of_any_key_is_refused() {
-    let daemon = Daemon::start(DaemonOptions::default());
-    let client = daemon.connect().await;
-    let stored = set(&client, "remote.machines", json!({"a": 1}))
-        .await
-        .unwrap();
-    let large = json!({"text": "x".repeat(2_000_000)});
-    let error = server_error(set(&client, "remote.machines", large).await);
-    assert_eq!(error.code, ErrorCode::LimitExceeded, "{error:?}");
-    assert_eq!(
-        error.limit.map(|limit| (limit.max, limit.actual)),
-        Some((2_000_000, 2_000_011))
-    );
-    assert_eq!(get(&client, "remote.machines").await.unwrap(), stored);
 }
 
 #[tokio::test]

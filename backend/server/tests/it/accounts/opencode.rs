@@ -312,6 +312,18 @@ async fn activate_creates_the_entry_and_park_deletes_it() {
     let moved = activate(&client, &added.id, false).await.unwrap();
     assert_eq!(moved.displaced, None);
     assert_eq!(marked(&daemon, &added.id), r#"["default"]"#);
+    let error = refused(
+        client
+            .call::<AccountsForget>(AccountsForgetParams {
+                provider: AccountProvider::Opencode,
+                account_id: added.id.clone(),
+            })
+            .await,
+    );
+    assert_eq!(
+        (error.code, error.reason.as_deref()),
+        (ErrorCode::Conflict, Some("account_active"))
+    );
     let parked = client
         .call::<AccountsPark>(AccountsParkParams {
             provider: AccountProvider::Opencode,
@@ -457,26 +469,6 @@ async fn an_account_switch_preempts_catalog_discovery_without_force_and_rediscov
     })
     .await
     .expect("rediscovered catalog pushed after account switch");
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn forgetting_an_active_key_is_refused() {
-    let provider = FakeProvider::start().await;
-    let (_daemon, client, _fake) = daemon(&provider, &["list-active", "activate-empty"], &[]).await;
-    let added = add(&client, &provider, KEY_1).await;
-    activate(&client, &added.id, false).await.unwrap();
-    let error = refused(
-        client
-            .call::<AccountsForget>(AccountsForgetParams {
-                provider: AccountProvider::Opencode,
-                account_id: added.id.clone(),
-            })
-            .await,
-    );
-    assert_eq!(
-        (error.code, error.reason.as_deref()),
-        (ErrorCode::Conflict, Some("account_active"))
-    );
 }
 
 #[tokio::test(flavor = "multi_thread")]

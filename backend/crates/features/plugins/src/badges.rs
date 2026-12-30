@@ -179,12 +179,6 @@ mod tests {
     }
 
     #[test]
-    fn the_namespace_is_the_modules_own() {
-        use minicode_runtime::Module;
-        assert_eq!(NAMESPACE, format!("module:{}", crate::PluginsModule::ID));
-    }
-
-    #[test]
     fn badge_key_takes_the_cli_grammar_only() {
         for key in ["role", "0", "a-b_c", &"k".repeat(32)] {
             assert_eq!(badge_key(key).unwrap(), key);

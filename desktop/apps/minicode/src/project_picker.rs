@@ -1,12 +1,10 @@
 use gpui::{
-    AnyElement, App, Context, Entity, EventEmitter, FocusHandle, Focusable, FontWeight,
+    AnyElement, App, AppContext, Context, Entity, EventEmitter, FocusHandle, Focusable, FontWeight,
     IntoElement, KeyDownEvent, ParentElement, Render, SharedString, Styled, Subscription, Window,
     div, prelude::*, px,
 };
-use minicode_app_client::rules::appearance::{ProjectFields, resolve_project_appearance};
 use minicode_app_client::rules::paths::{pretty_parent, project_name};
 use minicode_app_client::rules::workspace_tabs::same_project_path;
-use minicode_connection::minicode_protocol::sessions::HostProject;
 use minicode_display::paths::looks_like_project;
 use minicode_theme::{RADIUS_DESKTOP, Theme};
 use minicode_ui::field::{Field, FieldEvent, FieldKind};
@@ -22,9 +20,9 @@ use std::rc::Rc;
 mod plain;
 mod popover;
 
-use crate::files::project_menu::ProjectMenu;
 use crate::project_appearance::{MarkPlace, project_mark};
 use crate::rail::ProjectMark;
+use minicode_files::project_menu::ProjectMenu;
 use minicode_ui::a11y::Named;
 use minicode_ui::font::mono_family;
 use minicode_ui::type_scale::{PX_11, PX_12, TextStep, TypeScaled};
@@ -75,13 +73,7 @@ pub(crate) fn segment_style<E: Styled + InteractiveElement + FluentBuilder>(
         })
 }
 
-#[derive(Clone, Debug, PartialEq)]
-pub struct PickerProject {
-    pub path: String,
-    pub label: String,
-    pub mark: ProjectMark,
-    pub listed: bool,
-}
+pub use minicode_app_core::picker_project::{PickerProject, plain_mark};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AllRow {
@@ -112,19 +104,50 @@ pub enum ProjectPickerEvent {
     OpenProject,
 }
 
-pub fn plain_mark(path: &str) -> ProjectMark {
-    resolve_project_appearance(path, ProjectFields::default()).mark
+struct WorktreeProjectPicker {
+    picker: Entity<ProjectPicker>,
+    _picked: Subscription,
 }
 
-impl PickerProject {
-    pub fn of_host(project: &HostProject) -> PickerProject {
-        let appearance = resolve_project_appearance(&project.cwd, ProjectFields::from(project));
-        PickerProject {
-            path: project.cwd.clone(),
-            label: appearance.label,
-            mark: appearance.mark,
-            listed: !project.unlisted && !project.archived,
+impl Render for WorktreeProjectPicker {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        self.picker.clone()
+    }
+}
+
+pub fn worktree_picker(
+    initial: String,
+    on_select: minicode_source_control::worktrees::PickProject,
+    cx: &mut App,
+) -> minicode_source_control::worktrees::WorktreePicker {
+    let picker = cx.new(|cx| {
+        let mut picker = ProjectPicker::new(initial, cx);
+        picker.set_look(PickerLook::Filled, false);
+        picker
+    });
+    let host = cx.new(|cx| {
+        let picked = cx.subscribe(&picker, move |_, _, event, cx| {
+            if let ProjectPickerEvent::Selected(path) = event {
+                on_select(path, cx);
+            }
+        });
+        WorktreeProjectPicker {
+            picker: picker.clone(),
+            _picked: picked,
         }
+    });
+    let projects_picker = picker.clone();
+    let cwd_picker = picker.clone();
+    let label_picker = picker;
+    minicode_source_control::worktrees::WorktreePicker {
+        view: host.into(),
+        set_projects: Rc::new(move |choices, cx| {
+            projects_picker.update(cx, |picker, cx| picker.set_projects(choices, cx));
+        }),
+        set_cwd: Rc::new(move |key, cx| {
+            cwd_picker.update(cx, |picker, cx| picker.set_cwd(key, None, cx));
+        }),
+        display_label: Rc::new(move |cx| label_picker.read(cx).project_display_label(cx)),
     }
 }
 
@@ -249,7 +272,8 @@ impl ProjectPicker {
             anchor: AnchorSlot::default(),
             focus: cx.focus_handle(),
             trigger_focus: ButtonFocus::new(cx),
-            project_menu: cx.new(|_| ProjectMenu::new()),
+            project_menu: cx
+                .new(|_| ProjectMenu::with_mute(crate::notifications::mute::project_mute_menu())),
             context_menu: None,
             row_anchors: RefCell::new(HashMap::new()),
             menu_observer: None,

@@ -146,7 +146,7 @@ fn right_clicking_a_listed_project_opens_its_project_menu(cx: &mut gpui::TestApp
         minicode_ui::field::bind_keys(cx);
         cx.set_global(minicode_ui::FieldColors::minicode(&theme));
         cx.set_global(theme);
-        cx.set_global(crate::files::desktop_os::DesktopOs {
+        cx.set_global(minicode_files::desktop_os::DesktopOs {
             copy_file: std::sync::Arc::new(|_| Ok(())),
             list_editors: std::sync::Arc::new(Vec::new),
             open_editor: std::sync::Arc::new(|_, _| Ok(())),
@@ -172,7 +172,7 @@ fn right_clicking_a_listed_project_opens_its_project_menu(cx: &mut gpui::TestApp
     assert!(menu.read_with(cx, |menu, _| menu.is_open()));
     assert_eq!(
         menu.read_with(cx, |menu, _| menu.editors().cloned()),
-        Some(crate::files::project_menu::Editors::Found(Vec::new()))
+        Some(minicode_files::project_menu::Editors::Found(Vec::new()))
     );
 }
 

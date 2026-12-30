@@ -7,8 +7,8 @@ use minicode_connection::minicode_protocol::sessions::{
 
 use super::{Composer, ComposerEvent};
 use crate::quick_composer::workspace::QuickWorkspace;
-use crate::source_control::branch_picker::{BranchPicker, BranchPickerEvent};
-use crate::source_control::workspace_picker::{
+use minicode_source_control::branch_picker::{BranchPicker, BranchPickerEvent};
+use minicode_source_control::workspace_picker::{
     SelectWorktree, WorkspacePicker, WorkspacePickerEvent,
 };
 

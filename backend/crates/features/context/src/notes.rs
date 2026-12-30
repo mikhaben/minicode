@@ -588,3 +588,367 @@ fn missing_after_write(id: &str) -> BackendError {
         format!("note {id} is missing right after its write"),
     )
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use minicode_platform::store::ModuleSchema;
+    use minicode_runtime::backend::SCHEMA as BACKEND_SCHEMA;
+    use minicode_runtime::backend::blobs::Blobs;
+    use minicode_testkit::sandbox::rooted;
+
+    struct Rig {
+        dir: tempfile::TempDir,
+        notes: NotesService,
+    }
+
+    fn rig() -> Rig {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::open(
+            &dir.path().join("host.db"),
+            &[
+                ModuleSchema {
+                    id: "backend",
+                    schema: BACKEND_SCHEMA,
+                    migrations: &[],
+                },
+                ModuleSchema {
+                    id: "context",
+                    schema: SCHEMA,
+                    migrations: &[],
+                },
+            ],
+        )
+        .unwrap();
+        let blobs = Blobs::new(store.clone(), dir.path(), Clock::system());
+        let home = dir.path().join("home");
+        std::fs::create_dir_all(&home).unwrap();
+        let notes = NotesService::new(store, Clock::system(), Some(home), blobs);
+        Rig { dir, notes }
+    }
+
+    fn note(id: &str, title: &str) -> NoteUpsert {
+        NoteUpsert {
+            id: id.to_owned(),
+            title: title.to_owned(),
+            body: "Body".to_owned(),
+            source_session_id: None,
+            source_block_id: None,
+            source_cwd: None,
+            scope: None,
+            finalize_slug: false,
+        }
+    }
+
+    fn from_block(note: NoteUpsert, session: &str, block: &str) -> NoteUpsert {
+        NoteUpsert {
+            source_session_id: Some(session.to_owned()),
+            source_block_id: Some(block.to_owned()),
+            ..note
+        }
+    }
+
+    fn scoped(note: NoteUpsert, scope: NoteScope) -> NoteUpsert {
+        NoteUpsert {
+            scope: Some(scope),
+            ..note
+        }
+    }
+
+    fn project_scope(id: &str) -> NoteScope {
+        NoteScope::Project {
+            project_id: id.to_owned(),
+        }
+    }
+
+    async fn listed(
+        notes: &NotesService,
+        session: Option<&str>,
+        project: Option<&str>,
+    ) -> Vec<String> {
+        notes
+            .list(NotesListParams {
+                source_session_id: session.map(str::to_owned),
+                project_id: project.map(str::to_owned),
+            })
+            .await
+            .unwrap()
+            .into_iter()
+            .map(|note| note.id)
+            .collect()
+    }
+
+    #[test]
+    fn an_oversized_note_body_or_image_is_refused_naming_the_limit() {
+        rooted(
+            "notes::tests::an_oversized_note_body_or_image_is_refused_naming_the_limit",
+            |_| {
+                let runtime = tokio::runtime::Builder::new_current_thread()
+                    .enable_all()
+                    .build()
+                    .unwrap();
+                runtime.block_on(async {
+                    let rig = rig();
+                    let sized = |bytes: usize| NoteUpsert {
+                        body: "b".repeat(bytes),
+                        ..note("n1", "Notes")
+                    };
+                    rig.notes.upsert(sized(1_000_000)).await.unwrap();
+                    let error = rig.notes.upsert(sized(1_000_001)).await.unwrap_err();
+                    assert_eq!(error.code, ErrorCode::LimitExceeded);
+                    assert_eq!(
+                        error.message,
+                        "the note body is too long: note_body_bytes=1000000, asked for 1000001"
+                    );
+
+                    let image = rig.dir.path().join("home/big.png");
+                    std::fs::write(&image, vec![0_u8; 20 * 1024 * 1024 + 1]).unwrap();
+                    let error = rig
+                        .notes
+                        .save_image(
+                            "n1",
+                            ImageSource::Path(image.to_string_lossy().into_owned()),
+                        )
+                        .await
+                        .unwrap_err();
+                    assert_eq!(error.code, ErrorCode::LimitExceeded);
+                    assert_eq!(
+                        error.message,
+                        "the image is too large: note_image_bytes=20971520, asked for 20971521"
+                    );
+                });
+            },
+        );
+    }
+
+    #[tokio::test]
+    async fn a_note_keeps_its_first_source() {
+        let rig = rig();
+        let first = rig
+            .notes
+            .upsert(from_block(note("n1", "First"), "s1", "b1"))
+            .await
+            .unwrap();
+        assert_eq!(
+            (
+                first.source_session_id.as_deref(),
+                first.source_block_id.as_deref()
+            ),
+            (Some("s1"), Some("b1"))
+        );
+        let rewritten = rig
+            .notes
+            .upsert(from_block(note("n1", "Second"), "s2", "b2"))
+            .await
+            .unwrap();
+        assert_eq!(rewritten.title, "Second");
+        assert_eq!(
+            (
+                rewritten.source_session_id.as_deref(),
+                rewritten.source_block_id.as_deref()
+            ),
+            (Some("s1"), Some("b1"))
+        );
+        let unsourced = rig.notes.upsert(note("n1", "Third")).await.unwrap();
+        assert_eq!(
+            (
+                unsourced.source_session_id.as_deref(),
+                unsourced.source_block_id.as_deref()
+            ),
+            (Some("s1"), Some("b1"))
+        );
+        let free = rig
+            .notes
+            .upsert(from_block(note("n2", "Other"), "s2", "b2"))
+            .await
+            .unwrap();
+        assert_eq!(free.source_block_id.as_deref(), Some("b2"));
+    }
+
+    #[tokio::test]
+    async fn a_second_note_for_the_same_message_is_refused() {
+        let rig = rig();
+        rig.notes
+            .upsert(from_block(note("n1", "First"), "s1", "b1"))
+            .await
+            .unwrap();
+        let error = rig
+            .notes
+            .upsert(from_block(note("n2", "Second"), "s1", "b1"))
+            .await
+            .unwrap_err();
+        assert_eq!(
+            (error.code, error.reason.as_deref()),
+            (ErrorCode::Conflict, Some("note_source_taken"))
+        );
+        assert!(error.message.contains("n1"), "{}", error.message);
+        assert_eq!(listed(&rig.notes, None, None).await, ["n1"]);
+        rig.notes
+            .upsert(from_block(
+                note("n3", "Same block, other session"),
+                "s2",
+                "b1",
+            ))
+            .await
+            .unwrap();
+        rig.notes
+            .upsert(from_block(
+                note("n4", "Same session, other block"),
+                "s1",
+                "b2",
+            ))
+            .await
+            .unwrap();
+        rig.notes
+            .upsert(from_block(note("n1", "Its own rewrite"), "s1", "b1"))
+            .await
+            .unwrap();
+    }
+
+    #[tokio::test]
+    async fn an_untitled_note_takes_its_slug_from_its_final_title_once() {
+        let rig = rig();
+        assert_eq!(
+            rig.notes.upsert(note("n1", "")).await.unwrap().slug,
+            "untitled"
+        );
+        assert_eq!(
+            rig.notes.upsert(note("n2", "")).await.unwrap().slug,
+            "untitled-2"
+        );
+        let typing = rig.notes.upsert(note("n2", "Release pl")).await.unwrap();
+        assert_eq!(typing.slug, "untitled-2");
+        let last = |id: &str, title: &str| NoteUpsert {
+            finalize_slug: true,
+            ..note(id, title)
+        };
+        assert_eq!(
+            rig.notes.upsert(last("n2", "")).await.unwrap().slug,
+            "untitled-2"
+        );
+        let titled = rig.notes.upsert(last("n2", "Release plan")).await.unwrap();
+        assert_eq!(titled.slug, "release-plan");
+        assert_eq!(
+            rig.notes.upsert(last("n2", "Launch")).await.unwrap().slug,
+            "release-plan"
+        );
+        assert_eq!(
+            rig.notes
+                .upsert(note("n3", "Release plan"))
+                .await
+                .unwrap()
+                .slug,
+            "release-plan-2"
+        );
+        assert_eq!(
+            rig.notes.upsert(last("n3", "Other")).await.unwrap().slug,
+            "release-plan-2"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_long_source_block_id_names_the_limit() {
+        let rig = rig();
+        rig.notes
+            .upsert(from_block(
+                note("n1", "At the limit"),
+                "s1",
+                &"b".repeat(128),
+            ))
+            .await
+            .unwrap();
+        let error = rig
+            .notes
+            .upsert(from_block(note("n2", "Past it"), "s1", &"é".repeat(129)))
+            .await
+            .unwrap_err();
+        assert_eq!(error.code, ErrorCode::LimitExceeded);
+        assert_eq!(
+            error.message,
+            "the note's source block id is too long: note_source_block_chars=128, asked for 129"
+        );
+        assert_eq!(listed(&rig.notes, None, None).await, ["n1"]);
+    }
+
+    #[tokio::test]
+    async fn block_without_session_is_refused() {
+        let rig = rig();
+        let without_session = NoteUpsert {
+            source_block_id: Some("b1".to_owned()),
+            ..note("n1", "No session")
+        };
+        let blank_session = from_block(note("n2", "Empty session"), "", "b1");
+        let empty_block = from_block(note("n3", "Empty block"), "s1", "");
+        for note in [without_session, blank_session, empty_block] {
+            let id = note.id.clone();
+            let error = rig.notes.upsert(note).await.unwrap_err();
+            assert_eq!(
+                (error.code, error.reason.as_deref()),
+                (ErrorCode::BadRequest, Some("note_source_incomplete")),
+                "{id}"
+            );
+        }
+        assert!(listed(&rig.notes, None, None).await.is_empty());
+    }
+
+    #[tokio::test]
+    async fn list_filters_by_source_and_project() {
+        let rig = rig();
+        let alpha = "project-alpha";
+        let beta = "project-beta";
+        rig.notes
+            .upsert(from_block(note("machine", "Machine"), "s1", "b1"))
+            .await
+            .unwrap();
+        rig.notes
+            .upsert(scoped(
+                note("explicit", "Explicit machine"),
+                NoteScope::Machine,
+            ))
+            .await
+            .unwrap();
+        rig.notes
+            .upsert(scoped(
+                from_block(note("alpha", "Alpha"), "s1", "b2"),
+                project_scope(alpha),
+            ))
+            .await
+            .unwrap();
+        rig.notes
+            .upsert(scoped(
+                from_block(note("beta", "Beta"), "s2", "b1"),
+                project_scope(beta),
+            ))
+            .await
+            .unwrap();
+        let mut all = listed(&rig.notes, None, None).await;
+        assert_eq!(all.len(), 4);
+        all.sort();
+        assert_eq!(all, ["alpha", "beta", "explicit", "machine"]);
+        let order = listed(&rig.notes, None, None).await;
+        let keep = |ids: &[&str]| -> Vec<String> {
+            order
+                .iter()
+                .filter(|id| ids.contains(&id.as_str()))
+                .cloned()
+                .collect()
+        };
+        assert_eq!(
+            listed(&rig.notes, None, Some(alpha)).await,
+            keep(&["machine", "explicit", "alpha"])
+        );
+        assert_eq!(
+            listed(&rig.notes, None, Some(beta)).await,
+            keep(&["machine", "explicit", "beta"])
+        );
+        assert_eq!(
+            listed(&rig.notes, Some("s1"), None).await,
+            keep(&["machine", "alpha"])
+        );
+        assert_eq!(
+            listed(&rig.notes, Some("s1"), Some(beta)).await,
+            keep(&["machine"])
+        );
+        assert!(listed(&rig.notes, Some("s3"), None).await.is_empty());
+    }
+}

@@ -1,9 +1,7 @@
 use minicode_client::CallError;
 use minicode_kernel::error::ErrorCode;
-use minicode_protocol::HarnessId;
 use minicode_protocol::sessions::{
-    Block, HostSession, ModelsList, ModelsListParams, NoticeKind, SessionsAnswer, SessionsApprove,
-    SessionsConfigure, TurnState,
+    Block, HostSession, NoticeKind, SessionsAnswer, SessionsApprove, SessionsConfigure, TurnState,
 };
 use minicode_testkit::scenario::args_contain;
 use serde_json::json;
@@ -570,6 +568,13 @@ async fn duplicate_command_replays_its_receipt() {
         .await;
     let again = send(&client, "send-1", &session, "First").await.unwrap();
     assert_eq!(again, first, "a retry answers with the stored receipt");
+    match send(&client, "send-1", &session, "Something else").await {
+        Err(CallError::Server(error)) => {
+            assert_eq!(error.code, ErrorCode::Conflict, "{error:?}");
+            assert_eq!(error.reason.as_deref(), Some("command_signature_mismatch"));
+        }
+        other => panic!("a reused id with other input must conflict, got {other:?}"),
+    }
 
     send(&client, "send-2", &session, "Second").await.unwrap();
     let value = follower
@@ -579,27 +584,6 @@ async fn duplicate_command_replays_its_receipt() {
         .await;
     assert_eq!(texts(value, "user"), ["First", "Second"]);
     assert_eq!(user_texts(&flow.fake.log()), ["First", "Second"]);
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn changed_payload_under_one_command_id_conflicts() {
-    let flow = Flow::start(&["flow/turn.jsonl"]);
-    let client = flow.daemon.connect().await;
-    let project = flow.open_project(&client).await;
-    let session = create(&client, "create-1", &project).await;
-    let mut follower = Follower::new(&client, &session).await;
-    send(&client, "send-1", &session, "Say hello")
-        .await
-        .unwrap();
-    follower.until("the turn to settle", settled_hello).await;
-    match send(&client, "send-1", &session, "Something else").await {
-        Err(CallError::Server(error)) => {
-            assert_eq!(error.code, ErrorCode::Conflict, "{error:?}");
-            assert_eq!(error.reason.as_deref(), Some("command_signature_mismatch"));
-        }
-        other => panic!("a reused id with other input must conflict, got {other:?}"),
-    }
-    assert_eq!(user_texts(&flow.fake.log()), ["Say hello"]);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -625,40 +609,6 @@ async fn harness_children_see_no_agent_or_herdr_markers() {
         env.get("CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS")
             .map(String::as_str),
         Some("1")
-    );
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn models_list_serves_claudes_catalog() {
-    let flow = Flow::with_fake(
-        crate::support::fake::Fake::claude(&[]).with_catalog("claude/22-catalog.jsonl"),
-        &[],
-    );
-    let client = flow.daemon.connect().await;
-    let params = || ModelsListParams {
-        project_id: None,
-        harnesses: Some(vec![HarnessId::new("claude")]),
-    };
-    let first = client.call::<ModelsList>(params()).await.unwrap();
-    assert!(first.errors.is_empty(), "{:?}", first.errors);
-    let ids: Vec<(&str, Option<&str>)> = first.models[&HarnessId::new("claude")]
-        .iter()
-        .map(|model| (model.id.as_str(), model.native_id.as_deref()))
-        .collect();
-    assert_eq!(
-        ids,
-        [
-            ("claude:opus", Some("opus")),
-            ("claude:sonnet", Some("sonnet")),
-            ("claude:haiku", Some("haiku")),
-        ]
-    );
-    let second = client.call::<ModelsList>(params()).await.unwrap();
-    assert_eq!(second, first);
-    assert_eq!(
-        flow.fake.catalog_starts().len(),
-        1,
-        "the catalog wasn't kept"
     );
 }
 

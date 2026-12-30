@@ -148,7 +148,7 @@ async fn a_run_starts_its_session_with_each_option_the_definition_chose() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_chosen_option_a_session_could_not_take_is_refused_at_save() {
+async fn an_app_keeps_a_hundred_automations_and_may_still_edit_them() {
     let flow = Flow::start(&[]);
     let client = flow.daemon.connect().await;
     let project = flow.open_project(&client).await;
@@ -175,13 +175,6 @@ async fn a_chosen_option_a_session_could_not_take_is_refused_at_save() {
             .ends_with("session_title_chars=200, asked for 201"),
         "{error:?}"
     );
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn an_app_keeps_a_hundred_automations_and_may_still_edit_them() {
-    let flow = Flow::start(&[]);
-    let client = flow.daemon.connect().await;
-    let project = flow.open_project(&client).await;
     for index in 0..100 {
         let mut automation = definition(&format!("a{index}"), &project.cwd);
         automation["enabled"] = json!(index % 2 == 0);

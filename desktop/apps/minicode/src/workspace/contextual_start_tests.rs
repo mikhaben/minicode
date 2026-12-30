@@ -59,7 +59,7 @@ fn the_notes_menu_action_respects_notes_being_disabled(cx: &mut TestAppContext) 
 fn inbox_send_to_agent_starts_its_own_chat_instead_of_reopening_an_unrelated_draft(
     cx: &mut TestAppContext,
 ) {
-    let (inbox, cx, fixture) = crate::inbox::control_tests::mount_shell(cx);
+    let (inbox, cx, fixture) = crate::inbox::workspace_tests::mount_shell(cx);
     let workspace = fixture.workspace().clone();
     let item = inbox.read_with(cx, |inbox, cx| {
         inbox

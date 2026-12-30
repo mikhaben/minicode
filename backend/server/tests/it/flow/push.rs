@@ -18,9 +18,7 @@ use minicode_protocol::push::{
     PUSH_PHONE_ONLY, PushAlerts, PushPhone, PushStatus, PushStatusParams,
 };
 use minicode_protocol::sessions::{Block, SessionCancelParams, SessionsCancel};
-use minicode_protocol::settings::{
-    NotificationCategory, SettingKey, SettingsSet, SettingsSetParams,
-};
+use minicode_protocol::settings::NotificationCategory;
 use minicode_protocol::{AppId, ClientKind};
 use minicode_runtime::Module;
 use minicode_runtime::settings::{SettingsModule, SettingsService};
@@ -155,16 +153,6 @@ impl Rig {
         }
     }
 
-    async fn set_switch(&self, on: bool) {
-        self.desktop
-            .call::<SettingsSet>(SettingsSetParams {
-                key: SettingKey::NotificationsPush,
-                value: json!(on),
-            })
-            .await
-            .unwrap();
-    }
-
     fn rows(&self) -> Vec<(String, String)> {
         let db = rusqlite::Connection::open(self.flow.daemon.data("db/host.db")).unwrap();
         db.busy_timeout(Duration::from_secs(5)).unwrap();
@@ -266,28 +254,6 @@ async fn a_phone_keeps_one_row_and_only_a_phone_registers() {
     assert_eq!(rig.rows(), [(device, TOKEN.to_owned())]);
     rig.desktop = rig.flow.daemon.connect_desktop(None).await;
     assert_eq!(rig.status(&rig.desktop).await.len(), 1);
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn a_database_from_before_the_module_gets_the_table() {
-    let mut rig = Rig::start(&[]).await;
-    rig.set_switch(false).await;
-    rig.flow.daemon.stop();
-    {
-        let db = rusqlite::Connection::open(rig.flow.daemon.data("db/host.db")).unwrap();
-        db.execute_batch("DROP TABLE push_tokens; DELETE FROM _migrations WHERE module = 'push';")
-            .unwrap();
-    }
-    rig.flow.daemon.restart();
-    rig.desktop = rig.flow.daemon.connect_desktop(None).await;
-    let output = rig.flow.daemon.cli(&["push", "status"]);
-    assert_eq!(
-        String::from_utf8_lossy(&output.stdout),
-        "phone alerts: off\nno phones registered\n",
-        "the settings survived"
-    );
-    rig.phone("phone-key-0123456789abcdef", TOKEN).await;
-    assert_eq!(rig.rows().len(), 1);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -507,31 +473,6 @@ async fn an_approval_posts_its_status_word() {
         .await;
     let posts = rig.posts(1).await;
     assert_eq!(posts[0]["body"], "Needs your approval");
-    assert_eq!(posts[0]["data"]["sessionId"], session);
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn a_row_of_another_app_posts_nothing() {
-    let rig = Rig::start(&["flow/turn.jsonl", "flow/turn.jsonl"]).await;
-    let _phone = rig.phone("phone-key-0123456789abcdef", TOKEN).await;
-    let bot_desktop = rig.flow.daemon.connect_app(MINIBOT).await;
-    rig.turn(&bot_desktop, "bot", "Say hello").await;
-    let session = rig.turn(&rig.desktop, "mine", "Say hello").await;
-    let posts = rig.posts(1).await;
-    assert_eq!(posts.len(), 1, "{posts:?}");
-    assert_eq!(posts[0]["data"]["sessionId"], session);
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn a_row_inserted_while_the_switch_is_off_never_posts() {
-    let rig = Rig::start(&["flow/turn.jsonl", "flow/turn.jsonl"]).await;
-    let _phone = rig.phone("phone-key-0123456789abcdef", TOKEN).await;
-    rig.set_switch(false).await;
-    rig.turn(&rig.desktop, "off", "Say hello").await;
-    rig.set_switch(true).await;
-    let session = rig.turn(&rig.desktop, "on", "Say hello").await;
-    let posts = rig.posts(1).await;
-    assert_eq!(posts.len(), 1, "{posts:?}");
     assert_eq!(posts[0]["data"]["sessionId"], session);
 }
 

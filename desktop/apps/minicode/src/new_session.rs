@@ -37,7 +37,7 @@ use crate::quick_composer::workspace::{
 };
 use crate::session_notice::{DISMISS, Notice, NoticeAction, session_notice};
 use crate::session_view::empty_column;
-use crate::source_control::problem;
+use minicode_app_core::problem::problem;
 use minicode_connection::minicode_protocol::worktrees::Worktree;
 
 #[path = "new_session/worktree.rs"]

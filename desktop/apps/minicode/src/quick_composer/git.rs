@@ -9,7 +9,7 @@ use super::git_popup::{self, QuickGit, QuickGitEvent};
 use super::panel;
 use super::workspace::{GitKind, QuickWorkspace};
 use crate::scope::host_path;
-use crate::source_control::workspace_picker::effective_base;
+use minicode_source_control::workspace_picker::effective_base;
 
 const REOPEN_GUARD: Duration = Duration::from_millis(300);
 

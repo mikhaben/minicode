@@ -136,11 +136,3 @@ async fn the_first_delta_after_a_quiet_window_saves_at_once() {
         "virtual ms until each delta's save"
     );
 }
-
-#[tokio::test(start_paused = true)]
-#[ignore = "a measurement; the printed delays are the receipt"]
-async fn first_token_delay() {
-    let (first, second) = measure().await;
-    println!("S2a first delta after a quiet second: published after {first} ms (virtual)");
-    println!("S2a delta right after a save: published after {second} ms (virtual)");
-}

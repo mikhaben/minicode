@@ -13,10 +13,10 @@ use super::Workspace;
 use super::inbox_surface::INBOX_NEEDS_MACHINE;
 use crate::composer::{Composer, InboxDraft};
 use crate::drafts::DraftKey;
-use crate::inbox::detail::item_params;
-use crate::inbox::discussion::{Discussion, DiscussionEvent};
 use crate::new_session::{NewSession, NewSessionEvent, Start};
 use crate::session_view::SessionView;
+use minicode_inbox::detail::item_params;
+use minicode_inbox::discussion::{Discussion, DiscussionEvent};
 
 pub const NEEDS_PROJECT: &str = "Add a project to start a session";
 

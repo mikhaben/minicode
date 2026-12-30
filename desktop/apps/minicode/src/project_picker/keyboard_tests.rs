@@ -1,4 +1,5 @@
 use super::*;
+use minicode_connection::minicode_protocol::sessions::HostProject;
 
 fn heading(
     cx: &mut gpui::TestAppContext,
@@ -165,7 +166,7 @@ fn the_search_context_menu_key_opens_the_highlighted_projects_menu(cx: &mut gpui
         minicode_ui::field::bind_keys(cx);
         cx.set_global(minicode_ui::FieldColors::minicode(&theme));
         cx.set_global(theme);
-        cx.set_global(crate::files::desktop_os::DesktopOs {
+        cx.set_global(minicode_files::desktop_os::DesktopOs {
             copy_file: std::sync::Arc::new(|_| Ok(())),
             list_editors: std::sync::Arc::new(Vec::new),
             open_editor: std::sync::Arc::new(|_, _| Ok(())),

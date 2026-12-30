@@ -216,7 +216,7 @@ impl AccountsOverview {
                                         now,
                                         super::details::clock(cx),
                                         &jiff::tz::TimeZone::system(),
-                                        &*crate::listing::system_dates(),
+                                        &*minicode_app_core::clock::system_dates(),
                                     )
                                 ))
                             }),

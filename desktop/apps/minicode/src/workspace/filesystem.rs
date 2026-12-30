@@ -1,6 +1,6 @@
 use super::*;
-use crate::source_control::actions::{CHANGES_VIEW_SETTING, ChangesView};
-use crate::source_control::changes::ChangesMemory;
+use minicode_source_control::actions::{CHANGES_VIEW_SETTING, ChangesView};
+use minicode_source_control::changes::ChangesMemory;
 
 impl Workspace {
     pub(super) fn find_in_files(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -94,7 +94,7 @@ impl Workspace {
             return;
         };
         self.follow_layout_sort(cx);
-        if crate::listing::clock_format(&prefs.clock) != self.clock.format {
+        if minicode_app_core::clock::clock_format(&prefs.clock) != self.clock.format {
             self.clock = Rc::new(Clock::preferred(&prefs.clock));
             let views = self
                 .views
@@ -320,15 +320,15 @@ impl Workspace {
     pub(super) fn git_mutated(&mut self, rewritten: &Rewritten, cx: &mut Context<Self>) {
         match rewritten {
             Rewritten::Nothing => {}
-            Rewritten::All => crate::files::watch::shared::invalidate_everywhere(None, cx),
+            Rewritten::All => minicode_files::watch::shared::invalidate_everywhere(None, cx),
             Rewritten::Files(paths) => {
-                crate::files::watch::shared::invalidate_everywhere(Some(paths), cx)
+                minicode_files::watch::shared::invalidate_everywhere(Some(paths), cx)
             }
         }
         if let Some(root) = self.tree_root(cx) {
             let (env, cwd) = host_path(&root);
             if let Some(machine) = self.machine_of(env.as_deref()) {
-                crate::source_control::resource::refresh(&machine, &cwd, false, cx);
+                minicode_app_core::resource::refresh(&machine, &cwd, false, cx);
             }
         }
         self.reread_diff_stats(cx);
@@ -502,8 +502,8 @@ impl Workspace {
                             cx,
                         ) {
                             workspace.show_file_action_failure(
-                                crate::files::file_actions::failure(
-                                    crate::files::file_actions::FileAction::Reveal,
+                                minicode_files::file_actions::failure(
+                                    minicode_files::file_actions::FileAction::Reveal,
                                     &host_file,
                                     &error,
                                 ),

@@ -183,7 +183,7 @@ fn an_unrelated_hidden_transcript_streaming_notifies_no_more_views_than_measured
     });
     flow.workspace.update_in(flow.cx, |workspace, window, cx| {
         workspace.tree_event(
-            &crate::files::tree::TreeEvent::Open { path, pin: true },
+            &minicode_files::tree::TreeEvent::Open { path, pin: true },
             window,
             cx,
         )

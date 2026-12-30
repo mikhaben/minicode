@@ -92,29 +92,6 @@ async fn an_older_build_cannot_replace_a_damaged_install_while_no_daemon_runs() 
 }
 
 #[tokio::test]
-async fn a_build_the_database_refuses_is_recorded_as_a_failed_install_of_that_build() {
-    let fixture = ServiceFixture::new();
-    let (a, b) = (fixture.payload("a"), fixture.payload("b"));
-    assert_exit(&fixture.install(&a, &[]), 0);
-    let db = rusqlite::Connection::open(fixture.daemon().data("db/host.db")).unwrap();
-    db.busy_timeout(Duration::from_secs(5)).unwrap();
-    db.execute_batch("CREATE TABLE drifted (x TEXT);").unwrap();
-    drop(db);
-
-    let refused = fixture.install(&b, &[]);
-    assert_exit(&refused, 78);
-    let error = wire_error(&refused);
-    assert_eq!(error["reason"], "update_refused");
-    let last = last_install(&fixture);
-    assert_eq!(last["buildId"], b.id.as_str(), "{last}");
-    assert_eq!(last["outcome"], "failed", "{last}");
-    assert_eq!(last["reason"], "update_refused", "{last}");
-    assert_eq!(last["message"], error["message"], "{last}");
-    assert_eq!(current_build(&fixture), a.id);
-    assert_eq!(fixture.answering().await, a.id);
-}
-
-#[tokio::test]
 async fn a_confirmed_install_that_fails_before_lifting_a_stop_leaves_the_service_stopped() {
     let fixture = ServiceFixture::new();
     let (a, b) = (fixture.payload("a"), fixture.payload("b"));

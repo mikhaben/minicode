@@ -59,16 +59,16 @@ read-only previews from chat. Paths belong to the session's machine.
 - [tree_event](../../desktop/apps/minicode/src/workspace/filesystem.rs#L364) routes
   Explorer events into tabs; [sync_preview](../../desktop/apps/minicode/src/workspace/panes.rs#L5)
   selects the image viewer or editor.
-- [EditorPane](../../desktop/apps/minicode/src/files/editor_pane.rs) reads, edits, saves and reports
+- [EditorPane](../../desktop/crates/files/src/editor_pane.rs) reads, edits, saves and reports
   unreadable files, draws the floating top-right Preview/Source pill in
-  [chrome.rs](../../desktop/apps/minicode/src/files/editor_pane/chrome.rs) and serves the editor
-  context menu; [DocumentPreview](../../desktop/apps/minicode/src/files/document_preview.rs)
+  [chrome.rs](../../desktop/crates/files/src/editor_pane/chrome.rs) and serves the editor
+  context menu; [DocumentPreview](../../desktop/crates/files/src/document_preview.rs)
   draws Markdown and SVG, its Markdown as rows of the shared
   [DocumentList](../../desktop/crates/ui/src/document.rs), which the artifact pane also uses.
-- [file_actions](../../desktop/apps/minicode/src/files/file_actions.rs) and
+- [file_actions](../../desktop/crates/files/src/file_actions.rs) and
   [default_browser](../../desktop/crates/platform/src/default_browser.rs) handle explicit local
   `Open in Default Browser` launches with encoded `file://` URLs via `local_file_url`.
-- [ImageFile](../../desktop/apps/minicode/src/files/preview.rs) draws raster images;
+- [ImageFile](../../desktop/crates/files/src/preview.rs) draws raster images;
   [file preview rules](../../desktop/crates/client/src/rules/file_preview.rs) classify their paths
   and sniff their bytes.
 - [Editor language registry](../../desktop/crates/syntax/src/editor.rs) maps file names to bundled
@@ -113,8 +113,8 @@ Use the isolated mock world and off-screen native tools in [test/TESTING.md](../
   playback waits for Play, can seek, and pauses when the app goes to the background.
   Cancel a second download and check that its partial file is removed.
 
-Automated: `files::preview::tests`, `files::editor_pane::file_kind_tests`, the `minicode-syntax` `file_kinds` integration
-target and `desktop/apps/minicode/tests/editor_pane.rs`.
+Automated: `minicode-files` (`preview::tests`, `editor_pane::file_kind_tests`, `tests/editor_pane.rs`) and the `minicode-syntax` `file_kinds` integration
+target.
 Phone checks: `packages/core/src/filePreview.test.ts`, `packages/ui-native/src/FilePreview.test.tsx`,
 `mobile/minicode-mobile/src/chat/attachments/MessageAttachments.test.tsx` and
 `mobile/minibot-mobile/src/live/Attachment.test.tsx`.

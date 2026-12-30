@@ -5,8 +5,8 @@ use minicode_connection::minicode_protocol::inbox::{
 };
 
 use super::*;
-use crate::inbox::detail::item_params;
 use crate::inbox::update_notice::NoticeAction;
+use minicode_inbox::detail::item_params;
 
 pub(super) fn snapshot_item(flow: &mut Flow, kind: InboxKind) -> InboxItem {
     flow.until(

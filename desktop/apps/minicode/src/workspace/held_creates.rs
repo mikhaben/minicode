@@ -8,7 +8,7 @@ use super::Workspace;
 use crate::composer::Composer;
 use crate::drafts::DraftStart;
 use crate::scope::unscoped;
-use crate::source_control::problem;
+use minicode_app_core::problem::problem;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct HeldCreate {

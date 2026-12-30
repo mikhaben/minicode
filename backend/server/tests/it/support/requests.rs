@@ -1,10 +1,8 @@
-use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::time::Duration;
 
 use minicode_harness::api::{OpenRequest, TextRunRequest, TurnConfig};
-use minicode_kernel::{EnvMap, SessionId};
-use tokio_util::sync::CancellationToken;
+use minicode_kernel::EnvMap;
 
 pub fn open_request(
     session_id: &str,
@@ -14,30 +12,15 @@ pub fn open_request(
     config: TurnConfig,
     state_dir: PathBuf,
 ) -> OpenRequest {
-    OpenRequest {
+    minicode_testkit::support::open_request(
+        session_id,
         cwd,
         binary,
         env,
         config,
-        instructions: None,
-        objectives_delivered: None,
-        account: None,
-        grant: None,
-        resume: None,
-        resume_empty: false,
-        new_session_id: None,
-        resume_required: false,
-        restore: None,
-        media: None,
-        edits: None,
-        user_hooks: false,
-        disable_builtin_subagents: false,
-        session_id: SessionId(session_id.to_owned()),
-        terminate: CancellationToken::new(),
-        guard: super::guard(),
         state_dir,
-        reconnect_delay: None,
-    }
+        super::guard(),
+    )
 }
 
 pub fn text_request(
@@ -50,18 +33,15 @@ pub fn text_request(
     state_dir: PathBuf,
 ) -> TextRunRequest {
     TextRunRequest {
-        cwd,
-        binary,
-        env,
-        prompt: prompt.to_owned(),
         model: model.map(str::to_owned),
-        settings: BTreeMap::new(),
-        thread: None,
-        ephemeral: true,
-        timeout,
-        cancel: CancellationToken::new(),
-        guard: super::guard(),
-        state_dir,
-        account: None,
+        ..minicode_testkit::support::text_request(
+            cwd,
+            binary,
+            env,
+            prompt,
+            timeout,
+            state_dir,
+            super::guard(),
+        )
     }
 }

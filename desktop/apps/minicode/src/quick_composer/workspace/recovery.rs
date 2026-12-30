@@ -9,7 +9,7 @@ use minicode_connection::minicode_protocol::sessions::{
 
 use super::{Launch, QuickWorkspace, WorktreeCheck, check_worktree, prepare_launch};
 use crate::machine::Machine;
-use crate::source_control::problem;
+use minicode_app_core::problem::problem;
 
 #[derive(Clone, Debug, PartialEq)]
 struct Prepared {
