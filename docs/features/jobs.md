@@ -16,7 +16,7 @@ Minicode owns one job queue per machine. Local jobs run as leases under `minicod
 
 ## Desktop Jobs
 
-- Open Jobs below Search and above Inbox in the rail, or search for a job in Spotlight. Filter by machine to see its slots and queue. Working, Waiting, and Finished can be collapsed independently.
+- Open Jobs in the rail, below Search until you [move it](sessions.md#sub-features), or search for a job in Spotlight. Filter by machine to see its slots and queue. Working, Waiting, and Finished can be collapsed independently.
 - Scroll Finished to see the daemon's retained records. The daemon keeps the latest 200 finished jobs per machine once acknowledged and delivered, and keeps pending records until those steps finish. Jobs has no separate archive or retention setting.
 - A Jobs pill appears above the left edge of the composer while the conversation or its subagents have active or queued jobs. The pill counts those jobs. Its menu also shows successful and failed jobs until 60 seconds after they end. A subagent's name appears below its job title. Select a row to open the job on the machine that owns it.
 - The menu includes descendants on the session's machine and remote children whose machines are directly connected. It matches each remote child by machine and session ID. Agent status stays in Agents, and checkout controls remain on the Jobs page.

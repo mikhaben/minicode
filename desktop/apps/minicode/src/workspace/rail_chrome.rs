@@ -33,6 +33,7 @@ impl Workspace {
         let buttons = self.header_buttons(theme, cx);
         let actions = nav::rail_actions(
             nav::RailActions {
+                order: &self.layout.nav,
                 new_open: matches!(self.menu, Some(Menu::New { .. })),
                 notes_open: self.notes.open,
                 automations_open: self.automations.is_some(),

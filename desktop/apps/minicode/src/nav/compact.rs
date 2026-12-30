@@ -84,6 +84,7 @@ fn compact_action(
 }
 
 pub struct CompactState<'a> {
+    pub order: &'a NavOrder,
     pub new_open: bool,
     pub inbox_open: bool,
     pub inbox_unseen: bool,
@@ -126,92 +127,94 @@ pub fn compact_rail(
         window,
         cx,
     );
-    let new = compact_action(
-        action("compact-new", "New", HugeIcon::Plus, state.new_open),
-        |workspace, window, cx| workspace.toggle_new_menu(window, cx),
-        theme,
-        window,
-        cx,
-    )
-    .child(state.new_anchor.probe());
-    let search = compact_action(
-        action(
-            "compact-search",
-            &crate::shortcuts::with_shortcut("Search", "App: Search", cx),
-            HugeIcon::Search,
-            false,
-        ),
-        |workspace, window, cx| workspace.toggle_search(window, cx),
-        theme,
-        window,
-        cx,
-    );
-    let jobs = compact_action(
-        destination("compact-jobs", "Jobs", JOBS_ICON, state.jobs_open),
-        |workspace, window, cx| workspace.open_jobs(window, cx),
-        theme,
-        window,
-        cx,
-    );
-    let inbox = crate::workspace::inbox_menu::inbox_row(
-        compact_action(
-            destination("compact-inbox", "Inbox", HugeIcon::Inbox, state.inbox_open),
-            |workspace, window, cx| workspace.open_inbox(window, cx),
-            theme,
-            window,
-            cx,
-        ),
-        state.inbox_unseen,
-        true,
-        theme,
-        cx,
-    );
-    let notes_enabled = !cx
-        .try_global::<crate::settings::remaining::local::Local>()
-        .is_some_and(|settings| !settings.notes);
-    let notes = notes_enabled.then(|| {
-        compact_action(
-            destination(
-                "compact-notes",
-                "Notes",
-                HugeIcon::StickyNote,
-                state.notes_open,
+    let shown = state.order.shown(true, cx);
+    let mut rows = Vec::with_capacity(shown.len());
+    for &entry in &shown {
+        let row = match entry {
+            NavAction::New => compact_action(
+                action("compact-new", "New", HugeIcon::Plus, state.new_open),
+                |workspace, window, cx| workspace.toggle_new_menu(window, cx),
+                theme,
+                window,
+                cx,
+            )
+            .child(state.new_anchor.probe()),
+            NavAction::Search => compact_action(
+                action(
+                    "compact-search",
+                    &crate::shortcuts::with_shortcut("Search", "App: Search", cx),
+                    HugeIcon::Search,
+                    false,
+                ),
+                |workspace, window, cx| workspace.toggle_search(window, cx),
+                theme,
+                window,
+                cx,
             ),
-            |workspace, window, cx| workspace.open_notes(window, cx),
-            theme,
-            window,
-            cx,
-        )
-    });
-    let automations = crate::workspace::inbox_menu::automations_row(
-        compact_action(
-            destination(
-                "compact-automations",
-                "Automations",
-                minicode_ui::icon::AUTOMATION_ICON,
-                state.automations_open,
+            NavAction::Jobs => compact_action(
+                destination("compact-jobs", "Jobs", JOBS_ICON, state.jobs_open),
+                |workspace, window, cx| workspace.open_jobs(window, cx),
+                theme,
+                window,
+                cx,
             ),
-            |workspace, window, cx| workspace.open_automations(None, window, cx),
-            theme,
-            window,
-            cx,
-        ),
-        state.automations_dot,
-        true,
-        theme,
-    );
-    let sessions = compact_action(
-        destination(
-            COMPACT_SESSIONS,
-            SESSIONS_GROUP,
-            HugeIcon::MessageMultiple,
-            state.sessions_shown,
-        ),
-        |workspace, window, cx| workspace.open_sessions(window, cx),
-        theme,
-        window,
-        cx,
-    );
+            NavAction::Inbox => {
+                let row = compact_action(
+                    destination("compact-inbox", "Inbox", HugeIcon::Inbox, state.inbox_open),
+                    |workspace, window, cx| workspace.open_inbox(window, cx),
+                    theme,
+                    window,
+                    cx,
+                );
+                crate::workspace::inbox_menu::inbox_row(row, state.inbox_unseen, true, theme, cx)
+            }
+            NavAction::Notes => compact_action(
+                destination(
+                    "compact-notes",
+                    "Notes",
+                    HugeIcon::StickyNote,
+                    state.notes_open,
+                ),
+                |workspace, window, cx| workspace.open_notes(window, cx),
+                theme,
+                window,
+                cx,
+            ),
+            NavAction::Automations => {
+                let row = compact_action(
+                    destination(
+                        "compact-automations",
+                        "Automations",
+                        minicode_ui::icon::AUTOMATION_ICON,
+                        state.automations_open,
+                    ),
+                    |workspace, window, cx| workspace.open_automations(None, window, cx),
+                    theme,
+                    window,
+                    cx,
+                );
+                crate::workspace::inbox_menu::automations_row(
+                    row,
+                    state.automations_dot,
+                    true,
+                    theme,
+                )
+            }
+            NavAction::Sessions => compact_action(
+                destination(
+                    COMPACT_SESSIONS,
+                    SESSIONS_GROUP,
+                    HugeIcon::MessageMultiple,
+                    state.sessions_shown,
+                ),
+                |workspace, window, cx| workspace.open_sessions(window, cx),
+                theme,
+                window,
+                cx,
+            ),
+        };
+        rows.push(state.order.row(entry, &shown, COMPACT_GAP, row, window, cx));
+    }
     let update =
         crate::workspace::machine_states::update_notice::backend_update_label(cx).map(|update| {
             let glyph = (update.mark == UpdateMark::Updating)
@@ -291,22 +294,19 @@ pub fn compact_rail(
                 .bg(theme.stroke_separator),
         )
         .child(
-            div()
-                .flex()
-                .flex_col()
-                .flex_none()
-                .items_center()
-                .w_full()
-                .gap(px(COMPACT_GAP))
-                .py(px(COMPACT_GAP))
-                .child(expand)
-                .child(new)
-                .child(search)
-                .child(jobs)
-                .child(inbox)
-                .children(notes)
-                .child(automations)
-                .child(sessions),
+            state.order.track(
+                div()
+                    .flex()
+                    .flex_col()
+                    .flex_none()
+                    .items_center()
+                    .w_full()
+                    .gap(px(COMPACT_GAP))
+                    .py(px(COMPACT_GAP))
+                    .child(expand)
+                    .children(rows),
+                cx,
+            ),
         )
         .child(div().flex_1().min_h(px(COMPACT_SPACER)))
         .child(

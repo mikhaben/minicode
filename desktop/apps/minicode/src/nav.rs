@@ -42,6 +42,7 @@ const ROW_HEIGHT: f32 = 32.;
 const ROW_PAD_X: f32 = 8.;
 const ROW_GAP: f32 = 8.;
 const ROW_ICON: f32 = 16.;
+const RAIL_ACTION_GAP: f32 = 1.;
 const ROW_ICON_OPACITY: f32 = 0.7;
 const LABEL_TEXT: TextStep = PX_14;
 const LABEL_LEADING: f32 = 1.25;
@@ -378,6 +379,7 @@ pub(crate) fn dev_badge(theme: &Theme) -> impl IntoElement + use<> {
 
 pub struct NavState<'a> {
     pub width: f32,
+    pub order: &'a NavOrder,
     pub projects: Option<ProjectsView>,
     pub can_back: bool,
     pub can_forward: bool,
@@ -397,6 +399,7 @@ pub struct NavState<'a> {
 }
 
 pub struct RailActions<'a> {
+    pub order: &'a NavOrder,
     pub new_open: bool,
     pub notes_open: bool,
     pub automations_open: bool,
@@ -421,6 +424,7 @@ pub fn nav_rail(
 ) -> impl IntoElement + use<> {
     let NavState {
         width,
+        order,
         projects,
         can_back,
         can_forward,
@@ -477,6 +481,7 @@ pub fn nav_rail(
     let actions = sessions.is_none().then(|| {
         rail_actions(
             RailActions {
+                order,
                 new_open,
                 notes_open,
                 automations_open,
@@ -600,6 +605,7 @@ pub fn rail_actions(
     cx: &mut Context<Workspace>,
 ) -> Div {
     let RailActions {
+        order,
         new_open,
         notes_open,
         automations_open,
@@ -609,110 +615,105 @@ pub fn rail_actions(
         inbox_unseen,
         automations_dot,
     } = actions;
-    let new = action_row(
-        Action {
-            id: "rail-new",
-            label: "New",
-            icon: HugeIcon::Plus,
-            shortcut: None,
-            active: new_open,
-            destination: false,
-        },
-        |workspace, window, cx| workspace.toggle_new_menu(window, cx),
-        theme,
-        window,
-        cx,
-    )
-    .child(new_anchor.probe());
-    let mut screens = Vec::new();
-    let screen_actions: [(
-        &'static str,
-        &'static str,
-        HugeIcon,
-        Option<&'static str>,
-        OpenScreen,
-    ); 5] = [
-        (
-            "rail-search",
-            "Search",
-            HugeIcon::Search,
-            Some("App: Search"),
-            |workspace, window, cx| workspace.toggle_search(window, cx),
-        ),
-        (
-            "rail-jobs",
-            "Jobs",
-            JOBS_ICON,
-            None,
-            |workspace, window, cx| workspace.open_jobs(window, cx),
-        ),
-        (
-            "rail-inbox",
-            "Inbox",
-            HugeIcon::Inbox,
-            None,
-            |workspace, window, cx| workspace.open_inbox(window, cx),
-        ),
-        (
-            "rail-notes",
-            "Notes",
-            HugeIcon::File,
-            None,
-            |workspace, window, cx| workspace.open_notes(window, cx),
-        ),
-        (
-            "rail-automations",
-            "Automations",
-            minicode_ui::icon::AUTOMATION_ICON,
-            None,
-            |workspace, window, cx| workspace.open_automations(None, window, cx),
-        ),
-    ];
-    for (id, label, icon, shortcut, open_screen) in screen_actions {
-        if id == "rail-notes"
-            && cx
-                .try_global::<crate::settings::remaining::local::Local>()
-                .is_some_and(|settings| !settings.notes)
-        {
-            continue;
-        }
+    let shown = order.shown(false, cx);
+    let mut rows = Vec::with_capacity(shown.len());
+    for &action in &shown {
+        let (id, label, icon, shortcut, active, open): (
+            &'static str,
+            &'static str,
+            HugeIcon,
+            Option<&'static str>,
+            bool,
+            OpenScreen,
+        ) = match action {
+            NavAction::New => (
+                "rail-new",
+                "New",
+                HugeIcon::Plus,
+                None,
+                new_open,
+                |workspace, window, cx| workspace.toggle_new_menu(window, cx),
+            ),
+            NavAction::Search => (
+                "rail-search",
+                "Search",
+                HugeIcon::Search,
+                Some("App: Search"),
+                false,
+                |workspace, window, cx| workspace.toggle_search(window, cx),
+            ),
+            NavAction::Jobs => (
+                "rail-jobs",
+                "Jobs",
+                JOBS_ICON,
+                None,
+                jobs_open,
+                |workspace, window, cx| workspace.open_jobs(window, cx),
+            ),
+            NavAction::Inbox => (
+                "rail-inbox",
+                "Inbox",
+                HugeIcon::Inbox,
+                None,
+                inbox_open,
+                |workspace, window, cx| workspace.open_inbox(window, cx),
+            ),
+            NavAction::Notes => (
+                "rail-notes",
+                "Notes",
+                HugeIcon::File,
+                None,
+                notes_open,
+                |workspace, window, cx| workspace.open_notes(window, cx),
+            ),
+            NavAction::Automations => (
+                "rail-automations",
+                "Automations",
+                minicode_ui::icon::AUTOMATION_ICON,
+                None,
+                automations_open,
+                |workspace, window, cx| workspace.open_automations(None, window, cx),
+            ),
+            NavAction::Sessions => continue,
+        };
         let row = action_row(
             Action {
                 id,
                 label,
                 icon,
                 shortcut: shortcut.and_then(|command| bound_chord(command, cx)),
-                active: (id == "rail-inbox" && inbox_open)
-                    || (id == "rail-notes" && notes_open)
-                    || (id == "rail-automations" && automations_open)
-                    || (id == "rail-jobs" && jobs_open),
-                destination: id != "rail-search",
+                active,
+                destination: !matches!(action, NavAction::New | NavAction::Search),
             },
-            open_screen,
+            open,
             theme,
             window,
             cx,
         );
-        screens.push(match id {
-            "rail-inbox" => {
+        let row = match action {
+            NavAction::New => row.child(new_anchor.probe()),
+            NavAction::Inbox => {
                 crate::workspace::inbox_menu::inbox_row(row, inbox_unseen, false, theme, cx)
             }
-            "rail-automations" => {
+            NavAction::Automations => {
                 crate::workspace::inbox_menu::automations_row(row, automations_dot, false, theme)
             }
-            _ => row,
-        });
+            NavAction::Search | NavAction::Jobs | NavAction::Notes | NavAction::Sessions => row,
+        };
+        rows.push(order.row(action, &shown, RAIL_ACTION_GAP, row, window, cx));
     }
-    div()
-        .flex()
-        .flex_col()
-        .flex_none()
-        .gap(px(1.))
-        .px(px(GROUP_PAD_X))
-        .pt(px(2.))
-        .pb(px(8.))
-        .child(new)
-        .children(screens)
+    order.track(
+        div()
+            .flex()
+            .flex_col()
+            .flex_none()
+            .gap(px(RAIL_ACTION_GAP))
+            .px(px(GROUP_PAD_X))
+            .pt(px(2.))
+            .pb(px(8.))
+            .children(rows),
+        cx,
+    )
 }
 
 fn header_accessory(scope: Option<impl IntoElement>, narrow: Vec<AnyElement>) -> AnyElement {
@@ -873,4 +874,6 @@ pub fn visit_header(
 }
 
 mod compact;
+mod order;
 pub use compact::{CompactState, compact_rail};
+pub use order::{NavAction, NavOrder};

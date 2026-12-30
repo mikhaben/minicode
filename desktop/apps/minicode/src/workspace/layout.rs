@@ -40,6 +40,10 @@ const MAX_WINDOW_SHARE: f32 = 0.5;
 const RAIL_MAX_WINDOW_SHARE: f32 = 0.35;
 const SASH_WIDTH: f32 = 6.;
 
+#[cfg(test)]
+#[path = "nav_order_tests.rs"]
+mod nav_order_tests;
+
 pub struct Layout {
     pub rail_open: bool,
     pub sessions_open: bool,
@@ -48,6 +52,7 @@ pub struct Layout {
     pub rail_width: f32,
     pub sessions_width: f32,
     pub panel_width: f32,
+    pub nav: nav::NavOrder,
     resizing: Option<(Sash, Pixels, f32)>,
 }
 
@@ -139,6 +144,7 @@ impl Layout {
             panel_width: stored_number(settings.get(SIDE_PANEL_WIDTH))
                 .map_or(PANEL_DEFAULT_WIDTH, |width| width as f32)
                 .clamp(PANEL_MIN_WIDTH, PANEL_MAX_WIDTH),
+            nav: nav::NavOrder::load(settings),
             resizing: None,
         }
     }
@@ -340,12 +346,37 @@ impl Workspace {
             )
     }
 
+    pub(crate) fn press_nav(
+        &mut self,
+        action: nav::NavAction,
+        shown: &[nav::NavAction],
+        gap: f32,
+        y: Pixels,
+    ) {
+        self.layout.nav.press(action, shown, gap, y);
+    }
+
+    pub(crate) fn move_nav(&mut self, y: Pixels, cx: &mut Context<Self>) {
+        if self.layout.nav.moved(y, cx.background_executor().now()) {
+            cx.notify();
+        }
+    }
+
+    pub(crate) fn drop_nav(&mut self, cx: &mut Context<Self>) {
+        if self.layout.nav.release(cx.background_executor().now()) {
+            let saved = self.layout.nav.save(&mut self.settings);
+            self.device_saved(saved, cx);
+            cx.notify();
+        }
+    }
+
     pub(super) fn render_nav(
         &mut self,
         theme: &Theme,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        self.layout.nav.settle(cx);
         let new_open = matches!(self.menu, Some(Menu::New { .. }));
         let in_rail = self.sessions_in_rail(cx);
         if !self.layout.rail_open || in_rail || self.narrow.sort != SessionSort::Project {
@@ -354,6 +385,7 @@ impl Workspace {
         if !self.layout.rail_open {
             let rail = nav::compact_rail(
                 nav::CompactState {
+                    order: &self.layout.nav,
                     new_open,
                     inbox_open: self.inbox.is_some(),
                     inbox_unseen: self.inbox_unseen(cx),
@@ -391,6 +423,7 @@ impl Workspace {
         let rail = nav::nav_rail(
             nav::NavState {
                 width: self.width_of(sash),
+                order: &self.layout.nav,
                 sessions,
                 projects: (!in_rail && self.narrow.sort == SessionSort::Project).then(|| {
                     nav::ProjectsView {
