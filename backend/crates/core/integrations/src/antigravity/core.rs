@@ -72,6 +72,8 @@ enum LimitReset {
 struct ToolCall {
     turn: u64,
     checklist: bool,
+    subagent: bool,
+    prompt_sent: bool,
     started: bool,
     ended: bool,
 }
@@ -81,6 +83,8 @@ impl ToolCall {
         Self {
             turn,
             checklist: false,
+            subagent: false,
+            prompt_sent: false,
             started: false,
             ended: false,
         }
@@ -598,11 +602,13 @@ impl Core {
             return false;
         }
         call_id.is_none_or(|id| {
-            self.tools
-                .entry(id.to_owned())
-                .or_insert_with(|| ToolCall::new(turn.seq))
-                .turn
-                == turn.seq
+            tools::is_child_call_id(id, self.session.as_deref())
+                || self
+                    .tools
+                    .entry(id.to_owned())
+                    .or_insert_with(|| ToolCall::new(turn.seq))
+                    .turn
+                    == turn.seq
         })
     }
 
@@ -947,12 +953,13 @@ impl Core {
     }
 
     fn close_turn(&mut self, outcome: TurnOutcome) -> Vec<(RpcId, Value)> {
-        if self.turn.is_none() {
+        let Some(seq) = self.turn.as_ref().map(|turn| turn.seq) else {
             return Vec::new();
-        }
+        };
         let answers = self.withdraw_requests();
         self.end_message();
         self.end_reasoning();
+        self.settle_open_subagents(seq, &outcome);
         self.stop_deadline = None;
         self.turn = None;
         self.outbox.push(HarnessSignal::TurnSettled { outcome });
