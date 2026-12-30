@@ -1,19 +1,25 @@
-use std::collections::HashMap;
 use std::path::{Component, Path, PathBuf};
 
-use gpui::{AnyElement, Context, FontWeight, IntoElement, SharedString, div, list, prelude::*, px};
+use gpui::{
+    AnyElement, App, Context, Div, FontWeight, IntoElement, SharedString, div, prelude::*, px,
+};
+use minicode_app_client::rules::time::{format_clock, format_date, format_elapsed};
 use minicode_connection::machines::MachineId;
-use minicode_connection::minicode_protocol::jobs::{JobRole, RemoteMachineJobsStatus};
-use minicode_connection::minicode_protocol::remote::MachineConnection;
-use minicode_theme::RADIUS_DESKTOP;
-use minicode_ui::badge::{Badge, BadgeTone};
-use minicode_ui::controls::{Facts, section_label};
+use minicode_connection::minicode_protocol::jobs::{Job, JobRole};
+use minicode_theme::{RADIUS_DESKTOP, Theme};
+use minicode_ui::a11y::Named;
+use minicode_ui::badge::BadgeTone;
+use minicode_ui::controls::section_label;
+use minicode_ui::focus::{Reachable, minicode_outline};
 use minicode_ui::icon::{HugeIcon, Icon};
-use minicode_ui::type_scale::{PX_12, PX_13, PX_15, TypeScaled};
-use minicode_ui::{Button, Note, NoteTone, theme};
+use minicode_ui::tooltip::tooltip;
+use minicode_ui::type_scale::{PX_11, PX_12, PX_13, PX_15, TypeScaled};
+use minicode_ui::{Button, ButtonSize, IconButton, IconButtonSize, Note, NoteTone, theme};
 
-use super::state::{can_stop, classify_job, local_output_notice, machine_slots_label};
+use super::row::job_status_label;
+use super::state::{JobDisplayState, classify_job, job_machine, queue_removed, stop_label};
 use super::view::JobsView;
+use crate::scope::Scope;
 
 fn safe_local_file_path(dir: &str, rel: &str) -> Option<PathBuf> {
     let rel_path = Path::new(rel);
@@ -29,392 +35,416 @@ fn safe_local_file_path(dir: &str, rel: &str) -> Option<PathBuf> {
     Some(Path::new(dir).join(rel_path))
 }
 
-impl JobsView {
-    fn relative_contact(&self, at: i64) -> String {
-        let dates = minicode_app_core::clock::system_dates();
-        minicode_app_client::rules::time::format_relative(
-            at,
-            jiff::Timestamp::now().as_millisecond(),
-            &jiff::tz::TimeZone::system(),
-            dates.as_ref(),
+fn timestamp(at: i64, now: i64, cx: &App) -> String {
+    let dates = minicode_app_core::clock::system_dates();
+    let tz = jiff::tz::TimeZone::system();
+    let date = format_date(at, now, &tz, dates.as_ref());
+    let clock = format_clock(
+        at,
+        crate::settings::accounts::usage_clock(cx),
+        &tz,
+        dates.as_ref(),
+    );
+    format!("{date} · {clock}")
+}
+
+fn elapsed(start: i64, end: i64) -> String {
+    format_elapsed(Some(end.saturating_sub(start))).unwrap_or_default()
+}
+
+fn fact(label: &'static str, value: impl IntoElement, look: &Theme) -> Div {
+    div()
+        .flex()
+        .flex_1()
+        .min_w(px(184.))
+        .items_center()
+        .gap(px(6.))
+        .text_step(PX_12)
+        .child(
+            div()
+                .flex_none()
+                .w(px(65.))
+                .text_color(look.text_tertiary)
+                .child(label),
         )
-    }
+        .child(div().min_w_0().flex_1().child(value))
+}
 
-    pub(super) fn render_machine_strip(&self, cx: &Context<Self>) -> AnyElement {
-        let look = *theme(cx);
-        let mut strip = div().flex().flex_wrap().items_center().gap(px(8.));
-        if let Some(active) = &self.active {
-            strip = strip.child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(6.))
-                    .rounded(RADIUS_DESKTOP.sm)
-                    .bg(look.fill_subtle)
-                    .px_3()
-                    .py(px(4.))
-                    .text_step(PX_12)
-                    .child(Icon::new(HugeIcon::Laptop, px(13.), look.text_tertiary))
-                    .child(
-                        div()
-                            .font_weight(FontWeight::MEDIUM)
-                            .text_color(look.text)
-                            .child("This Mac"),
-                    )
-                    .child(
-                        div()
-                            .text_color(look.text_tertiary)
-                            .child(machine_slots_label(active)),
-                    ),
-            );
-        }
-        let mut remote_counts: HashMap<&str, (usize, usize)> = HashMap::new();
-        if let Some(active) = &self.active {
-            for job in &active.running {
-                if job.role == JobRole::Origin
-                    && let Some(env) = job.machine_id.as_deref()
-                {
-                    remote_counts.entry(env).or_default().0 += 1;
-                }
-            }
-            for job in &active.queued {
-                if job.role == JobRole::Origin
-                    && let Some(env) = job.machine_id.as_deref()
-                {
-                    remote_counts.entry(env).or_default().1 += 1;
-                }
-            }
-        }
-        let cached_remote: HashMap<&str, &RemoteMachineJobsStatus> = self
-            .active
-            .as_ref()
-            .map(|a| {
-                a.remote_machines
-                    .iter()
-                    .map(|m| (m.environment_id.as_str(), m))
-                    .collect()
-            })
-            .unwrap_or_default();
-        if let Some(local_dev) = self.render_machine_device_pill(None, cx) {
-            strip = strip.child(local_dev);
-        }
-        for machine in &self.machines {
-            let cached = cached_remote.get(machine.environment_id.as_str()).copied();
-            let (running, queued) = cached
-                .map(|c| (c.running as usize, c.queued as usize))
-                .unwrap_or_else(|| {
-                    remote_counts
-                        .get(machine.environment_id.as_str())
-                        .copied()
-                        .unwrap_or((0, 0))
-                });
-            let (status, tone) = match machine.connection {
-                MachineConnection::Connected => ("Connected", BadgeTone::Ok),
-                MachineConnection::Offline => ("Offline", BadgeTone::Warn),
-                MachineConnection::Disconnected | MachineConnection::Unknown => {
-                    ("Disconnected", BadgeTone::Neutral)
-                }
-            };
-            let detail_text = if machine.connection == MachineConnection::Connected {
-                cached.and_then(|c| {
-                    let slots = c.slots?;
-                    let mut parts = vec![format!("{}/{} slots", c.running, slots)];
-                    if c.queued > 0 {
-                        parts.push(format!("{} queued", c.queued));
-                    }
-                    if c.paused {
-                        parts.push("paused".to_owned());
-                    }
-                    Some(parts.join(" · "))
-                })
-            } else {
-                cached
-                    .and_then(|c| c.last_contact_at)
-                    .map(|at| self.relative_contact(at))
-                    .filter(|s| !s.is_empty())
-                    .map(|rel| format!("last reached {rel}"))
-            };
-            strip = strip.child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(6.))
-                    .rounded(RADIUS_DESKTOP.sm)
-                    .bg(look.fill_subtle)
-                    .px_3()
-                    .py(px(4.))
-                    .text_step(PX_12)
-                    .child(Icon::new(HugeIcon::Laptop, px(13.), look.text_tertiary))
-                    .child(
-                        div()
-                            .font_weight(FontWeight::MEDIUM)
-                            .text_color(look.text)
-                            .child(machine.name.clone()),
-                    )
-                    .child(
-                        Badge::new(
-                            SharedString::from(format!("jobs-machine-{}", machine.id)),
-                            status,
-                        )
-                        .tone(tone),
-                    )
-                    .children(
-                        detail_text.map(|text| div().text_color(look.text_tertiary).child(text)),
-                    )
-                    .when(
-                        cached.is_none()
-                            && machine.connection == MachineConnection::Connected
-                            && (running > 0 || queued > 0),
-                        |row| {
-                            row.child(
-                                div()
-                                    .text_color(look.text_tertiary)
-                                    .child(format!("{running} running · {queued} queued")),
-                            )
-                        },
-                    ),
-            );
-            if let Some(remote_dev) =
-                self.render_machine_device_pill(Some(machine.environment_id.as_str()), cx)
-            {
-                strip = strip.child(remote_dev);
-            }
-        }
-        strip.into_any_element()
-    }
-
-    pub(super) fn render_log_line(&self, ix: usize, cx: &Context<Self>) -> AnyElement {
-        let look = *theme(cx);
-        let text = self
-            .log_buffer
-            .line(ix)
-            .map(|line| line.text.clone())
-            .unwrap_or_default();
+fn fact_text(label: &'static str, value: String, look: &Theme) -> Div {
+    fact(
+        label,
         div()
+            .id(label)
+            .truncate()
+            .tooltip(tooltip(value.clone()))
+            .child(value),
+        look,
+    )
+}
+
+impl JobsView {
+    fn render_job_session(&self, job: &Job, cx: &Context<Self>) -> Option<Div> {
+        let session_id = job.session_id.as_ref()?;
+        let look = *theme(cx);
+        let scope = Scope {
+            env: if job.role == JobRole::Runner {
+                job.origin_env.clone()
+            } else {
+                (self.machine.id != MachineId::local()).then(|| self.machine.id.0.clone())
+            },
+        };
+        let row_id = scope.id(session_id);
+        let Some(workspace) = self.workspace.clone() else {
+            return Some(fact_text("Session", session_id.clone(), &look));
+        };
+        let Some(title) = workspace
+            .upgrade()
+            .and_then(|workspace| workspace.read(cx).jobs_session_title(&row_id))
+        else {
+            return Some(fact_text("Session", session_id.clone(), &look));
+        };
+        let copy_workspace = workspace.clone();
+        let copy_id = row_id.clone();
+        let open = div()
+            .id("jobs-source-session")
+            .debug_selector(|| "source-session".into())
+            .named(gpui::Role::Button, format!("Open {title} in its own tab"))
+            .reachable(minicode_outline(&look))
+            .tooltip(tooltip("Open session in its own tab"))
+            .flex()
+            .flex_1()
+            .min_w_0()
+            .items_center()
+            .gap(px(4.))
+            .rounded(RADIUS_DESKTOP.sm)
+            .text_color(look.accent)
+            .hover(move |style| style.bg(look.fill_subtle))
+            .child(div().truncate().child(title))
+            .child(Icon::new(HugeIcon::ExternalLink, px(11.), look.accent))
+            .on_click(move |_, window, cx| {
+                let _ = workspace.update(cx, |workspace, cx| {
+                    workspace.open_agent(&row_id, window, cx)
+                });
+            });
+        Some(fact(
+            "Session",
+            div()
+                .flex()
+                .items_center()
+                .gap(px(2.))
+                .ml(px(-5.))
+                .child(
+                    IconButton::new(
+                        "jobs-copy-session-id",
+                        HugeIcon::Copy,
+                        px(13.),
+                        "Copy session ID",
+                    )
+                    .size(IconButtonSize::Small)
+                    .on_click(move |_, _, cx| {
+                        let _ = copy_workspace.update(cx, |workspace, cx| {
+                            workspace.copy_session_id(&copy_id, cx);
+                        });
+                    }),
+                )
+                .child(open),
+            &look,
+        ))
+    }
+
+    fn render_facts(&self, job: &Job, offline: bool, look: &Theme, cx: &Context<Self>) -> Div {
+        let now = jiff::Timestamp::now().as_millisecond();
+        let (machine, icon) =
+            self.machine_identity(job_machine(job), job.machine_name.as_deref(), cx);
+        let machine = div()
+            .flex()
+            .items_center()
+            .gap(px(4.))
+            .child(Icon::new(icon, px(14.), look.text_secondary))
+            .child(div().truncate().child(machine));
+        let current = if offline { job.updated_at } else { now };
+        let end = job.ended_at.unwrap_or(current);
+        let elapsed_label = if job.started_at.is_some() {
+            if offline {
+                "Last runtime"
+            } else if job.ended_at.is_some() {
+                "Duration"
+            } else {
+                "Elapsed"
+            }
+        } else if job.queued_at.is_some() {
+            "Queue time"
+        } else {
+            "Transfer time"
+        };
+        let start = job.started_at.or(job.queued_at).unwrap_or(job.created_at);
+        let (when, at) = if let Some(started) = job.started_at {
+            ("Started", started)
+        } else if let Some(queued) = job.queued_at {
+            ("Queued", queued)
+        } else {
+            ("Created", job.created_at)
+        };
+        let queue_time = job
+            .started_at
+            .zip(job.queued_at)
+            .map(|(started, queued)| elapsed(queued, started));
+        let sha = job.commit_sha.as_ref().map(|sha| {
+            fact(
+                "Commit",
+                div()
+                    .id("jobs-commit")
+                    .truncate()
+                    .tooltip(tooltip(sha.clone()))
+                    .font_family(minicode_ui::font::mono_family(cx))
+                    .child(sha.chars().take(12).collect::<String>()),
+                look,
+            )
+        });
+        div()
+            .debug_selector(|| "job-details".into())
+            .flex()
+            .flex_none()
             .w_full()
-            .px_3()
-            .py(px(1.))
-            .font_family(minicode_ui::font::mono_family(cx))
-            .text_step(PX_12)
-            .text_color(look.text)
-            .child(text)
-            .into_any_element()
+            .flex_wrap()
+            .items_center()
+            .gap_y(px(5.))
+            .gap_x(px(12.))
+            .py(px(8.))
+            .border_b_1()
+            .border_color(look.stroke_separator)
+            .child(fact("Machine", machine, look))
+            .child(fact_text(elapsed_label, elapsed(start, end), look))
+            .children(self.render_job_session(job, cx))
+            .child(fact_text(when, timestamp(at, now, cx), look))
+            .child(fact_text("Folder", job.cwd.clone(), look))
+            .children(job.ended_at.map(|ended| {
+                fact_text(
+                    if queue_removed(job) {
+                        "Removed"
+                    } else {
+                        "Finished"
+                    },
+                    timestamp(ended, now, cx),
+                    look,
+                )
+            }))
+            .children(queue_time.map(|time| fact_text("Queue time", time, look)))
+            .children(
+                (!job.locks.is_empty()).then(|| fact_text("Locks", job.locks.join(", "), look)),
+            )
+            .children(sha)
     }
 
     pub(super) fn render_detail(&self, cx: &Context<Self>) -> AnyElement {
         let look = *theme(cx);
-        let Some(job) = self
-            .selected_id
-            .as_deref()
-            .and_then(|id| self.find_job(id))
-            .or(self.selected_detail.as_ref())
-            .cloned()
-        else {
+        let Some(job) = self.selected_job() else {
             return div()
                 .flex_1()
-                .p_6()
+                .p_4()
                 .text_step(PX_13)
                 .text_color(look.text_tertiary)
-                .child("Select a job to inspect its status and output.")
+                .children(
+                    self.selected_error
+                        .as_ref()
+                        .map(|error| Note::new("jobs-detail-error", NoteTone::Bad, error.clone())),
+                )
+                .children(
+                    (self.selected_id.is_some() && self.selected_error.is_none())
+                        .then_some("Loading job…"),
+                )
                 .into_any_element();
         };
-
-        let offline = self.is_job_machine_offline(&job);
-        let state = classify_job(&job, offline);
+        let offline = self.is_job_machine_offline(job);
+        let state = if self.stop_requests.pending(job) {
+            JobDisplayState::StopPending
+        } else {
+            classify_job(job, offline)
+        };
+        let label = job_status_label(job, &state);
+        let color = match state.tone() {
+            BadgeTone::Ok => look.done,
+            BadgeTone::Bad => look.failed,
+            BadgeTone::Warn => look.needs,
+            _ => look.text_tertiary,
+        };
+        let reason = match &state {
+            JobDisplayState::NotStarted { message } | JobDisplayState::Lost { message } => {
+                Some(message.as_str())
+            }
+            _ => None,
+        };
         let stop_id = job.id.clone();
-        let stop_disabled = job.stop_requested.is_some();
+        let stop = self.stop_requests.can_request(job).then(|| {
+            div()
+                .debug_selector(|| "jobs-detail-stop".to_owned())
+                .child(
+                    Button::secondary("jobs-detail-stop", stop_label(job))
+                        .size(ButtonSize::Compact)
+                        .danger(true)
+                        .on_click(cx.listener(move |view, _, _, cx| {
+                            view.stop_job(stop_id.clone(), cx);
+                        })),
+                )
+        });
 
-        let mut facts = Facts::new()
-            .row("Status", Some(state.label()))
-            .row(
-                "Machine",
-                Some(
-                    job.machine_name
-                        .clone()
-                        .unwrap_or_else(|| "This Mac".to_owned()),
-                ),
-            )
-            .row(
-                "Commit",
-                job.commit_sha
-                    .as_ref()
-                    .map(|sha| sha.chars().take(12).collect::<String>()),
-            )
-            .row("Session", job.session_id.clone());
-        if !job.locks.is_empty() {
-            facts = facts.row("Locks", Some(job.locks.join(", ")));
-        }
-
-        let mut detail = div()
+        div()
+            .debug_selector(|| "job-inspector".into())
             .flex()
             .flex_col()
             .flex_1()
             .min_w_0()
-            .h_full()
-            .p_5()
-            .gap_4()
+            .min_h_0()
+            .px(px(18.))
+            .py(px(14.))
+            .gap(px(8.))
             .child(
                 div()
-                    .flex_none()
+                    .debug_selector(|| "job-heading".into())
                     .flex()
+                    .flex_none()
                     .items_center()
-                    .justify_between()
-                    .gap_3()
+                    .gap(px(6.))
                     .child(
                         div()
+                            .id("jobs-detail-title")
+                            .flex_1()
+                            .truncate()
+                            .text_step(PX_15)
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .tooltip(tooltip(job.title.clone()))
+                            .child(job.title.clone()),
+                    )
+                    .child(
+                        div()
+                            .id("jobs-detail-status")
+                            .debug_selector(|| "jobs-detail-status".into())
                             .flex()
-                            .items_center()
-                            .gap_2()
                             .min_w_0()
+                            .items_center()
+                            .gap(px(5.))
+                            .tooltip(tooltip(label.clone()))
+                            .child(div().size(px(6.)).flex_none().rounded_full().bg(color))
                             .child(
                                 div()
                                     .truncate()
-                                    .text_step(PX_15)
-                                    .font_weight(FontWeight::SEMIBOLD)
-                                    .text_color(look.text)
-                                    .child(job.title.clone()),
-                            )
-                            .child(
-                                Badge::new("jobs-detail-badge", state.label()).tone(state.tone()),
+                                    .text_step(PX_12)
+                                    .text_color(color)
+                                    .child(label),
                             ),
                     )
-                    .children(can_stop(&job).then(|| {
-                        div()
-                            .debug_selector(|| "jobs-detail-stop".to_owned())
-                            .child(
-                                Button::secondary("jobs-detail-stop", "Stop")
-                                    .danger(true)
-                                    .disabled(stop_disabled)
-                                    .on_click(cx.listener(move |view, _, _, cx| {
-                                        view.stop_job(stop_id.clone(), cx);
-                                    })),
-                            )
-                    })),
+                    .children(stop),
             )
-            .child(div().flex_none().child(facts))
-            .children(self.render_job_device_panel(&job, cx));
-
-        if let Some(notice) = local_output_notice(&job) {
-            detail = detail.child(Note::new("jobs-local-output", NoteTone::Plain, notice));
-        } else {
-            let dropped = self.log_buffer.dropped_bytes();
-            let empty_log = self.log_buffer.is_empty();
-            let entity = cx.entity().clone();
-            detail = detail
-                .child(section_label("Output", cx))
-                .children((dropped > 0).then(|| {
-                    Note::new(
-                        "jobs-log-dropped",
-                        NoteTone::Plain,
-                        format!("Earlier output truncated ({dropped} bytes omitted)."),
-                    )
-                }))
-                .child(
-                    div()
-                        .relative()
-                        .flex_1()
-                        .min_h(px(120.))
-                        .w_full()
-                        .rounded(RADIUS_DESKTOP.sm)
-                        .bg(look.fill_subtle)
-                        .py_2()
-                        .child(if empty_log {
-                            div()
-                                .px_3()
-                                .font_family(minicode_ui::font::mono_family(cx))
-                                .text_step(PX_12)
-                                .text_color(look.text_tertiary)
-                                .child("No output yet.")
-                                .into_any_element()
-                        } else {
-                            div()
-                                .absolute()
-                                .inset_0()
-                                .child(
-                                    list(self.log_feed.state().clone(), move |ix, _, cx| {
-                                        entity.update(cx, |view, cx| view.render_log_line(ix, cx))
-                                    })
-                                    .size_full(),
-                                )
-                                .child(self.log_feed.scrollbar())
-                                .into_any_element()
-                        }),
-                );
-        }
-
-        if !self.selected_files.is_empty() || !self.selected_warnings.is_empty() {
-            let is_local = self.machine.id == MachineId::local();
-            let local_dir = is_local
-                .then_some(self.selected_files_dir.as_deref())
-                .flatten();
-            let mut files_col = div().flex().flex_col().gap(px(4.));
-            for entry in &self.selected_files {
-                let label = format!("{} ({} B)", entry.path, entry.size);
-                let full_path = local_dir.and_then(|dir| safe_local_file_path(dir, &entry.path));
-                files_col = files_col.child(
-                    div()
-                        .flex()
-                        .items_center()
-                        .justify_between()
-                        .gap_2()
-                        .child(div().text_step(PX_12).text_color(look.text).child(label))
-                        .children(full_path.map(|path| {
-                            let open_path = path.clone();
-                            let reveal_path = path;
-                            div()
-                                .flex()
-                                .items_center()
-                                .gap_1()
-                                .child(
-                                    Button::ghost(
-                                        SharedString::from(format!("jobs-open-{}", entry.path)),
-                                        "Open",
-                                    )
-                                    .on_click(
-                                        move |_, _, cx| {
-                                            cx.open_with_system(&open_path);
-                                        },
-                                    ),
-                                )
-                                .child(
-                                    Button::ghost(
-                                        SharedString::from(format!("jobs-reveal-{}", entry.path)),
-                                        "Reveal",
-                                    )
-                                    .on_click(
-                                        move |_, _, cx| {
-                                            cx.reveal_path(&reveal_path);
-                                        },
-                                    ),
-                                )
-                        })),
-                );
-            }
-            for warning in &self.selected_warnings {
-                files_col = files_col.child(
-                    div()
-                        .text_step(PX_12)
-                        .text_color(look.failed)
-                        .child(warning.clone()),
-                );
-            }
-            detail = detail.child(
-                div()
-                    .flex_none()
-                    .flex()
-                    .flex_col()
-                    .gap(px(6.))
-                    .child(section_label("Collected files", cx))
-                    .children(self.selected_files_dir.as_ref().map(|dir| {
+            .children(
+                reason
+                    .or_else(|| self.stop_requests.error(job))
+                    .map(|text| {
                         div()
                             .text_step(PX_12)
-                            .text_color(look.text_tertiary)
-                            .child(dir.clone())
-                    }))
-                    .child(files_col),
-            );
-        }
+                            .text_color(look.failed)
+                            .child(text.to_owned())
+                    }),
+            )
+            .child(self.render_facts(job, offline, &look, cx))
+            .child(self.render_output(job, cx))
+            .children(self.render_job_device_panel(job, cx))
+            .children(self.render_collected_files(cx))
+            .into_any_element()
+    }
 
-        detail.into_any_element()
+    fn render_collected_files(&self, cx: &Context<Self>) -> Option<AnyElement> {
+        let count = self.selected_files.len() + self.selected_warnings.len();
+        if count == 0 {
+            return None;
+        }
+        let look = *theme(cx);
+        let entity = cx.entity();
+        Some(
+            div()
+                .flex_none()
+                .flex()
+                .flex_col()
+                .min_w_0()
+                .child(section_label("Collected files", cx))
+                .children(self.selected_files_dir.as_ref().map(|dir| {
+                    div()
+                        .id("jobs-files-folder")
+                        .truncate()
+                        .tooltip(tooltip(dir.clone()))
+                        .text_step(PX_11)
+                        .text_color(look.text_tertiary)
+                        .child(dir.clone())
+                }))
+                .child(
+                    gpui::uniform_list("jobs-files", count, move |range, _, cx| {
+                        entity.read(cx).collected_file_rows(range, cx)
+                    })
+                    .w_full()
+                    .h(px(28. * count.min(3) as f32)),
+                )
+                .into_any_element(),
+        )
+    }
+
+    fn collected_file_rows(&self, range: std::ops::Range<usize>, cx: &App) -> Vec<AnyElement> {
+        let look = *theme(cx);
+        let local_dir = (self.machine.id == MachineId::local())
+            .then_some(self.selected_files_dir.as_deref())
+            .flatten();
+        range
+            .map(|index| {
+                let Some(entry) = self.selected_files.get(index) else {
+                    return div()
+                        .h(px(28.))
+                        .truncate()
+                        .text_step(PX_12)
+                        .text_color(look.failed)
+                        .children(
+                            self.selected_warnings
+                                .get(index - self.selected_files.len())
+                                .cloned(),
+                        )
+                        .into_any_element();
+                };
+                let label = format!("{} ({} B)", entry.path, entry.size);
+                let path = local_dir.and_then(|dir| safe_local_file_path(dir, &entry.path));
+                div()
+                    .h(px(28.))
+                    .flex()
+                    .items_center()
+                    .gap(px(4.))
+                    .child(
+                        div()
+                            .id(SharedString::from(format!("jobs-file-{}", entry.path)))
+                            .flex_1()
+                            .truncate()
+                            .text_step(PX_12)
+                            .tooltip(tooltip(label.clone()))
+                            .child(label),
+                    )
+                    .children(path.map(|path| {
+                        let open = path.clone();
+                        div()
+                            .flex()
+                            .child(
+                                Button::ghost(
+                                    SharedString::from(format!("jobs-open-{}", entry.path)),
+                                    "Open",
+                                )
+                                .size(ButtonSize::Compact)
+                                .on_click(move |_, _, cx| cx.open_with_system(&open)),
+                            )
+                            .child(
+                                Button::ghost(
+                                    SharedString::from(format!("jobs-reveal-{}", entry.path)),
+                                    "Reveal",
+                                )
+                                .size(ButtonSize::Compact)
+                                .on_click(move |_, _, cx| cx.reveal_path(&path)),
+                            )
+                    }))
+                    .into_any_element()
+            })
+            .collect()
     }
 }

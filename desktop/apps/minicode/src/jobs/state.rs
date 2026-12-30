@@ -1,8 +1,10 @@
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 
 use gpui::SharedString;
+use minicode_connection::link::CommandError;
 use minicode_connection::minicode_protocol::jobs::{
-    Job, JobOutcome, JobRole, JobStatus, JobStopBy, JobsActiveState, RemoteMachineJobsStatus,
+    Job, JobOutcome, JobRole, JobStatus, JobStopBy, JobStopResult, JobsActiveState,
+    RemoteMachineJobsStatus,
 };
 use minicode_connection::minicode_protocol::remote::{Machine as RemoteMachine, MachineConnection};
 use minicode_connection::minicode_protocol::remote_agents::{RemoteAgentLink, RemoteChildState};
@@ -164,11 +166,102 @@ pub fn classify_job(job: &Job, machine_offline: bool) -> JobDisplayState {
 }
 
 pub fn can_stop(job: &Job) -> bool {
-    job.status != JobStatus::Ended
+    job.status != JobStatus::Ended && job.stop_requested.is_none()
+}
+
+pub fn job_machine(job: &Job) -> Option<&str> {
+    (job.role == JobRole::Origin)
+        .then_some(job.machine_id.as_deref())
+        .flatten()
+}
+
+pub fn stop_label(job: &Job) -> &'static str {
+    if job.status == JobStatus::Queued {
+        "Unqueue"
+    } else {
+        "Stop"
+    }
+}
+
+pub fn queue_removed(job: &Job) -> bool {
+    job.started_at.is_none()
+        && job.queued_at.is_some()
+        && matches!(
+            job.outcome,
+            Some(JobOutcome::Stopped {
+                by: JobStopBy::User
+            })
+        )
+}
+
+enum StopRequest {
+    Pending,
+    Accepted(Box<Job>),
+    Failed(String),
+}
+
+#[derive(Default)]
+pub struct StopRequests(HashMap<String, StopRequest>);
+
+impl StopRequests {
+    pub fn start(&mut self, job: &Job) -> bool {
+        if !self.can_request(job) {
+            return false;
+        }
+        self.0.insert(job.id.clone(), StopRequest::Pending);
+        true
+    }
+
+    pub fn can_request(&self, job: &Job) -> bool {
+        can_stop(job)
+            && !matches!(
+                self.0.get(&job.id),
+                Some(StopRequest::Pending | StopRequest::Accepted(_))
+            )
+    }
+
+    pub fn pending(&self, job: &Job) -> bool {
+        can_stop(job) && matches!(self.0.get(&job.id), Some(StopRequest::Pending))
+    }
+
+    pub fn error(&self, job: &Job) -> Option<&str> {
+        match self.0.get(&job.id) {
+            Some(StopRequest::Failed(error)) => Some(error),
+            _ => None,
+        }
+    }
+
+    pub fn finish(&mut self, id: String, label: &str, result: Result<JobStopResult, CommandError>) {
+        let Some(request @ StopRequest::Pending) = self.0.get_mut(&id) else {
+            return;
+        };
+        *request = match result {
+            Ok(result) if !can_stop(&result.job) => StopRequest::Accepted(Box::new(result.job)),
+            Ok(_) => StopRequest::Failed(format!("{label} was not confirmed. Try again.")),
+            Err(error) => StopRequest::Failed(format!("{label} failed. {error}")),
+        };
+    }
+
+    pub fn job<'a>(&'a self, observed: &'a Job) -> &'a Job {
+        match self.0.get(&observed.id) {
+            Some(StopRequest::Accepted(job)) if can_stop(observed) => job,
+            _ => observed,
+        }
+    }
+
+    pub fn reconcile<'a>(&mut self, jobs: impl IntoIterator<Item = &'a Job>) {
+        let known: HashMap<_, _> = jobs.into_iter().map(|job| (job.id.as_str(), job)).collect();
+        self.0
+            .retain(|id, _| known.get(id.as_str()).is_some_and(|job| can_stop(job)));
+    }
 }
 
 pub fn local_output_notice(job: &Job) -> Option<&'static str> {
-    (job.role == JobRole::Local).then_some("Output is in the session that started this job.")
+    (job.role == JobRole::Local).then_some(if job.session_id.is_some() {
+        "Check the session that started this job for its output."
+    } else {
+        "Check the terminal that started this job for its output."
+    })
 }
 
 pub fn remote_child_state_label(state: RemoteChildState) -> &'static str {
@@ -184,28 +277,6 @@ pub fn remote_child_state_label(state: RemoteChildState) -> &'static str {
         RemoteChildState::Archived => "Archived",
         RemoteChildState::Unknown => "Unknown",
     }
-}
-
-pub fn remote_state_str_label(state: &str) -> &'static str {
-    match state {
-        "preparing" => "Starting",
-        "running" => "Running",
-        "waiting_for_user" | "waitingForUser" => "Waiting for you",
-        "idle" => "Idle",
-        "offline" => "Offline",
-        "stopped" => "Stopped",
-        "failed" => "Failed",
-        "archiving" => "Archiving",
-        "archived" => "Archived",
-        _ => "Unknown",
-    }
-}
-
-pub fn is_remote_child_active_state(state: &str) -> bool {
-    matches!(
-        state,
-        "preparing" | "running" | "waiting_for_user" | "waitingForUser" | "archiving"
-    )
 }
 
 pub fn is_discarding_checkout(child: &RemoteAgentLink) -> bool {
@@ -401,6 +472,15 @@ impl LogBuffer {
         true
     }
 
+    pub fn finish_stream(&mut self) -> bool {
+        if self.pending_utf8.is_empty() {
+            return false;
+        }
+        let pending = std::mem::take(&mut self.pending_utf8);
+        self.push_bytes(&pending);
+        true
+    }
+
     fn push_bytes(&mut self, data: &[u8]) {
         let mut cursor = 0;
         while cursor < data.len() {
@@ -485,6 +565,16 @@ impl LogBuffer {
                 key: line.id,
                 signature: line.signature,
             })
+            .collect()
+    }
+
+    pub fn matching_lines(&self, query: &str) -> Vec<(usize, u64)> {
+        let query = query.to_lowercase();
+        self.lines
+            .iter()
+            .enumerate()
+            .filter(|(_, line)| line.text.to_lowercase().contains(&query))
+            .map(|(index, line)| (index, line.id))
             .collect()
     }
 

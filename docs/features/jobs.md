@@ -14,6 +14,13 @@ Minicode owns one job queue per machine. Local jobs run as leases under `minicod
 - Phone Jobs screen and shared helpers: `packages/core/src/jobs.ts`, `packages/client/src/jobs.ts`, `mobile/minicode-mobile/src/screens/JobsPage.tsx`
 - Battery and idle-sleep assertions: `backend/crates/core/platform/src/power.rs`
 
+## Desktop Jobs
+
+- Open Jobs from the rail or search for a job in Spotlight. Filter by machine to see its slots and queue. Working, Waiting, and Finished can be collapsed independently.
+- A conversation with active jobs shows Jobs and its active count beside Terminal in the composer footer. The menu shows that conversation's jobs. Select a row to open its details. Remote subagents remain in Agents and their checkout controls are available on the Jobs page.
+- Hover a job or focus its action to Stop or Unqueue it. Unqueue sends a stop request even if the job starts while the request is in flight. The daemon's result determines whether the job was removed from the queue, is stopping, or already finished.
+- Job details link to the source session and use its usual Copy session ID action. The inspector shows the machine, job timing, folder, and available outcome, lock, and commit information. Captured local and remote output can be searched or copied. Jobs without captured local output point to the source session or terminal.
+
 ## Rules and limits
 
 - Slots default to one per 12 GiB of memory (clamped to 1..=3). `jobs.slots` overrides them from 0 (paused) to 16.
@@ -50,7 +57,7 @@ Minicode owns one job queue per machine. Local jobs run as leases under `minicod
 - Consents: remote simulator control requires `simulators.acceptRemote` enabled on the runner (off by default; toggle in **Settings → Connections**), a `full-access` session, and project permission for that machine. Full-access and project permission are re-checked on every agent action; `close` stays allowed even if consent or the switch is later turned off.
 - Exclusivity and release: one simulator is open per runner at a time (`device_held` names the holder); it takes no job slot so the holder can run builds concurrently. A lease releases on `close`, when the owning session is archived or deleted (idle sessions between turns keep it), after 30 minutes of owner inactivity (UI screenshots do not extend inactivity), or when the runner daemon starts. Release shuts the simulator down only after affirmative proof that `open` booted it; an interrupted or timed-out boot releases its lease and reports uncertainty without shutting the simulator down.
 - Tool installation: `agent-device` must be installed on the machine that runs simulators; Minicode does not install it and resolves it from the user's login-shell `PATH` with `AGENT_DEVICE_NO_UPDATE_NOTIFIER=1` and a private `AGENT_DEVICE_STATE_DIR` (`0700`) under `<data>/jobs/agent-device-state`.
-- Desktop preview (`desktop/apps/minicode/src/jobs/device.rs`): shows the open device's latest screenshot beside its machine and in its holding session's job detail, polling 2 s after each screenshot completes (never overlapping) and stopping when hidden.
+- Desktop preview (`desktop/apps/minicode/src/jobs/device.rs`): shows the open device's latest screenshot in the Jobs sidebar when its machine is in scope and in its holding session's job details, polling 2 s after each screenshot completes (never overlapping) and stopping when hidden.
 
 ## Using a remote subagent
 

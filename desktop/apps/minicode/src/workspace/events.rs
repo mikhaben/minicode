@@ -45,7 +45,7 @@ impl Workspace {
             SessionEvent::OpenAutomation(automation_id) => {
                 self.open_automations(Some(automation_id.clone()), window, cx)
             }
-            SessionEvent::OpenJobs => self.open_jobs(window, cx),
+            SessionEvent::SelectJob(session, job) => self.open_session_job(session, job, cx),
             SessionEvent::Automation(action) => self.automation_action(action, window, cx),
             SessionEvent::OpenSessionChanges { cwd, path } => {
                 self.open_session_changes(cwd, path.as_deref(), window, cx)

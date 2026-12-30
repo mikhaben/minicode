@@ -254,7 +254,7 @@ fn make_remote_agent(
     }
 }
 
-fn populated_state() -> JobsActiveState {
+pub(crate) fn populated_state() -> JobsActiveState {
     let mut running_remote = make_job(
         "job-run-remote",
         "cargo nextest run -p minicode-host",
@@ -284,6 +284,7 @@ fn populated_state() -> JobsActiveState {
         None,
     );
     waiting_local.queue_position = Some(1);
+    waiting_local.started_at = None;
 
     let mut passed_remote = make_job(
         "job-pass-remote",
@@ -294,6 +295,7 @@ fn populated_state() -> JobsActiveState {
         Some("Build Mac"),
     );
     passed_remote.outcome = Some(JobOutcome::Exited { code: 0 });
+    passed_remote.ended_at = Some(passed_remote.updated_at);
     passed_remote.files_count = 2;
 
     let mut failed_remote = make_job(
@@ -305,6 +307,7 @@ fn populated_state() -> JobsActiveState {
         Some("Build Mac"),
     );
     failed_remote.outcome = Some(JobOutcome::Exited { code: 2 });
+    failed_remote.ended_at = Some(failed_remote.updated_at);
 
     JobsActiveState {
         slots: 2,
@@ -485,6 +488,50 @@ fn capture_jobs_active_and_finished() {
     });
     capture.settle("jobs-finished-files");
     capture.save_png(&out.join("jobs-finished-files.png"));
+
+    capture.app().update(|cx| {
+        view.update(cx, |view, cx| {
+            let now = jiff::Timestamp::now().as_millisecond();
+            let mut state = populated_state();
+            let mut working = make_job(
+                "job-build",
+                "Build Playground parts",
+                JobStatus::Running,
+                JobRole::Local,
+                None,
+                None,
+            );
+            working.queued_at = Some(now - 156_000);
+            working.started_at = Some(now - 138_000);
+            working.updated_at = now;
+            working.locks = vec!["playground-gate".into()];
+            state.running.push(working);
+            for position in 2..=14 {
+                let mut job = make_job(
+                    &format!("job-wait-{position}"),
+                    &format!("Run component checks for package {position}"),
+                    JobStatus::Queued,
+                    JobRole::Local,
+                    None,
+                    None,
+                );
+                job.queue_position = Some(position);
+                job.queued_at = Some(now - 60_000);
+                job.started_at = None;
+                state.queued.push(job);
+            }
+            view.apply_active_state(state, cx);
+            view.select_scope(crate::scope::MachineScope::One(None), cx);
+            view.select_job("job-build".to_owned(), cx);
+            view.log_buffer.append_chunk(0, 0, sample_log.as_bytes());
+            view.log_feed.sync(view.log_buffer.rows());
+            view.log_search
+                .update(cx, |field, cx| field.set_text("PASS", cx));
+            cx.notify();
+        });
+    });
+    capture.settle("jobs-full-queue-local-output");
+    capture.save_png(&out.join("jobs-full-queue-local-output.png"));
 }
 
 #[test]
