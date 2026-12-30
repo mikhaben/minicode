@@ -1,4 +1,5 @@
 use std::f32::consts::{PI, TAU};
+use std::time::Duration;
 
 use gpui::{
     App, Bounds, Div, ElementId, Hsla, InteractiveElement, IntoElement, ParentElement, PathBuilder,
@@ -8,6 +9,7 @@ use minicode_theme::{RADIUS_DESKTOP, SHADOW_PANEL};
 
 use crate::backdrop::{Backdrop, backdrop};
 use crate::focus::{Reachable, minicode_outline};
+use crate::motion::{Pose, Rate, looping};
 use crate::popover::frost_border;
 use crate::theme::theme;
 use crate::type_scale::{PX_12_5, TextStep, TypeScaled};
@@ -24,18 +26,21 @@ const PAD: Pixels = px(2.);
 const BORDER: Pixels = px(1.);
 const BUTTON_GAP: Pixels = px(6.);
 const BUTTON_PAD: Pixels = px(6.);
-const EDGE_DARK_UNTIL: f32 = 0.05;
-const EDGE_PEAK: f32 = 0.25;
-const EDGE_DARK_FROM: f32 = 0.4;
-const EDGE_SAMPLES: usize = 160;
+const ORBIT: Duration = Duration::from_millis(2400);
+const ORBIT_DARK_UNTIL: f32 = 0.55;
+const ORBIT_PEAK: f32 = 0.75;
+const ORBIT_DARK_FROM: f32 = 0.9;
+const ORBIT_SAMPLES: usize = 160;
+const STILL_ROTATION: f32 = 0.5;
 
-fn edge_light(turn: f32) -> f32 {
-    if turn <= EDGE_DARK_UNTIL || turn >= EDGE_DARK_FROM {
+pub fn orbit_light(turn: f32) -> f32 {
+    let turn = turn.rem_euclid(1.);
+    if turn <= ORBIT_DARK_UNTIL || turn >= ORBIT_DARK_FROM {
         0.
-    } else if turn <= EDGE_PEAK {
-        (turn - EDGE_DARK_UNTIL) / (EDGE_PEAK - EDGE_DARK_UNTIL)
+    } else if turn <= ORBIT_PEAK {
+        (turn - ORBIT_DARK_UNTIL) / (ORBIT_PEAK - ORBIT_DARK_UNTIL)
     } else {
-        (EDGE_DARK_FROM - turn) / (EDGE_DARK_FROM - EDGE_PEAK)
+        (ORBIT_DARK_FROM - turn) / (ORBIT_DARK_FROM - ORBIT_PEAK)
     }
 }
 
@@ -78,15 +83,15 @@ fn clockwise_turn_from_top(center: Point<Pixels>, at: Point<Pixels>) -> f32 {
     dx.atan2(-dy).rem_euclid(TAU) / TAU
 }
 
-fn paint_active_edge(bounds: Bounds<Pixels>, window: &mut Window, cx: &App) {
+fn paint_orbit(bounds: Bounds<Pixels>, rotation: f32, window: &mut Window, cx: &App) {
     let working = theme(cx).working;
     let center = bounds.center();
     let inset = BORDER / 2.;
-    for sample in 0..EDGE_SAMPLES {
-        let from = stadium_point(bounds, inset, sample as f32 / EDGE_SAMPLES as f32);
-        let to = stadium_point(bounds, inset, (sample + 1) as f32 / EDGE_SAMPLES as f32);
+    for sample in 0..ORBIT_SAMPLES {
+        let from = stadium_point(bounds, inset, sample as f32 / ORBIT_SAMPLES as f32);
+        let to = stadium_point(bounds, inset, (sample + 1) as f32 / ORBIT_SAMPLES as f32);
         let middle = point((from.x + to.x) / 2., (from.y + to.y) / 2.);
-        let light = edge_light(clockwise_turn_from_top(center, middle));
+        let light = orbit_light(clockwise_turn_from_top(center, middle) - rotation);
         if light <= 0. {
             continue;
         }
@@ -99,16 +104,32 @@ fn paint_active_edge(bounds: Bounds<Pixels>, window: &mut Window, cx: &App) {
     }
 }
 
-fn active_edge(id: &ElementId) -> impl IntoElement {
-    let selector = format!("{id}-active-edge");
+fn orbit(id: ElementId) -> impl IntoElement {
     div()
-        .debug_selector(move || selector)
+        .absolute()
+        .inset_0()
+        .child(looping(id, ORBIT, Rate::Smooth, |pose| {
+            let rotation = match pose {
+                Pose::Moving(phase) => phase,
+                Pose::Still(_) => 0.,
+            };
+            canvas(
+                |_, _, _| {},
+                move |bounds, _, window, cx| paint_orbit(bounds, rotation, window, cx),
+            )
+            .size_full()
+        }))
+}
+
+pub fn still_edge() -> impl IntoElement {
+    div()
+        .debug_selector(|| "glass-still-edge".to_owned())
         .absolute()
         .inset_0()
         .child(
             canvas(
                 |_, _, _| {},
-                |bounds, _, window, cx| paint_active_edge(bounds, window, cx),
+                |bounds, _, window, cx| paint_orbit(bounds, STILL_ROTATION, window, cx),
             )
             .size_full(),
         )
@@ -143,7 +164,9 @@ pub fn glass_pill(
         .text_color(theme(cx).text_secondary)
         .child(floating_glass(theme(cx).bg, radius))
         .child(frost_border(radius, cx))
-        .when(busy, |pill| pill.child(active_edge(&id)))
+        .when(busy, |pill| {
+            pill.child(orbit(ElementId::Name(format!("{id}-orbit").into())))
+        })
         .child(
             div()
                 .relative()
@@ -188,17 +211,22 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_active_edge_lights_only_the_right_end() {
-        assert!((edge_light(0.25) - 1.).abs() < 1e-5);
-        assert!((edge_light(0.15) - 0.5).abs() < 1e-5);
-        assert!((edge_light(0.325) - 0.5).abs() < 1e-5);
-        for dark in [0., 0.05, 0.4, 0.5, 0.75, 1.] {
-            assert_eq!(edge_light(dark), 0., "{dark} of a turn from the top");
-        }
+    fn the_orbit_lights_only_reacts_conic_window_peaking_three_quarters_round() {
+        assert_eq!(orbit_light(0.), 0.);
+        assert_eq!(orbit_light(0.55), 0.);
+        assert!((orbit_light(0.65) - 0.5).abs() < 1e-5);
+        assert!((orbit_light(0.75) - 1.).abs() < 1e-5);
+        assert!((orbit_light(0.825) - 0.5).abs() < 1e-5);
+        assert_eq!(orbit_light(0.9), 0.);
+        assert_eq!(orbit_light(0.95), 0.);
+        assert!(
+            (orbit_light(-0.25) - 1.).abs() < 1e-5,
+            "a rotation past the start wraps"
+        );
     }
 
     #[test]
-    fn the_edge_runs_clockwise_from_the_top_edge_around_the_whole_stadium() {
+    fn the_orbit_runs_clockwise_from_the_top_edge_around_the_whole_stadium() {
         let bounds = Bounds::new(point(px(0.), px(0.)), size(px(100.), px(30.)));
         let start = stadium_point(bounds, px(0.), 0.);
         assert_eq!(start, point(px(15.), px(0.)));

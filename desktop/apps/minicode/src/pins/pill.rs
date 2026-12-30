@@ -6,7 +6,7 @@ use gpui::{
 };
 use minicode_connection::minicode_protocol::sessions::{TaskStatus, TasksBlock};
 use minicode_ui::a11y::Named;
-use minicode_ui::glass_pill::{glass_pill, glass_pill_button};
+use minicode_ui::glass_pill::{glass_pill, glass_pill_button, still_edge};
 use minicode_ui::popover::{Align, Anchor, Popover, PopoverOptions, Side};
 use minicode_ui::text::tabular_nums;
 use minicode_ui::theme::theme;
@@ -215,8 +215,9 @@ impl SessionPins {
                 })
                 .child(body)
         });
-        glass_pill(PINS_PILL, busy, button, cx)
+        glass_pill(PINS_PILL, false, button, cx)
             .debug_selector(|| PINS_PILL.to_owned())
+            .when(busy, |pill| pill.child(still_edge()))
             .child(self.pill_anchor.probe())
             .children(list)
             .into_any_element()

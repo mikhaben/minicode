@@ -14,7 +14,7 @@ use super::*;
 use crate::settings::appearance::{Preferences, TASKS_DOCKED, TASKS_FLOATING};
 use crate::task_card::FOLD_COMPLETED;
 
-const ACTIVE_EDGE: &str = "pins-pill-active-edge";
+const ACTIVE_EDGE: &str = "glass-still-edge";
 
 #[derive(Clone, Default)]
 struct Recorder {
