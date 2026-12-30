@@ -105,6 +105,10 @@ pub(crate) struct Turn {
     pub shared: bool,
     #[serde(default)]
     pub incomplete: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub started: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub truncated: bool,
 }
 
 impl Manifest {

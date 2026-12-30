@@ -12,8 +12,8 @@ use tokio::sync::Notify;
 use super::super::CheckpointError;
 use super::super::receipt;
 use super::super::store::{
-    MAX_FILE_SEGMENTS, MAX_SNAPSHOT_FILES, Manifest, Segment, Snap, Source, State, Stats, Storage,
-    repo_path, worktree,
+    MAX_FILE_SEGMENTS, MAX_SNAPSHOT_BYTES, MAX_SNAPSHOT_FILES, Manifest, Segment, Snap, Source,
+    State, Stats, Storage, repo_path, worktree,
 };
 use super::{Inner, blocking, matching, paths_in, project_root, relative_in};
 mod edits;
@@ -212,6 +212,19 @@ struct TurnEnd {
     tracked: HashSet<String>,
 }
 
+enum GitPrior {
+    Tracked(State),
+    Untracked,
+}
+
+fn git_blob_state(bytes: Vec<u8>) -> State {
+    if bytes.len() as u64 > MAX_SNAPSHOT_BYTES {
+        State::Skipped
+    } else {
+        State::Contents { bytes, mode: None }
+    }
+}
+
 impl Inner {
     pub(super) async fn gate_before(
         &self,
@@ -299,6 +312,75 @@ impl Inner {
         .await
     }
 
+    async fn acp_git_priors(
+        &self,
+        root: &Path,
+        paths: &[String],
+    ) -> Result<HashMap<String, GitPrior>, CheckpointError> {
+        let mut priors = HashMap::new();
+        if paths.is_empty() {
+            return Ok(priors);
+        }
+        let top = self
+            .git(root, &["rev-parse", "--show-toplevel"], None)
+            .await?;
+        if top.code != Some(0) {
+            return Ok(priors);
+        }
+        let printed = String::from_utf8_lossy(&top.stdout);
+        let root_owner = PathBuf::from(printed.strip_suffix('\n').unwrap_or(&printed));
+        if !root_owner.is_absolute() {
+            return Ok(priors);
+        }
+        for (owner, group) in self.repository_paths(root, paths).await? {
+            if owner != root_owner {
+                continue;
+            }
+            for path in group {
+                let head_spec = format!("HEAD:{}", path.repo_relative);
+                let head = self
+                    .git(&owner, &["cat-file", "blob", &head_spec], None)
+                    .await?;
+                if head.code == Some(0) {
+                    priors.insert(
+                        path.project_relative,
+                        GitPrior::Tracked(git_blob_state(head.stdout)),
+                    );
+                    continue;
+                }
+                let index_spec = format!(":{}", path.repo_relative);
+                let index = self
+                    .git(&owner, &["cat-file", "blob", &index_spec], None)
+                    .await?;
+                if index.code == Some(0) {
+                    priors.insert(
+                        path.project_relative,
+                        GitPrior::Tracked(git_blob_state(index.stdout)),
+                    );
+                    continue;
+                }
+                let untracked = self
+                    .git(
+                        &owner,
+                        &[
+                            "ls-files",
+                            "--others",
+                            "--exclude-standard",
+                            "-z",
+                            "--",
+                            &path.repo_relative,
+                        ],
+                        None,
+                    )
+                    .await?;
+                if untracked.code == Some(0) && !untracked.stdout.is_empty() {
+                    priors.insert(path.project_relative, GitPrior::Untracked);
+                }
+            }
+        }
+        Ok(priors)
+    }
+
     pub(super) async fn gate_after(
         &self,
         id: &str,
@@ -308,6 +390,17 @@ impl Inner {
     ) -> Result<(), CheckpointError> {
         let lane = lane(id);
         let held = lane.lock().await;
+        let root_for_git = self.project_root(cwd).await?;
+        let no_old_paths: Vec<String> = receipts
+            .iter()
+            .filter_map(|receipt| match &receipt.written {
+                Written::AcpDiff { diffs } if diffs.first().is_some_and(|d| d.old.is_none()) => {
+                    relative_in(&root_for_git, &receipt.path, &self.home)
+                }
+                _ => None,
+            })
+            .collect();
+        let git_priors = self.acp_git_priors(&root_for_git, &no_old_paths).await?;
         let (storage, home, id_owned, cwd_owned, call) = (
             self.storage.clone(),
             self.home.clone(),
@@ -368,17 +461,33 @@ impl Inner {
                         }
                     }
                     Written::AcpDiff { diffs } => {
-                        let known_prior = match manifest.after.get(&relative) {
-                            Some(snap) => Some(storage.stored(&id, &relative, snap)?),
-                            None => match manifest.turn.start.get(&relative) {
-                                Some(snap) => Some(storage.stored_cas(&id, snap)?),
+                        let proven_prior = if let Some(snap) = manifest.after.get(&relative) {
+                            Some(storage.stored(&id, &relative, snap)?)
+                        } else if let Some(snap) = manifest.turn.start.get(&relative) {
+                            Some(storage.stored_cas(&id, snap)?)
+                        } else if manifest.turn.started
+                            && !manifest.turn.truncated
+                            && !manifest.turn.gated.contains(&relative)
+                        {
+                            match git_priors.get(&relative) {
+                                Some(GitPrior::Tracked(state)) => Some(state.clone()),
+                                Some(GitPrior::Untracked) => Some(State::Missing),
                                 None => None,
-                            },
+                            }
+                        } else {
+                            None
                         };
                         let resolved =
-                            receipt::resolve_acp_diff(diffs, &before, &live, known_prior.as_ref());
+                            receipt::resolve_acp_diff(diffs, &before, &live, proven_prior.as_ref());
                         if resolved.no_receipt && resolved.before.is_skipped() {
-                            record_unwatched(&storage, &id, &mut manifest, &relative, None, &live)?;
+                            record_unwatched(
+                                &storage,
+                                &id,
+                                &mut manifest,
+                                &relative,
+                                Some(State::Skipped),
+                                &live,
+                            )?;
                             manifest.turn.gated.insert(relative.clone());
                             continue;
                         }
@@ -577,6 +686,8 @@ impl Inner {
             manifest.turn.gated.clear();
             manifest.turn.pending.clear();
             manifest.turn.shared = false;
+            manifest.turn.started = true;
+            manifest.turn.truncated = found > MAX_SNAPSHOT_FILES;
             manifest.seq += 1;
             storage.write(&id, &manifest)?;
             Ok(manifest.touched.len())
@@ -797,6 +908,8 @@ impl Inner {
             manifest.turn.start.clear();
             manifest.turn.base.clear();
             manifest.turn.gated.clear();
+            manifest.turn.started = false;
+            manifest.turn.truncated = false;
             manifest.seq += 1;
             storage.write(&id, &manifest)?;
             Ok(unwatched)

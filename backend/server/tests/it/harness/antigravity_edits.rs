@@ -483,8 +483,14 @@ async fn hunk_diffs_rebuild_only_when_unambiguous_and_never_write_a_fragment() {
     let unique_next = "header\nALPHA_LINE\nmiddle\nOMEGA_LINE\nfooter";
     let ambig_orig = "dup\nmid\ndup\n";
     let ambig_next = "DUP\nmid\nDUP\n";
-    env.commit(&[("unique.txt", unique_orig), ("ambig.txt", ambig_orig)])
-        .await;
+    let user_orig = "old";
+    let user_next = "my new text";
+    env.commit(&[
+        ("unique.txt", unique_orig),
+        ("ambig.txt", ambig_orig),
+        ("user.txt", user_orig),
+    ])
+    .await;
     let sid = "hunks";
     env.service
         .ensure(sid, env.repo.root.as_path())
@@ -492,12 +498,14 @@ async fn hunk_diffs_rebuild_only_when_unambiguous_and_never_write_a_fragment() {
         .unwrap();
     let unique_p = env.file("unique.txt");
     let ambig_p = env.file("ambig.txt");
+    let user_p = env.file("user.txt");
     let gate = HookedGate::new(env.service.clone(), sid, env.repo.root.as_path().to_owned());
-    let (up, ap) = (unique_p.clone(), ambig_p.clone());
-    gate.write_before("c_unique", move || {
+    let (up, ap, usp) = (unique_p.clone(), ambig_p.clone(), user_p.clone());
+    gate.write_after_before("c_unique", move || {
         std::fs::write(&up, unique_next).unwrap()
     });
     gate.write_before("c_ambig", move || std::fs::write(&ap, ambig_next).unwrap());
+    gate.write_before("c_user", move || std::fs::write(&usp, user_next).unwrap());
 
     let scenario = env.scenario(
         sid,
@@ -519,6 +527,13 @@ async fn hunk_diffs_rebuild_only_when_unambiguous_and_never_write_a_fragment() {
                 &ambig_p,
                 json!([{"type": "diff", "path": ambig_p, "oldText": "dup", "newText": "DUP"}]),
             ),
+            edit_call("c_user", "edit_file", &user_p),
+            edit_done(
+                "c_user",
+                "edit_file",
+                &user_p,
+                json!([{"type": "diff", "path": user_p, "oldText": "old", "newText": "new"}]),
+            ),
             end_turn(),
         ],
     );
@@ -537,6 +552,7 @@ async fn hunk_diffs_rebuild_only_when_unambiguous_and_never_write_a_fragment() {
             vec![
                 unique_p.to_string_lossy().into_owned(),
                 ambig_p.to_string_lossy().into_owned(),
+                user_p.to_string_lossy().into_owned(),
             ],
         )
         .await
@@ -553,14 +569,21 @@ async fn hunk_diffs_rebuild_only_when_unambiguous_and_never_write_a_fragment() {
         .iter()
         .find(|f| f.relative == "ambig.txt")
         .unwrap();
+    let user_file = status
+        .files
+        .iter()
+        .find(|f| f.relative == "user.txt")
+        .unwrap();
     assert!(unique_file.exact && unique_file.undoable, "{unique_file:?}");
     assert!(!ambig_file.undoable, "{ambig_file:?}");
+    assert!(!user_file.undoable, "{user_file:?}");
     env.service
         .undo(sid, &cwd, Some("unique.txt"), None)
         .await
         .unwrap();
     assert_eq!(env.read("unique.txt").as_deref(), Some(unique_orig));
     assert_eq!(env.read("ambig.txt").as_deref(), Some(ambig_next));
+    assert_eq!(env.read("user.txt").as_deref(), Some(user_next));
 }
 
 #[tokio::test]

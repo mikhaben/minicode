@@ -145,12 +145,14 @@ fn state_mode(primary: &State, fallback: &State) -> Option<u32> {
     }
 }
 
-fn is_missing_or_empty(state: &State) -> bool {
-    match state {
-        State::Missing => true,
-        State::Contents { bytes, .. } => bytes.is_empty(),
-        State::Skipped => false,
+fn find_unique_overlapping(haystack: &str, needle: &str) -> Option<usize> {
+    let first = haystack.find(needle)?;
+    let step = haystack[first..].chars().next()?.len_utf8();
+    let rest_start = first + step;
+    if rest_start < haystack.len() && haystack[rest_start..].contains(needle) {
+        return None;
     }
+    Some(first)
 }
 
 fn rebuild_from_hunks(diffs: &[DiffHunk], live: &State, mode: Option<u32>) -> Option<State> {
@@ -164,11 +166,7 @@ fn rebuild_from_hunks(diffs: &[DiffHunk], live: &State, mode: Option<u32>) -> Op
         if hunk.new.is_empty() {
             return None;
         }
-        let mut matches = live_text.match_indices(&hunk.new);
-        let (start, _) = matches.next()?;
-        if matches.next().is_some() {
-            return None;
-        }
+        let start = find_unique_overlapping(live_text, &hunk.new)?;
         spans.push((start, start + hunk.new.len(), old));
     }
     spans.sort_by_key(|(start, _, _)| *start);
@@ -190,7 +188,7 @@ pub(crate) fn resolve_acp_diff(
     diffs: &[DiffHunk],
     pre: &State,
     live: &State,
-    known_prior: Option<&State>,
+    proven_prior: Option<&State>,
 ) -> AcpDiffResolution {
     let Some(last) = diffs.last() else {
         return AcpDiffResolution {
@@ -214,63 +212,64 @@ pub(crate) fn resolve_acp_diff(
                 no_receipt: false,
             },
             None => {
-                if is_missing_or_empty(pre) {
+                if matches!(pre, State::Missing) {
                     AcpDiffResolution {
-                        before: pre.clone(),
+                        before: State::Missing,
                         after: live.clone(),
                         changed_outside: false,
                         no_receipt: false,
                     }
-                } else if pre.same(live) {
-                    match known_prior {
-                        Some(prior) if is_missing_or_empty(prior) => AcpDiffResolution {
-                            before: prior.clone(),
-                            after: live.clone(),
-                            changed_outside: false,
-                            no_receipt: false,
-                        },
-                        Some(prior) => AcpDiffResolution {
-                            before: prior.clone(),
-                            after: live.clone(),
-                            changed_outside: false,
-                            no_receipt: true,
-                        },
-                        None => AcpDiffResolution {
+                } else {
+                    match proven_prior {
+                        Some(State::Missing) => AcpDiffResolution {
                             before: State::Missing,
                             after: live.clone(),
                             changed_outside: false,
                             no_receipt: false,
                         },
-                    }
-                } else {
-                    AcpDiffResolution {
-                        before: pre.clone(),
-                        after: live.clone(),
-                        changed_outside: false,
-                        no_receipt: false,
+                        Some(State::Contents {
+                            bytes,
+                            mode: prior_mode,
+                        }) if bytes.is_empty() => AcpDiffResolution {
+                            before: State::Contents {
+                                bytes: Vec::new(),
+                                mode: prior_mode.or(mode),
+                            },
+                            after: live.clone(),
+                            changed_outside: false,
+                            no_receipt: false,
+                        },
+                        _ => AcpDiffResolution {
+                            before: State::Skipped,
+                            after: live.clone(),
+                            changed_outside: false,
+                            no_receipt: true,
+                        },
                     }
                 }
             }
         };
     }
-    if let Some(rebuilt) = rebuild_from_hunks(diffs, live, mode) {
-        if !pre.same(live) && !pre.same(&rebuilt) {
+    if !pre.same(live)
+        && let Some(rebuilt) = rebuild_from_hunks(diffs, live, mode)
+    {
+        if pre.same(&rebuilt) {
             return AcpDiffResolution {
                 before: pre.clone(),
                 after: live.clone(),
-                changed_outside: true,
-                no_receipt: true,
+                changed_outside: false,
+                no_receipt: false,
             };
         }
         return AcpDiffResolution {
-            before: rebuilt,
+            before: pre.clone(),
             after: live.clone(),
-            changed_outside: false,
-            no_receipt: false,
+            changed_outside: true,
+            no_receipt: true,
         };
     }
     let before = if pre.same(live) {
-        known_prior.cloned().unwrap_or(State::Skipped)
+        State::Skipped
     } else {
         pre.clone()
     };
