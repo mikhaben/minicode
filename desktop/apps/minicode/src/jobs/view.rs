@@ -349,6 +349,13 @@ impl JobsView {
         self.remote_agents_snapshot_seen
     }
 
+    #[cfg(test)]
+    pub(super) fn set_test_history(&mut self, jobs: Vec<Job>, cx: &mut Context<Self>) {
+        self.history_task = None;
+        self.history_jobs = jobs;
+        cx.notify();
+    }
+
     fn load_history(&mut self, cx: &mut Context<Self>) {
         let jobs_req = self.machine.request::<JobsList>(
             JobsListParams {
@@ -666,6 +673,8 @@ impl JobsView {
     }
 
     fn render_job_row(&self, job: &Job, cx: &Context<Self>) -> AnyElement {
+        #[cfg(test)]
+        gpui::frame_stats::count("Jobs sidebar job rows built");
         let select_id = job.id.clone();
         let stop_id = job.id.clone();
         JobRow {

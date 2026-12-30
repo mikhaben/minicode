@@ -328,6 +328,100 @@ fn log_buffer_matches_exact_tail_past_200_lines_and_4_mib_without_double_countin
 }
 
 #[gpui::test]
+fn jobs_sidebar_materializes_visible_rows_and_reaches_old_filtered_history(
+    cx: &mut gpui::TestAppContext,
+) {
+    use std::{cell::Cell, rc::Rc};
+
+    use crate::scope::MachineScope;
+    use gpui::{ScrollDelta, ScrollWheelEvent, point, px, size};
+
+    let fixture = crate::settings::flow_tests::Fixture::new(cx);
+    let (view, cx) = cx.add_window_view(|_, cx| super::JobsView::new(fixture.machine.clone(), cx));
+    cx.simulate_window_resize(cx.window_handle(), size(px(1000.), px(360.)));
+    crate::settings::flow_tests::until(cx, "initial jobs feed settles", |cx| {
+        view.read(cx).active.is_some() && view.read(cx).remote_agents_snapshot_seen()
+    });
+
+    let mut active = super::capture_tests::populated_state();
+    active.recent.clear();
+    active.queued = (1..=72)
+        .map(|pos| {
+            let mut job = sample_job(&format!("busy-{pos}"), JobStatus::Queued, JobRole::Local);
+            job.queue_position = Some(pos);
+            job
+        })
+        .collect();
+    let make_history = |prefix: &'static str, role: JobRole, count| {
+        (0..count).map(move |index| {
+            let mut job = sample_job(&format!("{prefix}-{index:03}"), JobStatus::Ended, role);
+            job.ended_at = Some(10_000 - index);
+            job.outcome = Some(JobOutcome::Exited { code: 0 });
+            job
+        })
+    };
+    let history = make_history("local-history", JobRole::Local, 200)
+        .chain(make_history("remote-history", JobRole::Origin, 80))
+        .collect();
+
+    let peak = Rc::new(Cell::new(0));
+    let observed = peak.clone();
+    gpui::frame_stats::enable();
+    gpui::frame_stats::observe_draws(move |_, _, _, counts, _| {
+        if let Some((_, count)) = counts
+            .iter()
+            .find(|(name, _)| *name == "Jobs sidebar job rows built")
+        {
+            observed.set(observed.get().max(*count));
+        }
+    });
+    view.update(cx, |view, cx| {
+        view.apply_active_state(active, cx);
+        view.set_test_history(history, cx);
+    });
+    minicode_ui::settled::bounds(cx, "job-sidebar");
+    gpui::frame_stats::stop_observing_draws();
+    let built = peak.get();
+    eprintln!("Jobs sidebar peak job rows built per frame: {built}");
+    assert!(
+        (1..=72).contains(&built),
+        "built {built} job rows in one 360 px window draw with 354 records"
+    );
+
+    view.update(cx, |view, cx| {
+        view.select_scope(MachineScope::One(Some("env-remote".into())), cx);
+    });
+    let sidebar = minicode_ui::settled::bounds(cx, "job-sidebar");
+    minicode_ui::settled::bounds(cx, "jobs-row-remote-history-000");
+    cx.simulate_event(ScrollWheelEvent {
+        position: sidebar.center(),
+        delta: ScrollDelta::Pixels(point(px(0.), px(-10_000.))),
+        ..Default::default()
+    });
+    minicode_ui::settled::click(cx, "jobs-row-remote-history-079");
+    assert_eq!(
+        view.read_with(cx, |view, _| view.selected_job().map(|job| job.id.clone()))
+            .as_deref(),
+        Some("remote-history-079"),
+    );
+    assert!(cx.debug_bounds("jobs-row-busy-1").is_none());
+}
+
+#[gpui::test]
+fn jobs_sidebar_requests_all_retained_summaries(cx: &mut gpui::TestAppContext) {
+    let fixture = crate::settings::flow_tests::Fixture::new(cx);
+    let (_view, cx) = cx.add_window_view(|_, cx| super::JobsView::new(fixture.machine.clone(), cx));
+    crate::settings::flow_tests::until(cx, "Jobs requests retained history", |_| {
+        !fixture.calls("jobs.list").is_empty()
+    });
+    let calls = fixture.calls("jobs.list");
+    assert!(
+        calls[0]["params"]["limit"].is_null(),
+        "history must leave room for every retained job even with a busy queue: {calls:?}"
+    );
+}
+
+#[gpui::test]
 fn jobs_view_clicks_real_stop_and_discard_buttons_and_hides_stop_on_ended(
     cx: &mut gpui::TestAppContext,
 ) {
