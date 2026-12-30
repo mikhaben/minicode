@@ -41,6 +41,7 @@ use minicode_protocol::sessions::RequestId;
 const SETUP_TIMEOUT: Duration = Duration::from_secs(90);
 const PROMPT_ACK_TIMEOUT: Duration = Duration::from_secs(300);
 const CLOSE_TIMEOUT: Duration = Duration::from_millis(500);
+const DRAIN_TIMEOUT: Duration = Duration::from_secs(5);
 
 const NAME: &str = "Antigravity ACP server";
 const COMPACT_COMMAND: &str = "/compact";
@@ -539,11 +540,13 @@ impl HarnessSession for AcpSession {
         request: RequestId,
         reply: InteractionReply,
     ) -> Result<(), HarnessError> {
-        let reply = self.shared.core().reply_interaction(&request, &reply)?;
+        let sent = {
+            let mut core = self.shared.core();
+            let reply = core.reply_interaction(&request, &reply)?;
+            lock(&self.shared.gates).on_user_reply(reply.approval, reply.rpc, reply.answer)
+        };
         self.shared.flush();
-        lock(&self.shared.gates)
-            .on_user_reply(reply.approval, reply.rpc, reply.answer)
-            .map_err(|()| HarnessError::Closed)
+        sent.map_err(|()| HarnessError::Closed)
     }
 
     async fn close(&self) -> ExitReceipt {
@@ -876,7 +879,7 @@ impl Codec for AcpCodec {
             }
             Input::Notification(method, params) => {
                 if method == "session/update" {
-                    let (stopped, tool_update) = {
+                    let stopped = {
                         let mut core = shared.core();
                         let forward = !core.muted
                             && acp::str_field(&params, "sessionId") == core.session.as_deref()
@@ -887,19 +890,21 @@ impl Codec for AcpCodec {
                                 )
                             });
                         core.update(&params, now_ms());
+                        if forward && let Some(update) = params.get("update") {
+                            lock(&shared.gates).on_tool_update(update);
+                        }
                         let stopped = core
                             .stop_if_mode_unenforced(Instant::now())
                             .map(|answers| (core.session.clone(), answers));
-                        (stopped, forward)
+                        if stopped.is_some() {
+                            lock(&shared.gates).cancel_open();
+                        }
+                        stopped
                     };
-                    if tool_update && let Some(update) = params.get("update") {
-                        lock(&shared.gates).on_tool_update(update);
-                    }
                     if let Some((session, answers)) = stopped {
                         for (rpc, answer) in answers {
                             let _ = shared.rpc.respond(&rpc, answer);
                         }
-                        lock(&shared.gates).cancel_open();
                         if let Some(session) = session {
                             let _ = shared
                                 .rpc
@@ -910,20 +915,22 @@ impl Codec for AcpCodec {
             }
             Input::Request(id, method, params) => match method.as_str() {
                 "session/request_permission" => {
-                    let reply = shared.core().permission(id.clone(), &params);
+                    let mut core = shared.core();
+                    let reply = core.permission(id.clone(), &params);
                     let tool = params.get("toolCall").unwrap_or(&Value::Null);
+                    let mut gates = lock(&shared.gates);
                     match reply {
                         PermissionReply::Answer(answer)
                             if answer.pointer("/outcome/outcome").and_then(Value::as_str)
                                 == Some("selected") =>
                         {
-                            lock(&shared.gates).on_auto_allow(tool, id, answer);
+                            gates.on_auto_allow(tool, id, answer);
                         }
                         PermissionReply::Answer(answer) => {
-                            lock(&shared.gates).on_refused_permission(tool, id, answer);
+                            gates.on_refused_permission(tool, id, answer);
                         }
                         PermissionReply::Asked => {
-                            lock(&shared.gates).on_ask_permission(tool);
+                            gates.on_ask_permission(tool);
                         }
                     }
                 }
@@ -956,6 +963,10 @@ impl Codec for AcpCodec {
     fn reaping(&mut self) {
         self.copy = None;
         self.shared.rpc.close();
+    }
+
+    async fn draining(&mut self) {
+        let _ = tokio::time::timeout(DRAIN_TIMEOUT, gates::drain(&self.shared.gates)).await;
     }
 
     fn exited(&mut self, exit: ExitInfo, stopped: bool, tail: &Tail) -> Option<Vec<HarnessSignal>> {

@@ -1,5 +1,4 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use serde_json::Value;
@@ -27,6 +26,12 @@ const EDIT_PATH_KEYS: [&str; 12] = [
     "dst",
 ];
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ReplyState {
+    Pending,
+    Sent,
+}
+
 enum Job {
     Before {
         call: GateCall,
@@ -36,7 +41,7 @@ enum Job {
         rpc: RpcId,
         answer: Value,
         granted: bool,
-        replied: Arc<AtomicBool>,
+        state: Arc<Mutex<ReplyState>>,
         cancel: CancellationToken,
     },
     After {
@@ -52,11 +57,12 @@ enum Job {
 
 struct PendingReply {
     rpc: RpcId,
-    replied: Arc<AtomicBool>,
+    state: Arc<Mutex<ReplyState>>,
 }
 
 struct OpenCall {
     paths: Vec<String>,
+    waiting_permission: bool,
     pending_reply: Option<PendingReply>,
     cancel: CancellationToken,
 }
@@ -136,6 +142,10 @@ impl GateTracker {
             let _ = self.rpc.respond(&rpc, answer);
             return;
         };
+        if self.finished.contains(call_id) {
+            let _ = self.rpc.respond(&rpc, acp::cancelled_outcome());
+            return;
+        }
         if !is_edit_tool(tool) {
             let _ = self.rpc.respond(&rpc, answer);
             return;
@@ -149,10 +159,11 @@ impl GateTracker {
             self.ensure_open(call_id, paths);
         }
         if let Some(call) = self.open.get_mut(call_id) {
-            let replied = Arc::new(AtomicBool::new(false));
+            let state = Arc::new(Mutex::new(ReplyState::Pending));
+            call.waiting_permission = false;
             call.pending_reply = Some(PendingReply {
                 rpc: rpc.clone(),
-                replied: Arc::clone(&replied),
+                state: Arc::clone(&state),
             });
             let cancel = call.cancel.clone();
             self.enqueue(Job::Allow {
@@ -160,7 +171,7 @@ impl GateTracker {
                 rpc,
                 answer,
                 granted: false,
-                replied,
+                state,
                 cancel,
             });
         } else {
@@ -175,12 +186,19 @@ impl GateTracker {
         let Some(call_id) = str_field(tool, "toolCallId") else {
             return;
         };
-        if self.open.contains_key(call_id) || self.finished.contains(call_id) {
+        if self.finished.contains(call_id) {
+            return;
+        }
+        if let Some(call) = self.open.get_mut(call_id) {
+            call.waiting_permission = true;
             return;
         }
         let paths = edit_paths(tool);
         if !paths.is_empty() {
             self.ensure_open(call_id, paths);
+            if let Some(call) = self.open.get_mut(call_id) {
+                call.waiting_permission = true;
+            }
         }
     }
 
@@ -219,11 +237,16 @@ impl GateTracker {
             }
             return sent;
         }
+        if self.finished.contains(&call_id) {
+            let _ = self.rpc.respond(&rpc, acp::cancelled_outcome());
+            return Ok(());
+        }
         if let Some(call) = self.open.get_mut(&call_id) {
-            let replied = Arc::new(AtomicBool::new(false));
+            let state = Arc::new(Mutex::new(ReplyState::Pending));
+            call.waiting_permission = false;
             call.pending_reply = Some(PendingReply {
                 rpc: rpc.clone(),
-                replied: Arc::clone(&replied),
+                state: Arc::clone(&state),
             });
             let cancel = call.cancel.clone();
             self.enqueue(Job::Allow {
@@ -231,7 +254,7 @@ impl GateTracker {
                 rpc,
                 answer,
                 granted: true,
-                replied,
+                state,
                 cancel,
             });
             return Ok(());
@@ -239,25 +262,52 @@ impl GateTracker {
         self.rpc.respond(&rpc, answer).map_err(|_| ())
     }
 
-    pub(super) fn cancel_open(&mut self) {
-        let open = std::mem::take(&mut self.open);
-        for (call_id, call) in open {
-            self.finished.insert(call_id.clone());
-            call.cancel.cancel();
-            if let Some(pending) = call.pending_reply
-                && !pending.replied.swap(true, Ordering::SeqCst)
+    fn has_unsent_permission(call: &OpenCall) -> bool {
+        call.waiting_permission
+            || call
+                .pending_reply
+                .as_ref()
+                .is_some_and(|pending| *lock(&pending.state) == ReplyState::Pending)
+    }
+
+    fn close_call(&mut self, call_id: String, call: OpenCall) {
+        self.finished.insert(call_id.clone());
+        call.cancel.cancel();
+        if let Some(pending) = call.pending_reply {
+            let mut state = lock(&pending.state);
+            if *state == ReplyState::Pending
+                && self
+                    .rpc
+                    .respond(&pending.rpc, acp::cancelled_outcome())
+                    .is_ok()
             {
-                let _ = self.rpc.respond(&pending.rpc, acp::cancelled_outcome());
+                *state = ReplyState::Sent;
             }
-            self.enqueue(Job::Closed {
-                call_id,
-                end: CallEnd::Failed,
-            });
+        }
+        self.enqueue(Job::Closed {
+            call_id,
+            end: CallEnd::Failed,
+        });
+    }
+
+    pub(super) fn cancel_open(&mut self) {
+        let cancel_ids: Vec<String> = self
+            .open
+            .iter()
+            .filter_map(|(id, call)| Self::has_unsent_permission(call).then(|| id.clone()))
+            .collect();
+        for call_id in cancel_ids {
+            if let Some(call) = self.open.remove(&call_id) {
+                self.close_call(call_id, call);
+            }
         }
     }
 
     fn start_drain(&mut self) -> Option<oneshot::Receiver<()>> {
-        self.cancel_open();
+        let open = std::mem::take(&mut self.open);
+        for (call_id, call) in open {
+            self.close_call(call_id, call);
+        }
         self.finished.clear();
         let tx = self.tx.as_ref()?;
         let (done, wait) = oneshot::channel();
@@ -278,6 +328,7 @@ impl GateTracker {
             call_id.to_owned(),
             OpenCall {
                 paths,
+                waiting_permission: false,
                 pending_reply: None,
                 cancel: CancellationToken::new(),
             },
@@ -301,7 +352,7 @@ async fn worker(edits: Arc<dyn EditGate>, rpc: RpcClient, mut rx: mpsc::Unbounde
                 rpc: id,
                 answer,
                 granted,
-                replied,
+                state,
                 cancel,
             } => {
                 if cancel.is_cancelled() {
@@ -310,8 +361,12 @@ async fn worker(edits: Arc<dyn EditGate>, rpc: RpcClient, mut rx: mpsc::Unbounde
                 if granted {
                     run(&*edits, GateOp::Granted(call_id)).await;
                 }
-                if !cancel.is_cancelled() && !replied.swap(true, Ordering::SeqCst) {
-                    let _ = rpc.respond(&id, answer);
+                let mut reply = lock(&state);
+                if !cancel.is_cancelled()
+                    && *reply == ReplyState::Pending
+                    && rpc.respond(&id, answer).is_ok()
+                {
+                    *reply = ReplyState::Sent;
                 }
             }
             Job::After { call_id, receipts } => {
@@ -424,11 +479,11 @@ pub(super) fn diff_receipts(update: &Value, fallback_paths: &[String]) -> Vec<Ed
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Mutex as StdMutex;
     use async_trait::async_trait;
     use minicode_harness::shared::jsonrpc::RpcOptions;
-    use tokio::io::AsyncReadExt;
     use serde_json::json;
+    use std::sync::Mutex as StdMutex;
+    use tokio::io::AsyncReadExt;
 
     use super::*;
 
@@ -446,10 +501,7 @@ mod tests {
                 .push(format!("before:{}", call.call_id));
         }
         async fn granted(&self, call_id: &str) {
-            self.ops
-                .lock()
-                .unwrap()
-                .push(format!("granted:{call_id}"));
+            self.ops.lock().unwrap().push(format!("granted:{call_id}"));
         }
         async fn after(&self, call_id: &str, receipts: Vec<EditReceipt>) {
             self.ops
@@ -466,9 +518,9 @@ mod tests {
         async fn receipts(&self, _receipts: Vec<EditReceipt>) {}
     }
 
-    fn test_rpc(buf: usize) -> (RpcClient, tokio::io::DuplexStream) {
+    fn test_rpc(buf: usize) -> (RpcClient, tokio::io::DuplexStream, tokio::io::DuplexStream) {
         let (stdin_w, stdin_r) = tokio::io::duplex(buf);
-        let (_stdout_w, stdout_r) = tokio::io::duplex(64);
+        let (stdout_w, stdout_r) = tokio::io::duplex(64);
         let (rpc, _incoming) = RpcClient::start(
             stdin_w,
             stdout_r,
@@ -478,7 +530,7 @@ mod tests {
                 incoming_capacity: 64,
             },
         );
-        (rpc, stdin_r)
+        (rpc, stdin_r, stdout_w)
     }
 
     async fn read_written(mut reader: tokio::io::DuplexStream) -> Vec<Value> {
@@ -493,7 +545,7 @@ mod tests {
     #[tokio::test]
     async fn cancelled_call_is_never_reopened_or_answered_with_allow() {
         let spy = Arc::new(SpyGate::default());
-        let (rpc, reader) = test_rpc(16_384);
+        let (rpc, reader, stdout) = test_rpc(16_384);
         let tracker = Mutex::new(GateTracker::new(Some(spy.clone()), rpc.clone()));
 
         let auto_tool = json!({
@@ -533,25 +585,24 @@ mod tests {
         drop(tracker);
         rpc.close();
         drop(rpc);
-        let frames = tokio::time::timeout(
-            std::time::Duration::from_secs(2),
-            read_written(reader),
-        )
-        .await
-        .expect("rpc stdin closed");
+        drop(stdout);
+        let frames = tokio::time::timeout(std::time::Duration::from_secs(2), read_written(reader))
+            .await
+            .expect("rpc stdin closed");
         assert!(
-            !frames
-                .iter()
-                .any(|f| f.pointer("/result/outcome/outcome").and_then(Value::as_str) == Some("selected")),
+            !frames.iter().any(
+                |f| f.pointer("/result/outcome/outcome").and_then(Value::as_str)
+                    == Some("selected")
+            ),
             "cancelled edit calls were answered with Allow: {frames:#?}"
         );
     }
 
     #[tokio::test]
     async fn stop_keeps_running_edit_open_for_in_transit_receipt_while_cancelling_waiting_permission()
-    {
+     {
         let spy = Arc::new(SpyGate::default());
-        let (rpc, _reader) = test_rpc(16_384);
+        let (rpc, _reader, _stdout) = test_rpc(16_384);
         let tracker = Mutex::new(GateTracker::new(Some(spy.clone()), rpc.clone()));
 
         let running_edit = json!({
@@ -598,7 +649,7 @@ mod tests {
     #[tokio::test]
     async fn failed_rpc_enqueue_keeps_reply_unmarked_so_cancel_still_owns_it() {
         let spy = Arc::new(SpyGate::default());
-        let (rpc, mut reader) = test_rpc(64);
+        let (rpc, mut reader, stdout) = test_rpc(16);
         let tracker = Mutex::new(GateTracker::new(Some(spy.clone()), rpc.clone()));
 
         let tool = json!({
@@ -608,6 +659,12 @@ mod tests {
             "status": "in_progress",
             "locations": [{"path": "/repo/a.txt"}]
         });
+        rpc.notify(
+            "filler",
+            Some(json!({"p": "0123456789abcdef0123456789abcdef"})),
+        )
+        .expect("first filler");
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
         let mut filled = 0;
         for _ in 0..300 {
             if rpc.notify("filler", Some(json!({"p": "x"}))).is_err() {
@@ -615,7 +672,10 @@ mod tests {
             }
             filled += 1;
         }
-        assert!(filled > 0);
+        assert!(
+            filled > 0 && filled < 300,
+            "expected full queue, filled={filled}"
+        );
         let (barrier_tx, barrier_rx) = oneshot::channel();
         {
             let mut gates = lock(&tracker);
@@ -638,6 +698,7 @@ mod tests {
         drop(tracker);
         rpc.close();
         drop(rpc);
+        drop(stdout);
         let raw = tokio::time::timeout(std::time::Duration::from_secs(2), read_task)
             .await
             .expect("reader finished")
@@ -653,7 +714,10 @@ mod tests {
                         == Some("cancelled")
             }),
             "failed Allow enqueue wrongly marked reply sent, leaving id 42 unanswered on cancel: {:?}",
-            frames.iter().filter(|f| f.get("id").is_some()).collect::<Vec<_>>()
+            frames
+                .iter()
+                .filter(|f| f.get("id").is_some())
+                .collect::<Vec<_>>()
         );
     }
 

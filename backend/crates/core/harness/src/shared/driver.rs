@@ -62,6 +62,10 @@ pub trait Codec: Send {
 
     fn reaping(&mut self) {}
 
+    fn draining(&mut self) -> impl Future<Output = ()> + Send {
+        async {}
+    }
+
     fn exited(&mut self, exit: ExitInfo, stopped: bool, tail: &Tail) -> Option<Vec<HarnessSignal>>;
 }
 
@@ -141,6 +145,7 @@ pub async fn drive<C: Codec>(driven: Driven, mut codec: C) {
             }
         }
     };
+    codec.draining().await;
     let Some(last) = codec.exited(exit, stopped, &tail) else {
         return;
     };
