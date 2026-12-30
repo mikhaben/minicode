@@ -120,3 +120,14 @@ it("refuses forking empty, running, needs-input, sending and MiniBot sessions wi
     wire: { code: "unsupported", reason: "fork_unsupported" },
   });
 });
+
+it("keeps an Off child's agentMode while dropping its parent link", async () => {
+  const scheduler = createManualScheduler();
+  const host = createMockHost({ scenario: "agents", scheduler, validate: createWireValidator() });
+  await host.call("sessions.cancel", { sessionId: "agent-docs-updater", runId: "run-agent-docs-updater" });
+  scheduler.advance(0);
+  const receipt = await host.call("sessions.fork", { sessionId: "agent-docs-updater" }, { commandId: "fork-off-child" });
+  const forked = readSession(host, scheduler, receipt.sessionId);
+  expect(forked.agentMode).toBe("off");
+  expect(forked.session.parentSessionId).toBeUndefined();
+});

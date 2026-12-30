@@ -553,7 +553,7 @@ export const turnMethods = {
       projectId: source.projectId,
       revision: 0,
       status: "idle",
-      ...(source.session.parentSessionId ? { agentMode: "orchestrate" } : source.agentMode ? { agentMode: source.agentMode } : {}),
+      ...(source.agentMode ? { agentMode: source.agentMode } : {}),
       ...(source.objectives?.length ? { objectives: structuredClone(source.objectives) } : {}),
       createdAt: now,
       updatedAt: now,

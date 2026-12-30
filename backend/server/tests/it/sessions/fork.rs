@@ -6,9 +6,9 @@ use minicode_integrations::antigravity;
 use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_kernel::{Clock, CommandId, SessionId};
 use minicode_protocol::sessions::{
-    Block, CommandReceipt, HostSession, ImageBlock, ImageRef, RequestId, RuntimeMode,
-    SessionDeleteParams, SessionForkParams, SessionStatus, SessionsConfigure, SessionsCreate,
-    SessionsDelete, SessionsDraft, SessionsFork, SessionsSend,
+    AgentModeSetting, Block, CommandReceipt, HostSession, ImageBlock, ImageRef, RequestId,
+    RuntimeMode, SessionDeleteParams, SessionForkParams, SessionStatus, SessionsConfigure,
+    SessionsCreate, SessionsDelete, SessionsDraft, SessionsFork, SessionsSend,
 };
 use minicode_protocol::{AppId, Method};
 use minicode_runtime::backend::blobs::Blobs;
@@ -847,4 +847,58 @@ async fn fork_of_a_fork_before_any_turn_carries_original_history_after_original_
 
     check.assert_clean();
     drop(host);
+}
+
+#[tokio::test]
+async fn fork_of_off_child_drops_parent_link_and_keeps_off_agent_mode() {
+    let harness = ScriptedHarness::new(Vec::new())
+        .then(vec![submit(), reply("Child answer."), completed()])
+        .then(vec![submit(), reply("Fork answer."), completed()]);
+    let engine = Engine::start(harness).await;
+    let orig_id = engine
+        .command(
+            SessionsCreate::NAME,
+            "create-off-child",
+            json!({
+                "projectId": engine.fixture.project.id,
+                "harness": "claude",
+                "model": "claude:sonnet-5",
+                "runtimeMode": "supervised",
+                "agentMode": "off",
+            }),
+        )
+        .await
+        .unwrap()
+        .session_id;
+    engine
+        .send(&orig_id, "child-t1", "Work alone")
+        .await
+        .unwrap();
+    engine.until(&orig_id, "child t1", idle_with(1)).await;
+    let mut stored = engine.fixture.find(&orig_id).await.unwrap();
+    stored.session.parent_session_id = Some("parent-1".to_owned());
+    engine
+        .fixture
+        .save(&stored, None, fields(), SaveEvent::Changed)
+        .await;
+    let fixture = engine.stop().await;
+    let engine = Engine::boot(
+        fixture,
+        ScriptedHarness::new(Vec::new()).then(vec![submit(), reply("Fork answer."), completed()]),
+        Clock::system(),
+    )
+    .await;
+
+    let forked_id = fork(&engine, "fork-off-child", &orig_id)
+        .await
+        .unwrap()
+        .session_id;
+    let forked = engine.fixture.find(&forked_id).await.unwrap();
+    assert_eq!(forked.agent_mode, Some(AgentModeSetting::Off));
+    assert!(forked.session.parent_session_id.is_none());
+    assert_eq!(
+        minicode_sessions::agents::AgentMode::grant(forked.agent_mode),
+        Some(minicode_sessions::agents::AgentMode::Own)
+    );
+    engine.stop().await;
 }

@@ -6,8 +6,8 @@ use minicode_kernel::SessionId;
 use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_protocol::AppId;
 use minicode_protocol::sessions::{
-    AgentModeSetting, Attributes, Block, HandoffReason, HostSession, NoticeKind, Session,
-    SessionHandoff, SessionStatus, TurnState, UserBlock,
+    Attributes, Block, HandoffReason, HostSession, NoticeKind, Session, SessionHandoff,
+    SessionStatus, TurnState, UserBlock,
 };
 use minicode_runtime::blobs::BlobId;
 use minicode_transcript::handoff::ended_turn_messages;
@@ -103,11 +103,6 @@ pub(crate) fn admit_fork(
     let (blocks, blobs) = copy_blocks(&source.session.blocks);
     let title = forked_title(state, &source.session);
     let (handoff, fork_source) = continuation(current, &blocks);
-    let agent_mode = if source.session.parent_session_id.is_some() {
-        Some(AgentModeSetting::Orchestrate)
-    } else {
-        source.agent_mode
-    };
     let next = HostSession {
         project_id: source.project_id.clone(),
         app: source.app,
@@ -115,7 +110,7 @@ pub(crate) fn admit_fork(
         revision: 1,
         run_id: None,
         status: SessionStatus::Idle,
-        agent_mode,
+        agent_mode: source.agent_mode,
         objectives: source.objectives.clone(),
         created_at: now,
         updated_at: now,
