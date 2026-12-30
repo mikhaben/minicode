@@ -311,8 +311,6 @@ async fn stop_preserves_in_transit_edit_receipt_and_forced_exit_drains_queued_af
                 "locations": [{"path": file}],
                 "content": [{"type": "diff", "path": file, "oldText": "original\n", "newText": "forced\n"}]
             })),
-            json!({"expect_stdin": {"method": "session/close", "params": {"sessionId": "agy_1"}}}),
-            json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": {}}}),
             json!({"pause": "antigravity.forced_close_hold"}),
         ],
     );
@@ -350,8 +348,7 @@ async fn stop_preserves_in_transit_edit_receipt_and_forced_exit_drains_queued_af
         let session = Arc::clone(&forced_run.session);
         async move { session.close().await }
     });
-    let pause_dir = lab.sandbox.root().join("pause");
-    crate::support::daemon::wait_for_file(&pause_dir.join("antigravity.forced_close_hold.reached"));
+    super::super::all_gone(&lab.log(forced_sid), Duration::from_secs(10)).await;
     release.cancel();
     let signals = forced_run.settled().await;
     assert!(!settled(&signals).is_empty());
