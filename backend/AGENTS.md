@@ -27,12 +27,12 @@ Use rustup's pinned toolchain, `--locked`, and `PATH=/opt/homebrew/opt/rustup/bi
 
 - `heavy -- cargo xtask check` is the integrated gate: source policy, fmt, Clippy, nextest, orphan scans and architecture. Source policy reuses `../scripts/check-code-standards.mjs --rust --backend`; it requires Node but no phone dependency install.
 - `cargo xtask check-architecture` checks the declarative layer/config rules without running the app.
-- While working on one crate, run only its tests: `MINICODE_TEST=1 cargo nextest run -p <crate> --locked --no-tests fail -E '<filter>'`. This builds that crate and what it uses, not its dependents.
+- While working on one crate, run only its tests: `MINICODE_TEST=1 cargo nextest run -p <crate> --locked --no-tests fail -E '<filter>'`. This builds that crate and what it uses, not its dependents. Leave out target flags such as `--test` and `--lib`: they skip the crate's example programs, which some of its tests start.
 - Tests under `server/tests/it/` link every crate. Run them once per finished change with `MINICODE_TEST=1 cargo nextest run --workspace --locked --no-tests fail -E '<filter>'`; `--workspace` reuses the gate's build, while `-p minicode-host` compiles some dependencies again.
 - A crate that compiles alone can still break its dependents, and `-p` can select fewer dependency features. The integrated gate covers both.
 - `cargo xtask linux-check` runs the isolated suite in Docker. Its image build is the only network step; the run mounts source/registry read-only and builds offline. Missing registry entries need a separate authorized fetch. Emulated amd64 failures need classification, not attribution by assumption.
 
-Unit names are crate/module paths; integration tests are `minicode-host::it` under `server/tests/it/`. A filter on `test(~client::)` misses the client crate's unit tests; include `binary_id(minicode-client)`. Subscription-step changes also exercise transport and terminals.
+Unit names are crate/module paths. Integration tests that need the real daemon are `minicode-host::it` under `server/tests/it/`; the platform, harness, integrations, git, sessions and agents crates keep their own in `tests/it/` (`<crate>::it`). A filter on `test(~client::)` misses the client crate's unit tests; include `binary_id(minicode-client)`. Subscription-step changes also exercise transport and terminals.
 
 Service-install tests run separately because fixtures record the built host's digest and activation probes compete for macOS executable checks. Do not relink the host or run the native suite alongside them. Only the readiness-budget test uses `MINICODE_FAKE_SERVICE_PAYLOAD=1`; other service tests exercise real isolated payloads through fake managers.
 

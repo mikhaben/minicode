@@ -35,7 +35,7 @@ The mock server's `--scenario demo --fixture showcase --seed <n>` serves the ses
 
 Rendered Vivid-status and attachment-placement regressions are in [the chat proof](../docs/features/chat.md#how-to-prove-it). A saved PNG alone does not assert preservation; those tests inspect painted scenes and layout.
 
-Off-screen visual recipes below name ignored `capture_*` tests and their output variable. From `desktop/`, set that variable to an absolute scratch directory and run `CARGO_INCREMENTAL=0 heavy -- cargo nextest run --locked -p minicode-native --lib --run-ignored only --no-tests fail -E 'test(<capture name>)'`. Substitute the named integration target for `--lib` where specified. Read and inspect the emitted images; successful capture alone is not visual acceptance. Use synthetic fixtures, a managed deadline and the cleanup rules above.
+Off-screen visual recipes below name ignored `capture_*` tests and their output variable. From `desktop/`, set that variable to an absolute scratch directory and run `CARGO_INCREMENTAL=0 heavy -- cargo nextest run --locked -p minicode-native --lib --run-ignored only --no-tests fail -E 'test(<capture name>)'`. Substitute the named integration target for `--lib` where specified. Files, source control, history and the inbox live in their own crates: use `-p minicode-files`, `-p minicode-source-control` or `-p minicode-inbox` for their tests and captures, which build in seconds instead of relinking the app. Read and inspect the emitted images; successful capture alone is not visual acceptance. Use synthetic fixtures, a managed deadline and the cleanup rules above.
 
 ### minicode-widget
 
