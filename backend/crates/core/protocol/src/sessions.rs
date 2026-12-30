@@ -332,7 +332,7 @@ pub struct AgentMessage {
     /// session whose final reply it carries (D422).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub automation: Option<AutomationSender>,
-    /// The detached job whose result this message carries.
+    /// The job this message reports on: a detached job's result, or any job the user stopped.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub job: Option<JobSender>,
 }
@@ -355,7 +355,7 @@ pub struct AutomationSender {
     pub name: String,
 }
 
-/// A detached job as a result message it sent names it.
+/// A job as the message that reports on it names it.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct JobSender {

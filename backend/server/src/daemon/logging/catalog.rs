@@ -825,7 +825,9 @@ pub const EVENTS: &[EventSpec] = &[
     spec("jobs.device_shutdown", Level::WARN, &["udid"]),
     spec("jobs.device_sweep_close", Level::WARN, &["handle"]),
     spec("jobs.device_sweep_offline", Level::WARN, &["handle"]),
+    spec("jobs.log_progress", Level::WARN, &["job_id"]),
     spec("jobs.remote_active_decode", Level::WARN, &["environment"]),
+    spec("jobs.stop_notice", Level::WARN, &["job_id"]),
     spec(
         "machines.remote_agents_decode",
         Level::WARN,

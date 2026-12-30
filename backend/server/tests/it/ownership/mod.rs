@@ -161,6 +161,7 @@ pub const METHODS: &[(&str, Class)] = &[
     ("jobs.finished", Class::Takes(Record::Job)),
     ("jobs.get", Class::Takes(Record::Job)),
     ("jobs.list", Class::ListsOwn),
+    ("jobs.log.append", Class::Takes(Record::Job)),
     ("jobs.log.read", Class::Takes(Record::Job)),
     ("jobs.project.get", Class::MachineWide),
     ("jobs.project.set", Class::MachineWide),

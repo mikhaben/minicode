@@ -205,6 +205,7 @@ impl JobsService {
             live.disconnected_since.remove(job_id);
             live.abandoned_since.remove(job_id);
             live.pending_reconnect_on_boot.remove(job_id);
+            live.log_writers.remove(job_id);
             self.sync_awake_guard(&mut live);
             if let Some(entry) = live.followers.get(job_id) {
                 if let Some(outcome) = record.state.outcome() {

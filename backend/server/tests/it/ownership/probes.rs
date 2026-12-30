@@ -261,6 +261,7 @@ fn params(method: &str, ids: &Ids) -> Value {
         }
         "jobs.files.get" => json!({ "jobId": ids.job, "path": "probe.txt", "offset": 0 }),
         "jobs.started" => json!({ "jobId": ids.job, "pid": 1, "startedAt": "t0" }),
+        "jobs.log.append" => json!({ "jobId": ids.job, "offset": 0, "dataBase64": "" }),
         "jobs.finished" => json!({ "jobId": ids.job, "outcome": { "kind": "exited", "code": 0 } }),
         "devices.active" | "jobs.list" | "remoteAgents.list" => json!({}),
         other => panic!("{other} needs a row in ownership/probes.rs's params"),
