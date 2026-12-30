@@ -389,10 +389,9 @@ impl SessionView {
                 ComposerEvent::OpenMcpSettings => cx.emit(SessionEvent::OpenMcpSettings),
                 ComposerEvent::OpenModelAccounts => cx.emit(SessionEvent::OpenModelAccounts),
                 ComposerEvent::OpenWorktreeSettings => cx.emit(SessionEvent::OpenWorktreeSettings),
-                ComposerEvent::SelectJob(id) => cx.emit(SessionEvent::SelectJob(
-                    view.row_id().to_owned(),
-                    id.clone(),
-                )),
+                ComposerEvent::SelectJob(session, id) => {
+                    cx.emit(SessionEvent::SelectJob(session.clone(), id.clone()))
+                }
                 ComposerEvent::DraftStart(..)
                 | ComposerEvent::SaveDraft { .. }
                 | ComposerEvent::PickMachine { .. } => {}

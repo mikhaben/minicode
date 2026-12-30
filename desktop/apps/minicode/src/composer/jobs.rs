@@ -1,8 +1,13 @@
-use gpui::{AnyElement, Context, IntoElement, Role, Task, Window, div, list, prelude::*, px};
-use minicode_connection::minicode_client::Step;
+use std::collections::HashMap;
+
+use gpui::{
+    AnyElement, Context, Entity, IntoElement, Role, Subscription, Window, div, list, prelude::*, px,
+};
+use minicode_connection::leases::{Lease, Leases};
+use minicode_connection::machines::MachineId;
 use minicode_connection::minicode_protocol::jobs::{
-    Job, JobStatus, JobStopParams, JobsActiveParams, JobsActiveState, JobsActiveTopic, JobsStop,
-    RemoteMachineJobsStatus,
+    Job, JobRole, JobStatus, JobStopParams, JobsActiveParams, JobsActiveState, JobsActiveTopic,
+    JobsStop,
 };
 use minicode_theme::{RADIUS_DESKTOP, Theme};
 use minicode_ui::a11y::Named;
@@ -19,51 +24,163 @@ use super::{Composer, ComposerEvent, plain_button};
 use crate::jobs::row::{JobRow, SESSION_JOB_ROW_HEIGHT as ROW_HEIGHT};
 use crate::jobs::state::{StopRequests, classify_job, is_job_machine_offline};
 use crate::machine::Machine;
+use crate::scope::Scope;
 
 const MAX_POPOVER_HEIGHT: f32 = ROW_HEIGHT * 5. + 8.;
 
 pub(super) struct SessionJobs {
-    jobs: Vec<Job>,
-    remote_machines: Vec<RemoteMachineJobsStatus>,
+    owner: Machine,
+    parent: String,
+    agents: HashMap<MachineId, HashMap<String, String>>,
+    jobs: Vec<SessionJob>,
     active_count: usize,
     list: RowList<String>,
     revision: u64,
-    actions: StopRequests,
+    actions: HashMap<MachineId, StopRequests>,
     open: bool,
     anchor: AnchorSlot,
     focus: ButtonFocus,
-    _feed: Task<()>,
+    feed: Entity<Leases<JobsActiveTopic>>,
+    leases: HashMap<MachineId, Lease>,
+    _observers: [Subscription; 2],
+    #[cfg(test)]
+    snapshots: HashMap<MachineId, JobsActiveState>,
 }
 
-fn jobs_for_session(state: &JobsActiveState, session_id: &str) -> Vec<Job> {
-    let matches_session = |job: &&Job| job.session_id.as_deref() == Some(session_id);
-    state
-        .running
-        .iter()
-        .chain(&state.queued)
-        .filter(matches_session)
-        .chain(state.recent.iter().filter(matches_session).filter(|job| {
-            let state = classify_job(job, false);
-            state.is_finished() && state.tone() == minicode_ui::badge::BadgeTone::Bad
-        }))
-        .cloned()
-        .collect()
+#[derive(PartialEq)]
+struct SessionJob {
+    machine: MachineId,
+    job: Job,
+    key: String,
+    source: String,
+    agent: Option<String>,
+    offline: bool,
+}
+
+fn machine_scope(machine: &MachineId) -> Scope {
+    Scope {
+        env: (machine != &MachineId::local()).then(|| machine.0.clone()),
+    }
 }
 
 impl SessionJobs {
+    fn rows_for(&self, machine: &MachineId, state: &JobsActiveState) -> Vec<SessionJob> {
+        let agents = self.agents.get(machine);
+        let scope = machine_scope(machine);
+        state
+            .running
+            .iter()
+            .chain(&state.queued)
+            .chain(state.recent.iter().filter(|job| {
+                let state = classify_job(job, false);
+                state.is_finished() && state.tone() == minicode_ui::badge::BadgeTone::Bad
+            }))
+            .filter_map(|job| {
+                let session = job.session_id.as_deref()?;
+                if job.role == JobRole::Runner {
+                    return None;
+                }
+                let agent = if machine == &self.owner.id && session == self.parent {
+                    None
+                } else {
+                    Some(agents?.get(session)?.clone())
+                };
+                Some(SessionJob {
+                    machine: machine.clone(),
+                    key: scope.id(&job.id),
+                    source: scope.id(session),
+                    job: job.clone(),
+                    agent,
+                    offline: is_job_machine_offline(job, &state.remote_machines, &[]),
+                })
+            })
+            .collect()
+    }
+
+    fn sync_leases(&mut self, cx: &mut Context<Composer>) -> bool {
+        let wanted = std::iter::once(self.owner.id.clone())
+            .chain(
+                self.agents
+                    .keys()
+                    .filter(|id| **id != self.owner.id && self.owner.machines.read(cx).knows(id))
+                    .cloned(),
+            )
+            .collect::<Vec<_>>();
+        if self.leases.len() == wanted.len() && wanted.iter().all(|id| self.leases.contains_key(id))
+        {
+            return false;
+        }
+        self.leases.retain(|id, _| wanted.contains(id));
+        self.actions.retain(|id, _| wanted.contains(id));
+        for id in wanted {
+            self.actions.entry(id.clone()).or_default();
+            self.leases.entry(id.clone()).or_insert_with(|| {
+                self.feed.update(cx, |feed, cx| {
+                    feed.acquire(
+                        &self.owner.machines,
+                        &id,
+                        String::new(),
+                        JobsActiveParams { app: None },
+                        cx,
+                    )
+                })
+            });
+        }
+        true
+    }
+
+    fn refresh(&mut self, cx: &mut Context<Composer>) {
+        let mut machines = self.leases.keys().collect::<Vec<_>>();
+        machines.sort_by(|a, b| {
+            (*a != &self.owner.id)
+                .cmp(&(*b != &self.owner.id))
+                .then_with(|| a.0.cmp(&b.0))
+        });
+        let mut rows = Vec::new();
+        for machine in machines {
+            #[cfg(test)]
+            if let Some(snapshot) = self.snapshots.get(machine) {
+                rows.extend(self.rows_for(machine, snapshot));
+                continue;
+            }
+            if let Some(state) = self.feed.read(cx).state(machine, "").value() {
+                rows.extend(self.rows_for(machine, state));
+            }
+        }
+        rows.sort_by_key(|row| row.job.status == JobStatus::Ended);
+        if self.jobs != rows {
+            for (machine, actions) in &mut self.actions {
+                actions.reconcile(
+                    rows.iter()
+                        .filter(|row| &row.machine == machine)
+                        .map(|row| &row.job),
+                );
+            }
+            self.jobs = rows;
+            self.sync_rows();
+            cx.notify();
+        }
+    }
+
     fn sync_rows(&mut self) {
         self.active_count = self
             .jobs
             .iter()
-            .filter(|job| self.actions.job(job).status != JobStatus::Ended)
+            .filter(|row| {
+                self.actions
+                    .get(&row.machine)
+                    .map_or(&row.job, |actions| actions.job(&row.job))
+                    .status
+                    != JobStatus::Ended
+            })
             .count();
         self.open &= self.active_count > 0;
         self.revision += 1;
         self.list.sync(
             self.jobs
                 .iter()
-                .map(|job| Row {
-                    key: job.id.clone(),
+                .map(|row| Row {
+                    key: row.key.clone(),
                     signature: self.revision,
                 })
                 .collect(),
@@ -78,56 +195,66 @@ impl Composer {
         session_id: &str,
         cx: &mut Context<Self>,
     ) {
-        let subscribed = machine.subscribe::<JobsActiveTopic>(JobsActiveParams { app: None }, cx);
-        let session_id = session_id.to_owned();
-        let feed = cx.spawn(async move |composer, cx| {
-            let Ok(mut stream) = subscribed else {
-                return;
-            };
-            while let Some(step) = stream.next().await {
-                let Ok(Step::Snapshot { data, .. } | Step::Event { data, .. }) = step else {
-                    continue;
-                };
-                if composer
-                    .update(cx, |composer, cx| {
-                        composer.apply_session_jobs(data, &session_id, cx);
-                    })
-                    .is_err()
-                {
-                    return;
-                }
+        let feed = Leases::<JobsActiveTopic>::shared(cx);
+        let updates = cx.observe(&feed, |composer, _, cx| {
+            if let Some(jobs) = &mut composer.session_jobs {
+                jobs.refresh(cx);
             }
         });
-        self.session_jobs = Some(SessionJobs {
+        let connections = cx.observe(&machine.machines, |composer, _, cx| {
+            if let Some(jobs) = &mut composer.session_jobs
+                && jobs.sync_leases(cx)
+            {
+                jobs.refresh(cx);
+            }
+        });
+        let mut jobs = SessionJobs {
+            owner: machine.clone(),
+            parent: session_id.to_owned(),
+            agents: HashMap::new(),
             jobs: Vec::new(),
-            remote_machines: Vec::new(),
             active_count: 0,
             list: RowList::with_uniform_item_height(px(ROW_HEIGHT), px(ROW_HEIGHT)),
             revision: 0,
-            actions: StopRequests::default(),
+            actions: HashMap::new(),
             open: false,
             anchor: AnchorSlot::default(),
             focus: ButtonFocus::new(cx),
-            _feed: feed,
-        });
+            feed,
+            leases: HashMap::new(),
+            _observers: [updates, connections],
+            #[cfg(test)]
+            snapshots: HashMap::new(),
+        };
+        jobs.sync_leases(cx);
+        jobs.refresh(cx);
+        self.session_jobs = Some(jobs);
     }
 
-    pub(super) fn apply_session_jobs(
+    pub(crate) fn set_session_job_agents(
         &mut self,
-        data: JobsActiveState,
-        session_id: &str,
+        agents: HashMap<MachineId, HashMap<String, String>>,
         cx: &mut Context<Self>,
     ) {
-        let Some(jobs) = &mut self.session_jobs else {
-            return;
-        };
-        let matching = jobs_for_session(&data, session_id);
-        if jobs.jobs != matching || jobs.remote_machines != data.remote_machines {
-            jobs.actions.reconcile(&matching);
-            jobs.jobs = matching;
-            jobs.remote_machines = data.remote_machines;
-            jobs.sync_rows();
-            cx.notify();
+        if let Some(jobs) = &mut self.session_jobs
+            && jobs.agents != agents
+        {
+            jobs.agents = agents;
+            jobs.sync_leases(cx);
+            jobs.refresh(cx);
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn apply_session_jobs(
+        &mut self,
+        data: JobsActiveState,
+        machine: MachineId,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(jobs) = &mut self.session_jobs {
+            jobs.snapshots.insert(machine, data);
+            jobs.refresh(cx);
         }
     }
 
@@ -245,14 +372,16 @@ impl Composer {
         let Some(jobs) = &self.session_jobs else {
             return div().into_any_element();
         };
-        let Some(job) = jobs.jobs.get(index) else {
+        let Some(row) = jobs.jobs.get(index) else {
             return div().into_any_element();
         };
-        let offline = is_job_machine_offline(job, &jobs.remote_machines, &[]);
+        let job = &row.job;
+        let machine = row.machine.clone();
         let job_id = job.id.clone();
         let stop_id = job.id.clone();
+        let session = row.source.clone();
         let focus = window.use_keyed_state(
-            gpui::SharedString::from(format!("session-job-focus-{}", job.id)),
+            gpui::SharedString::from(format!("session-job-focus-{}", row.key)),
             cx,
             |_, cx| cx.focus_handle(),
         );
@@ -272,42 +401,57 @@ impl Composer {
             .child(
                 JobRow {
                     job,
-                    actions: &jobs.actions,
+                    actions: &jobs.actions[&machine],
                     machine_name: job.machine_name.as_deref(),
-                    offline,
+                    offline: row.offline,
                     selected: false,
                     footer: true,
                 }
-                .render(
+                .render_in_composer(
                     cx,
+                    &row.key,
+                    row.agent.as_deref(),
                     cx.listener(move |composer, _, _, cx| {
                         if let Some(jobs) = &mut composer.session_jobs {
                             jobs.open = false;
                         }
-                        cx.emit(ComposerEvent::SelectJob(job_id.clone()));
+                        cx.emit(ComposerEvent::SelectJob(session.clone(), job_id.clone()));
                         cx.notify();
                     }),
                     cx.listener(move |composer, _, _, cx| {
-                        composer.stop_session_job(&stop_id, cx);
+                        composer.stop_session_job(&machine, &stop_id, cx);
                     }),
                 ),
             )
             .into_any_element()
     }
 
-    fn stop_session_job(&mut self, job_id: &str, cx: &mut Context<Self>) {
+    fn stop_session_job(&mut self, machine: &MachineId, job_id: &str, cx: &mut Context<Self>) {
         let Some(jobs) = &mut self.session_jobs else {
             return;
         };
-        let Some(job) = jobs.jobs.iter().find(|job| job.id == job_id) else {
+        let Some(row) = jobs
+            .jobs
+            .iter()
+            .find(|row| &row.machine == machine && row.job.id == job_id)
+        else {
             return;
         };
-        if !jobs.actions.start(job) {
+        if !jobs
+            .actions
+            .get_mut(machine)
+            .is_some_and(|actions| actions.start(&row.job))
+        {
             return;
         }
-        let label = crate::jobs::state::stop_label(job);
+        let label = crate::jobs::state::stop_label(&row.job);
         let id = job_id.to_owned();
-        let request = self.machine.request::<JobsStop>(
+        let machine = machine.clone();
+        let request = Machine {
+            machines: jobs.owner.machines.clone(),
+            id: machine.clone(),
+        }
+        .request::<JobsStop>(
             JobStopParams {
                 app: None,
                 job_id: id.clone(),
@@ -318,8 +462,10 @@ impl Composer {
         cx.spawn(async move |composer, cx| {
             let result = request.await;
             let _ = composer.update(cx, |composer, cx| {
-                if let Some(jobs) = &mut composer.session_jobs {
-                    jobs.actions.finish(id, label, result);
+                if let Some(jobs) = &mut composer.session_jobs
+                    && let Some(actions) = jobs.actions.get_mut(&machine)
+                {
+                    actions.finish(id, label, result);
                     jobs.sync_rows();
                     cx.notify();
                 }

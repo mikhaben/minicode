@@ -10,10 +10,11 @@ use minicode_app_client::rules::agent_tree::{
     session_agents,
 };
 use minicode_connection::leases::{Lease, Leases};
+use minicode_connection::machines::MachineId;
 use minicode_connection::minicode_client::Step;
 use minicode_connection::minicode_protocol::agent::{
     ActiveSession, AgentsActive, AgentsActiveParams, AgentsWatching, AgentsWatchingParams,
-    WatchedSession,
+    WatchRelation, WatchedSession,
 };
 use minicode_connection::minicode_protocol::sessions::AgentModeSetting;
 use minicode_connection::minicode_protocol::sessions::{
@@ -30,6 +31,7 @@ use minicode_ui::clock::ExecutorClock;
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct AgentListing {
     pub lineage: Vec<AgentTreeRow>,
+    pub job_descendants: Vec<AgentTreeRow>,
     pub paths: HashMap<String, String>,
 }
 
@@ -443,11 +445,77 @@ impl SessionView {
         });
         let changed = next != self.agent_feeds.agents;
         self.agent_feeds.agents = next;
+        self.sync_job_agents(cx);
         self.sync_live_agents(cx);
         if changed {
             self.agents_changed(cx);
         } else if self.sync_head_agents(cx) {
             cx.notify();
         }
+    }
+
+    fn sync_job_agents(&self, cx: &mut Context<Self>) {
+        let feeds = &self.agent_feeds;
+        let root = self.key.session_id.as_str();
+        let mut rows: HashMap<_, _> = feeds
+            .listing
+            .job_descendants
+            .iter()
+            .filter(|row| !row.is_tombstone())
+            .map(|row| (row.id.as_str(), row))
+            .collect();
+        for row in &feeds.agents.tree {
+            if row.is_tombstone() {
+                rows.remove(row.id.as_str());
+            } else if row.project_id.is_some() {
+                rows.insert(row.id.as_str(), row);
+            }
+        }
+        let mut children: HashMap<&str, Vec<&AgentTreeRow>> = HashMap::new();
+        for row in rows.into_values() {
+            if let Some(parent) = row.parent_session_id.as_deref() {
+                children.entry(parent).or_default().push(row);
+            }
+        }
+        let mut local = HashMap::new();
+        let mut parents = vec![root];
+        while let Some(parent) = parents.pop() {
+            for row in children
+                .remove(parent)
+                .into_iter()
+                .flatten()
+                .filter(|row| row.id != root)
+            {
+                local.insert(row.id.clone(), row.title.clone());
+                parents.push(row.id.as_str());
+            }
+        }
+        let mut agents = HashMap::new();
+        if !local.is_empty() {
+            agents.insert(self.machine.id.clone(), local);
+        }
+        for watched in &feeds.watched {
+            if watched.relation != WatchRelation::Child
+                || watched.tombstone.is_some()
+                || watched.row.is_some()
+            {
+                continue;
+            }
+            if let Some(remote) = &watched.remote
+                && !remote.offline
+                && let Some(id) = &remote.remote_session_id
+            {
+                let machine = MachineId(remote.environment_id.clone());
+                if machine != self.machine.id && machine != MachineId::local() {
+                    agents
+                        .entry(machine)
+                        .or_default()
+                        .insert(id.clone(), remote.title.clone());
+                }
+            }
+        }
+        self.composer.update(cx, |composer, cx| {
+            composer.set_session_job_agents(agents, cx)
+        });
     }
 }

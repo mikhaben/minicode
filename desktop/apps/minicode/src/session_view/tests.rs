@@ -859,6 +859,7 @@ mod find_history;
 mod floating;
 mod glide;
 mod head_orb;
+mod jobs;
 mod limits;
 mod live;
 mod media_and_changes;

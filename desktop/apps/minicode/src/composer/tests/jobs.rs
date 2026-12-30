@@ -11,7 +11,7 @@ fn session_jobs_footer_only_shows_own_work_and_opens_the_selected_job(cx: &mut T
     input.update(cx, |input, cx| {
         let machine = input.machine.clone();
         input.follow_session_jobs(&machine, matching, cx);
-        input.apply_session_jobs(snapshot.clone(), matching, cx);
+        input.apply_session_jobs(snapshot.clone(), machine.id, cx);
     });
 
     minicode_ui::settled::click(cx, "footer-jobs");
@@ -19,14 +19,17 @@ fn session_jobs_footer_only_shows_own_work_and_opens_the_selected_job(cx: &mut T
     assert!(cx.debug_bounds("chat-job-job-run-remote").is_none());
     assert!(cx.debug_bounds("chat-job-job-fail-remote").is_some());
     minicode_ui::settled::click(cx, "chat-job-job-wait-local");
-    assert!(events(&host, cx).contains(&ComposerEvent::SelectJob("job-wait-local".into())));
+    assert!(events(&host, cx).contains(&ComposerEvent::SelectJob(
+        matching.into(),
+        "job-wait-local".into(),
+    )));
 
     snapshot
         .running
         .retain(|job| job.session_id.as_deref() != Some(matching));
     snapshot.queued.clear();
     input.update(cx, |input, cx| {
-        input.apply_session_jobs(snapshot, matching, cx)
+        input.apply_session_jobs(snapshot, MachineId::local(), cx)
     });
     cx.update(|window, cx| {
         window.simulate_next_frame(cx);
