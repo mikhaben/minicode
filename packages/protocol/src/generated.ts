@@ -6547,7 +6547,9 @@ export type RemoteAgentTurnSendResult = {
 export type RemoteAgentTurnStopParams = {
   "app"?: (string | null);
   "childId": string;
-  "sessionId": string;
+  "commandId"?: (string | null);
+  "sessionId"?: (string | null);
+  "targetCommandId"?: (string | null);
   "targetTurn"?: (string | null);
 };
 

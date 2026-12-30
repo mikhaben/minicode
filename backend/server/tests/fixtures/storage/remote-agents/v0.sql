@@ -37,6 +37,8 @@ CREATE TABLE remote_agent_links (
     last_seen_at INTEGER,
     archive_force INTEGER NOT NULL DEFAULT 0,
     archive_caller_is_user INTEGER NOT NULL DEFAULT 0,
+    prepare_state TEXT NOT NULL DEFAULT 'pending',
+    prepare_stop_requested INTEGER NOT NULL DEFAULT 0,
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL
 ) STRICT;
@@ -52,6 +54,7 @@ CREATE TABLE remote_agent_outbox (
     payload TEXT,
     steer INTEGER NOT NULL DEFAULT 0,
     target_turn TEXT,
+    target_command_id TEXT,
     state TEXT NOT NULL,
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL
@@ -73,6 +76,7 @@ CREATE TABLE remote_agent_checkouts (
     last_returned_commit TEXT,
     archived INTEGER NOT NULL DEFAULT 0,
     released INTEGER NOT NULL DEFAULT 0,
+    discard_cleaning INTEGER NOT NULL DEFAULT 0,
     updated_at INTEGER NOT NULL,
     PRIMARY KEY (workspace_key, slot)
 ) STRICT;
@@ -83,6 +87,7 @@ CREATE INDEX idx_remote_agent_checkouts_session ON remote_agent_checkouts (sessi
 CREATE TABLE remote_agent_tombstones (
     child_id TEXT PRIMARY KEY,
     app TEXT NOT NULL,
+    archive_result_json TEXT,
     created_at INTEGER NOT NULL
 ) STRICT;
 
@@ -90,6 +95,10 @@ CREATE TABLE remote_agent_send_ops (
     child_id TEXT NOT NULL,
     command_id TEXT NOT NULL,
     op TEXT NOT NULL,
+    accepted INTEGER NOT NULL DEFAULT 0,
+    run_id TEXT,
+    session_id TEXT,
+    steered INTEGER NOT NULL DEFAULT 0,
     created_at INTEGER NOT NULL,
     PRIMARY KEY (child_id, command_id)
 ) STRICT;

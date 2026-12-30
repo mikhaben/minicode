@@ -325,6 +325,16 @@ impl RemoteAgentsService {
     ) -> Result<RemoteAgentTurnStopResult, BackendError> {
         let app = self.require_bridge(ctx, params.app.as_ref())?;
         validate_child_id(&params.child_id)?;
+        let command_id = params
+            .command_id
+            .filter(|id| !id.trim().is_empty())
+            .ok_or_else(|| {
+                BackendError::new(
+                    ErrorCode::BadRequest,
+                    "remoteAgents.turn.stop requires commandId",
+                )
+                .with_reason("command_id_required")
+            })?;
         if params.target_turn.is_none() && params.target_command_id.is_none() {
             return Err(BackendError::new(
                 ErrorCode::BadRequest,
@@ -446,7 +456,7 @@ impl RemoteAgentsService {
             });
         };
 
-        let cancel_ctx = CommandContext::system(CommandId(params.command_id), app);
+        let cancel_ctx = CommandContext::system(CommandId(command_id), app);
         let stopped = match self
             .sessions
             .command(

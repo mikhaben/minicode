@@ -641,7 +641,7 @@ async fn h3_preemptive_stop_suppresses_later_send_and_stale_turn_stop_keeps_next
             app: Some(AppId::MINICODE),
             child_id: child_id.clone(),
             session_id: Some(remote_sid.clone()),
-            command_id: "preempt-stop-1".to_owned(),
+            command_id: Some("preempt-stop-1".to_owned()),
             target_turn: None,
             target_command_id: Some(unseen_cmd.clone()),
         })
@@ -679,7 +679,7 @@ async fn h3_preemptive_stop_suppresses_later_send_and_stale_turn_stop_keeps_next
             app: Some(AppId::MINICODE),
             child_id: child_id.clone(),
             session_id: Some(remote_sid.clone()),
-            command_id: "stale-turn1-stop".to_owned(),
+            command_id: Some("stale-turn1-stop".to_owned()),
             target_turn: Some(turn1_anchor),
             target_command_id: None,
         })

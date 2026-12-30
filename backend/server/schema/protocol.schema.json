@@ -16725,8 +16725,23 @@
         "childId": {
           "type": "string"
         },
+        "commandId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "sessionId": {
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "targetCommandId": {
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "targetTurn": {
           "type": [
@@ -16736,8 +16751,7 @@
         }
       },
       "required": [
-        "childId",
-        "sessionId"
+        "childId"
       ],
       "type": "object"
     },

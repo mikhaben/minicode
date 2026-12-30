@@ -44,7 +44,7 @@ impl RemoteAgentsService {
                             app: Some(link.app),
                             child_id: link.child_id.clone(),
                             session_id: Some(remote_sid.to_owned()),
-                            command_id: stop_item.command_id.clone(),
+                            command_id: Some(stop_item.command_id.clone()),
                             target_turn: stop_item.target_turn.clone(),
                             target_command_id: stop_item.target_command_id.clone(),
                         }),

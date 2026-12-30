@@ -79,7 +79,7 @@ impl RemoteAgentsService {
                         app: Some(link.app),
                         child_id: link.child_id.clone(),
                         session_id: None,
-                        command_id: format!("prepare-stop:{}", link.child_id),
+                        command_id: Some(format!("prepare-stop:{}", link.child_id)),
                         target_turn: None,
                         target_command_id: Some(target_cmd.clone()),
                     }),
