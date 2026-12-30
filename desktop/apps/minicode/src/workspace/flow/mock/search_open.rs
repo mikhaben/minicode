@@ -2,7 +2,7 @@ use super::journeys::{SAVED, demo_flow, until_drawn};
 use super::journeys_deck::{frames, requests};
 use super::*;
 use minicode_app_core::testing::controls::press;
-use minicode_connection::minicode_protocol::jobs::{Job, JobsActiveState};
+use minicode_connection::minicode_protocol::jobs::{Job, JobOutcome, JobStatus, JobsActiveState};
 use serde_json::{Value, json};
 
 fn install_shell(flow: &mut Flow<'_>) {
@@ -85,6 +85,8 @@ fn wait_for_note_title(flow: &mut Flow, title: &str) {
 
 #[gpui::test]
 fn spotlight_jobs_reach_history_and_keep_the_exact_pick_when_jobs_load(cx: &mut TestAppContext) {
+    use minicode_app_client::rules::labels::{session_display_title, session_id_line};
+    use minicode_app_core::testing::controls::click_role;
     let (mut flow, server, runtime) = demo_flow(cx, "demo").expect("isolated mock server");
     install_shell(&mut flow);
     let remote = crate::scope::Scope {
@@ -92,6 +94,24 @@ fn spotlight_jobs_reach_history_and_keep_the_exact_pick_when_jobs_load(cx: &mut 
     }
     .id(SAVED);
     flow.open_beside(&remote);
+    let (remote_tab, initial_tabs, source_title, source_clipboard) = flow.until(
+        "both the remote tab and the local source session are available",
+        |workspace, _| {
+            let remote_tab = workspace.decks.session_tab(&remote)?;
+            let source = workspace.sessions.rows().find(|row| row.id == SAVED)?;
+            assert!(workspace.decks.session_tab(SAVED).is_none());
+            Some((
+                remote_tab.id.clone(),
+                workspace.decks.tabs().len(),
+                session_display_title(&source.title, &source.harness).to_owned(),
+                session_id_line(
+                    SAVED,
+                    source.harness.as_str(),
+                    source.provider_session_id.as_deref(),
+                ),
+            ))
+        },
+    );
     flow.cx.simulate_keystrokes("cmd-k");
     press(flow.cx, "palette-scope-jobs");
     let sent = flow.sent.clone();
@@ -123,6 +143,7 @@ fn spotlight_jobs_reach_history_and_keep_the_exact_pick_when_jobs_load(cx: &mut 
     );
     let mut recent = job_fixture("historical-check", "Check the output", "ended", "local");
     recent.cwd = "/synthetic/older-runner".into();
+    recent.session_id = Some(SAVED.into());
     let snapshot: JobsActiveState = serde_json::from_value(json!({
         "slots": 2, "paused": false, "running": [active], "queued": [], "recent": [],
         "otherAppsRunning": 0, "otherAppsQueued": 0, "updateReserved": false,
@@ -181,18 +202,65 @@ fn spotlight_jobs_reach_history_and_keep_the_exact_pick_when_jobs_load(cx: &mut 
         jobs.apply_active_state(delayed, cx);
         cx.notify();
     });
-    until_drawn(&mut flow, "jobs-local-output");
+    until_drawn(&mut flow, "jobs-detail-status");
+    until_drawn(&mut flow, "source-session");
     assert!(flow.cx.debug_bounds("jobs-detail-stop").is_none());
     assert!(flow.cx.debug_bounds("minicode-palette-search").is_none());
+
+    flow.cx.write_to_clipboard(gpui::ClipboardItem::new_string(
+        "test clipboard before copying".into(),
+    ));
+    press(flow.cx, "jobs-copy-session-id");
+    assert_eq!(
+        flow.cx
+            .read_from_clipboard()
+            .and_then(|item| item.text())
+            .as_deref(),
+        Some(source_clipboard.as_str())
+    );
+    click_role(
+        flow.cx,
+        "Button",
+        &format!("Open {source_title} in its own tab"),
+    );
+    flow.until(
+        "the historical job opens its local source and dismisses Jobs",
+        |workspace, cx| {
+            let opened = workspace.open.as_ref()?.read(cx);
+            (workspace.jobs_view().is_none()
+                && workspace.decks.active_session() == Some(SAVED)
+                && opened.row_id() == SAVED
+                && opened.live().value().is_some())
+            .then_some(())
+        },
+    );
+    flow.workspace.read_with(flow.cx, |workspace, _| {
+        let source_tab = workspace
+            .decks
+            .session_tab(SAVED)
+            .expect("a tab for the local source");
+        let original_remote = workspace
+            .decks
+            .session_tab(&remote)
+            .expect("remote tab is still open");
+        assert_eq!(original_remote.id, remote_tab);
+        assert_ne!(source_tab.id, original_remote.id);
+        assert_eq!(workspace.decks.tabs().len(), initial_tabs + 1);
+    });
     faults.send(json!({"action":"release","topic":"jobs.active"}));
 }
 
 fn job_fixture(id: &str, title: &str, status: &str, role: &str) -> Job {
-    serde_json::from_value(json!({
+    let mut job: Job = serde_json::from_value(json!({
         "id": id, "seq": 1, "role": role, "app": "minicode", "title": title, "status": status,
-        "cwd": "/synthetic/worker", "createdAt": 1, "updatedAt": 2
+        "cwd": "/synthetic/worker", "createdAt": 1, "queuedAt": 1, "startedAt": 2, "updatedAt": 3
     }))
-    .expect("synthetic job")
+    .expect("synthetic job");
+    if job.status == JobStatus::Ended {
+        job.ended_at = Some(job.updated_at);
+        job.outcome = Some(JobOutcome::Exited { code: 0 });
+    }
+    job
 }
 
 #[gpui::test]
