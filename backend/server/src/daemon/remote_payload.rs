@@ -354,8 +354,8 @@ fn no_build(target: &str, why: &str) -> BackendError {
     BackendError::new(
         ErrorCode::Unsupported,
         format!(
-            "{why}, so it can't set up a {target} machine; build the payload with cargo xtask \
-             payload --target {target}"
+            "{why}, so it can't set up a {target} machine; in the Minicode checkout, run \
+             backend/scripts/install-linux-build-tools.sh once and install Minicode again"
         ),
     )
     .with_reason("payload_target_missing")

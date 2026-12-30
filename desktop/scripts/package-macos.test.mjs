@@ -66,8 +66,10 @@ test("a shallow local build packages two installing ad hoc apps from one stample
   assert.throws(() => backendRevision("/b", run), /complete Git history/);
   const result = await packageMacos({
     apps: ["minicode", "minibot"], identity: "release", backend: "/synthetic/backend", out: dir, run, signing: "",
-    build: async ({ output }) => {
+    build: async ({ output, target, allAvailable }) => {
       builds++;
+      assert.equal(target, "darwin-arm64");
+      assert.equal(allAvailable, true, "a source install also carries the Linux daemons this Mac can build");
       await mkdir(join(output, "darwin-arm64"), { recursive: true });
       const manifest = { version: 1, files: {} };
       const hash = bytes => createHash("sha256").update(bytes).digest("hex");

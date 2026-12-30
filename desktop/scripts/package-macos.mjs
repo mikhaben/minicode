@@ -124,7 +124,7 @@ export async function packageMacos({ apps, identity, backend, payload, out, demo
   if (!payload) {
     payload = join(out, "host-payload");
     say(`Build the backend payload of ${backend} into ${payload}`);
-    if (!dry && await build({ backend, target: "darwin-arm64", output: payload, targetDir: join(repo, ".payload-target") }) !== 0) throw new Error("build:payload failed");
+    if (!dry && await build({ backend, target: "darwin-arm64", allAvailable: true, output: payload, targetDir: join(repo, ".payload-target") }) !== 0) throw new Error("build:payload failed");
   }
   say(`Validate ${payload}${revision ? ` against ${revision}` : " without a build stamp"}; refuse uncommitted changes`);
   if (!dry) await requirePayloadFrom(payload, revision, { allowUnstamped: local });

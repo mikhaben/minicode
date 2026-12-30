@@ -507,7 +507,9 @@ async fn no_release_repository_keeps_existing_reason_and_local_alternative() {
     assert!(
         error
             .message
-            .ends_with("cargo xtask payload --target linux-x64")
+            .contains("run backend/scripts/install-linux-build-tools.sh once"),
+        "{}",
+        error.message
     );
     assert!(!sandbox.root().join("gh-calls.jsonl").exists());
 }

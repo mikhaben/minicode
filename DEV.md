@@ -188,7 +188,7 @@ Then land `0.3.0-dev` the same way, as `chore(workspace): open 0.3.0-dev`.
 
 [The release workflow](.github/workflows/release.yml) and [release plan](desktop/scripts/release-plan.mjs) own the platform/asset matrix. Native desktop jobs consume the daemon job's read-only payload with `--payload`, without rebuilding it. They preserve complete manifest/version bytes and compare each extracted package's payload with the input. Linux fetches dependencies during image preparation and disables network during packaging/launch. Only a tag push publishes; `SHA256SUMS` covers the published assets.
 
-Release checkouts require complete Git history (`fetch-depth: 0`); shallow checkouts are refused before path-limited provenance lookup. Local source builds follow [Install on macOS](#install-on-macos). `node desktop/scripts/release-plan.mjs --dry-run` validates the job/asset matrix without signing, downloading or publishing. Each package includes only its platform's daemon; the unchanged all-target manifest lets that daemon verify remote-platform files downloaded from the same release. Developer downloads resolve the repository from the checkout's GitHub origin; CI supplies `github.repository`. A source build cannot set up another platform's machine: a `-dev` build has no release from which to fetch its missing platform payload. Windows and Intel Macs are unsupported.
+Release checkouts require complete Git history (`fetch-depth: 0`); shallow checkouts are refused before path-limited provenance lookup. Local source builds follow [Install on macOS](#install-on-macos). `node desktop/scripts/release-plan.mjs --dry-run` validates the job/asset matrix without signing, downloading or publishing. Each package includes only its platform's daemon; the unchanged all-target manifest lets that daemon verify remote-platform files downloaded from the same release. Developer downloads resolve the repository from the checkout's GitHub origin; CI supplies `github.repository`. A `-dev` build has no release from which to fetch another platform's daemon, so a source install carries [its own Linux daemons](#set-up-linux-machines). Windows and Intel Macs are unsupported.
 
 If a run fails for a transient reason, `gh run rerun <run id> --repo "$repo"`. If the code needs a fix, deleting the tag (`git push --delete origin v0.2.0 && git tag -d v0.2.0`) and tagging again need the owner's authority like the first tag; the fix lands as an ordinary task.
 
@@ -242,6 +242,18 @@ pnpm --filter @minicode/desktop install:app --app minicode --app minibot --relea
 ```
 
 Release downloads require a committed payload stamp and non-ad-hoc signatures; they retain checksum and shared-identity validation. A downloaded macOS release is not notarized and can be refused by Gatekeeper. Local source installation is the available path without release-signing credentials. This installer does not update desktop apps automatically.
+
+### Set up Linux machines
+
+To add a Linux server under **Settings → Connections**, the installed app needs the Linux daemon of its own build. Install the pinned cross-build tools once in the checkout you install from:
+
+```sh
+backend/scripts/install-linux-build-tools.sh
+```
+
+It adds the two Linux Rust targets and puts Zig and cargo-zigbuild in `backend/target/tools`, so `cargo clean` in `backend/` removes them. From then on `install:app` builds the `linux-x64` and `linux-arm64` daemons too and packs them into the app. Without the tools it builds only the Mac daemon and names what is missing.
+
+The server needs glibc 2.28 or later and systemd.
 
 ## Minicode Widget
 

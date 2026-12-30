@@ -36,6 +36,16 @@ test('a local payload build without a GitHub origin reaches cargo rather than fa
   }
 });
 
+test('a payload asked for every available target builds and checks the Linux ones beside the required one', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'payload-available-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(join(root, 'linux-x64'));
+  await writeFile(join(root, 'manifest.json'), JSON.stringify({ files: { 'darwin-arm64/minicode-host': {}, 'linux-x64/minicode-host': {} } }));
+  const calls = [];
+  assert.equal(await buildPayload({ backend: root, output: root, targetDir: join(root, 'target'), target: 'darwin-arm64', allAvailable: true, run: async args => { calls.push(args); return 0; } }), 0);
+  assert.deepEqual(calls, [['--target', 'darwin-arm64', '--all-available'], ['--check', '--target', 'darwin-arm64', '--all-available']]);
+});
+
 test('a payload without a GitHub origin leaves the release repository unset in cargo', async t => {
   const root = await mkdtemp(join(tmpdir(), 'payload-unset-repo-'));
   t.after(() => rm(root, { recursive: true, force: true }));
