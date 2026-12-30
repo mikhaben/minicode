@@ -7,18 +7,22 @@ use base64::engine::general_purpose::STANDARD as BASE64;
 use futures::future::BoxFuture;
 use futures::{FutureExt, StreamExt};
 use minicode_kernel::error::{BackendError, ErrorCode};
-use minicode_kernel::{ClientId, Clock, EnvMap, GuardConfig};
+use minicode_kernel::{ClientId, Clock, EnvMap, GuardConfig, ManualClock};
 use minicode_platform::process::LoginEnvironment;
 use minicode_platform::process::git::GitRunner;
 use minicode_platform::store::{ModuleSchema, Store};
-use minicode_protocol::jobs::{JobLogChunk, JobLogParams, JobOutcome, JobRole, JobStatus, JobsAck};
+use minicode_protocol::jobs::{
+    JobLogChunk, JobLogParams, JobOutcome, JobRole, JobStatus, JobsAck, JobsGet,
+};
 use minicode_protocol::{AppId, ClientKind, Method};
 use minicode_runtime::settings::{KnownIds, SettingsService};
 use minicode_runtime::storage::{HomeVolume, Storage};
 use minicode_runtime::{CallContext, ClientInfo, TopicStep, Via, WorkFence};
 use serde_json::{Value, json};
+use tokio::sync::Notify;
 use tokio_util::sync::CancellationToken;
 
+use super::OriginProgress;
 use super::follow::{LOG_STILL_ARRIVING_WARNING, LogDrainResult, is_log_complete};
 use crate::ports::{
     JobResultNotice, RemoteLinks, RemoteMachineRef, RemoteTopicStream, ResultDelivery,
@@ -30,6 +34,7 @@ use crate::store::{JobState, JobStore, NewJob};
 struct ScriptedLogRemote {
     ack_calls: Arc<AtomicUsize>,
     log_mode: Arc<AtomicUsize>,
+    job_get: Option<Value>,
 }
 
 impl RemoteLinks for ScriptedLogRemote {
@@ -56,11 +61,17 @@ impl RemoteLinks for ScriptedLogRemote {
         _: Value,
     ) -> BoxFuture<'a, Result<Value, BackendError>> {
         let ack_calls = Arc::clone(&self.ack_calls);
+        let job_get = self.job_get.clone();
         let method = method.to_owned();
         async move {
             if method == JobsAck::NAME {
                 ack_calls.fetch_add(1, Ordering::SeqCst);
                 return Ok(json!({ "ok": true }));
+            }
+            if method == JobsGet::NAME
+                && let Some(job_get) = job_get
+            {
+                return Ok(job_get);
             }
             Ok(json!({ "files": [] }))
         }
@@ -112,17 +123,27 @@ impl RemoteLinks for ScriptedLogRemote {
     }
 }
 
-struct CaptureDelivery(Arc<std::sync::Mutex<Vec<Vec<String>>>>);
+struct CapturedNotice {
+    missing_files: Vec<String>,
+    duration_ms: Option<i64>,
+    user_stopped: bool,
+}
+
+struct CaptureDelivery(Arc<std::sync::Mutex<Vec<CapturedNotice>>>);
 
 impl ResultDelivery for CaptureDelivery {
     fn job_ended<'a>(
         &'a self,
         notice: JobResultNotice<'a>,
     ) -> BoxFuture<'a, Result<(), BackendError>> {
-        let warnings = notice.missing_files.to_vec();
+        let notice = CapturedNotice {
+            missing_files: notice.missing_files.to_vec(),
+            duration_ms: notice.duration_ms,
+            user_stopped: notice.user_stopped,
+        };
         let store = Arc::clone(&self.0);
         async move {
-            store.lock().unwrap().push(warnings);
+            store.lock().unwrap().push(notice);
             Ok(())
         }
         .boxed()
@@ -153,9 +174,9 @@ fn cli_ctx() -> CallContext {
 
 async fn make_service(
     dir: &tempfile::TempDir,
-    ack_calls: Arc<AtomicUsize>,
-    log_mode: Arc<AtomicUsize>,
-    delivered: Arc<std::sync::Mutex<Vec<Vec<String>>>>,
+    clock: Clock,
+    remote: ScriptedLogRemote,
+    delivery: CaptureDelivery,
 ) -> Arc<JobsService> {
     let db = dir.path().join("jobs.db");
     let schemas = [
@@ -176,15 +197,11 @@ async fn make_service(
         },
     ];
     let store = Store::open(&db, &schemas).unwrap();
-    let clock = Clock::system();
     let settings = SettingsService::new(store.clone(), clock.clone(), KnownIds::default());
     let fence = WorkFence::open(store.clone()).await.unwrap();
     let ports = JobsPorts {
-        remote: Arc::new(ScriptedLogRemote {
-            ack_calls,
-            log_mode,
-        }),
-        delivery: Arc::new(CaptureDelivery(delivered)),
+        remote: Arc::new(remote),
+        delivery: Arc::new(delivery),
         ..JobsPorts::default()
     };
     let login = Arc::new(LoginEnvironment::inherited_only(EnvMap::default()));
@@ -211,6 +228,20 @@ async fn make_service(
 
 async fn insert_running_origin(service: &JobsService, id: &str) {
     let now = service.clock.now_ms();
+    insert_origin(
+        service,
+        id,
+        JobState::Running {
+            queued_at: now,
+            started_at: now,
+            process: None,
+        },
+    )
+    .await;
+}
+
+async fn insert_origin(service: &JobsService, id: &str, initial_state: JobState) {
+    let now = service.clock.now_ms();
     let _ = service
         .store
         .insert_or_match(NewJob {
@@ -231,11 +262,7 @@ async fn insert_running_origin(service: &JobsService, id: &str) {
             max_wait_ms: None,
             commit_sha: Some("abc123".to_owned()),
             base_commit: None,
-            initial_state: JobState::Running {
-                queued_at: now,
-                started_at: now,
-                process: None,
-            },
+            initial_state,
             owner: None,
             transfer_manifest: None,
             detached: true,
@@ -249,6 +276,70 @@ async fn insert_running_origin(service: &JobsService, id: &str) {
 }
 
 #[tokio::test]
+async fn a_delayed_runner_result_keeps_execution_times_and_the_stop_notice_duration() {
+    let queued_at = 9_000;
+    let started_at = 10_000;
+    let receipt_at = 100_000;
+    for (id, initial_state, ended_at, duration_ms) in [
+        (
+            "delayed-after-running",
+            JobState::Running {
+                queued_at,
+                started_at,
+                process: None,
+            },
+            12_500,
+            Some(2_500),
+        ),
+        ("first-seen-ended", JobState::Preparing, 12_500, Some(2_500)),
+        ("runner-clock-reversed", JobState::Preparing, 9_500, None),
+    ] {
+        let dir = tempfile::tempdir().unwrap();
+        let clock = ManualClock::new(1_000);
+        let delivered = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let service = make_service(
+            &dir,
+            clock.clock(),
+            ScriptedLogRemote {
+                ack_calls: Arc::new(AtomicUsize::new(0)),
+                log_mode: Arc::new(AtomicUsize::new(2)),
+                job_get: Some(json!({
+                    "job": {
+                        "id": id, "seq": 1, "role": "runner", "app": "minicode",
+                        "cwd": "/runner/repo", "title": id, "status": "ended",
+                        "outcome": { "kind": "stopped", "by": "user" },
+                        "createdAt": queued_at, "queuedAt": queued_at, "startedAt": started_at,
+                        "endedAt": ended_at, "updatedAt": ended_at
+                    }
+                })),
+            },
+            CaptureDelivery(Arc::clone(&delivered)),
+        )
+        .await;
+        insert_origin(&service, id, initial_state).await;
+        let job = service.store.get(id).await.unwrap().unwrap();
+        clock.set_ms(receipt_at);
+
+        assert!(matches!(
+            service
+                .step_origin_job(&job, "env-runner", &Arc::new(Notify::new()), &mut None)
+                .await,
+            Ok(OriginProgress::Complete)
+        ));
+        let stored = service.store.get(id).await.unwrap().unwrap();
+        assert_eq!(stored.state.ended_at(), Some(ended_at), "{id}");
+        assert_eq!(stored.state.queued_at(), Some(queued_at), "{id}");
+        assert_eq!(stored.state.started_at(), Some(started_at), "{id}");
+        assert_eq!(stored.updated_at, receipt_at, "{id}");
+        assert!(stored.acknowledged && stored.delivered, "{id}");
+        let notices = delivered.lock().unwrap();
+        assert_eq!(notices.len(), 1, "{id}");
+        assert_eq!(notices[0].duration_ms, duration_ms, "{id}");
+        assert!(notices[0].user_stopped, "{id}");
+    }
+}
+
+#[tokio::test]
 async fn incomplete_log_topic_streams_wait_for_eof_and_clear_still_arriving_warning() {
     let dir = tempfile::tempdir().unwrap();
     let ack_calls = Arc::new(AtomicUsize::new(0));
@@ -256,9 +347,13 @@ async fn incomplete_log_topic_streams_wait_for_eof_and_clear_still_arriving_warn
     let delivered = Arc::new(std::sync::Mutex::new(Vec::new()));
     let service = make_service(
         &dir,
-        Arc::clone(&ack_calls),
-        Arc::clone(&log_mode),
-        Arc::clone(&delivered),
+        Clock::system(),
+        ScriptedLogRemote {
+            ack_calls: Arc::clone(&ack_calls),
+            log_mode: Arc::clone(&log_mode),
+            job_get: None,
+        },
+        CaptureDelivery(Arc::clone(&delivered)),
     )
     .await;
     insert_running_origin(&service, "h11-eof-job").await;
@@ -414,9 +509,13 @@ async fn incomplete_log_delivers_outcome_without_acking_until_gone() {
     let delivered = Arc::new(std::sync::Mutex::new(Vec::new()));
     let service = make_service(
         &dir,
-        Arc::clone(&ack_calls),
-        Arc::clone(&log_mode),
-        Arc::clone(&delivered),
+        Clock::system(),
+        ScriptedLogRemote {
+            ack_calls: Arc::clone(&ack_calls),
+            log_mode: Arc::clone(&log_mode),
+            job_get: None,
+        },
+        CaptureDelivery(Arc::clone(&delivered)),
     )
     .await;
     insert_running_origin(&service, "h11-gone-job").await;
@@ -448,6 +547,7 @@ async fn incomplete_log_delivers_outcome_without_acking_until_gone() {
     assert!(!stored.acknowledged);
     assert!(
         delivered.lock().unwrap()[0]
+            .missing_files
             .iter()
             .any(|w| w == LOG_STILL_ARRIVING_WARNING)
     );
