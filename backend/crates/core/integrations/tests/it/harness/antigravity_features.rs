@@ -800,7 +800,7 @@ async fn full_access_leaves_auto_on_warm_switch_and_on_resume() {
     let warm_scenario = lab.path("warm-auto-to-full.jsonl");
     std::fs::write(&warm_scenario, warm_steps.join("\n") + "\n").expect("scenario");
     let mut warm = open_run(OpenRequest {
-        grant: Some(agent_grant()),
+        grant: Some(agent_grant(|name| lab.path(name))),
         ..lab.request_at("warm-auto-to-full", &warm_scenario, mode(RuntimeMode::Auto))
     })
     .await
