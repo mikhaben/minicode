@@ -17,7 +17,6 @@ fn session_menu_forks_an_idle_chat_and_opens_the_fork_tab(cx: &mut TestAppContex
     flow.workspace.update(flow.cx, |workspace, cx| {
         workspace.open_session_menu(&source, point(px(80.), px(80.)), cx)
     });
-    flow.cx.update(|window, _| window.refresh());
     flow.cx.run_until_parked();
     minicode_launch::testing::render_frame(flow.cx);
     let fork = flow.cx.read(|cx| {
