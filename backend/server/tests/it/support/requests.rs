@@ -32,14 +32,16 @@ pub fn text_request(
     timeout: Duration,
     state_dir: PathBuf,
 ) -> TextRunRequest {
-    minicode_testkit::support::text_request(
-        cwd,
-        binary,
-        env,
-        prompt,
-        model,
-        timeout,
-        state_dir,
-        super::guard(),
-    )
+    TextRunRequest {
+        model: model.map(str::to_owned),
+        ..minicode_testkit::support::text_request(
+            cwd,
+            binary,
+            env,
+            prompt,
+            timeout,
+            state_dir,
+            super::guard(),
+        )
+    }
 }

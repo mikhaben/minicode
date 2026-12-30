@@ -159,11 +159,7 @@ async fn observed_wired(
         Engine {
             fixture,
             harness,
-            fence: started.fence,
-            clients: started.clients,
-            paths: started.paths,
             module: started.module,
-            organization: started.organization,
             workers: started.workers,
         },
         observed,

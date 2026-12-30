@@ -11,6 +11,12 @@ pub struct Sandbox {
     home: PathBuf,
 }
 
+impl Default for Sandbox {
+    fn default() -> Sandbox {
+        Sandbox::new()
+    }
+}
+
 impl Sandbox {
     pub fn new() -> Sandbox {
         Self::new_in(Path::new("/tmp"))

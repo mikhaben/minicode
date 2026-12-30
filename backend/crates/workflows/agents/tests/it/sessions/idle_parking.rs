@@ -136,11 +136,7 @@ async fn start(work: Vec<Value>, later: Vec<Value>) -> (Engine, String) {
     let engine = Engine {
         fixture,
         harness: ScriptedHarness::new(Vec::new()),
-        fence: started.fence,
-        clients: started.clients,
-        paths: started.paths,
         module: started.module,
-        organization: started.organization,
         workers: started.workers,
     };
     let id = engine.command(SessionsCreate::NAME, "create", json!({

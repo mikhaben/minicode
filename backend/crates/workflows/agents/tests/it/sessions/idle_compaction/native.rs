@@ -68,11 +68,7 @@ pub(super) async fn native_engine(
     let engine = Engine {
         fixture,
         harness: ScriptedHarness::new(Vec::new()),
-        fence: started.fence,
-        clients: started.clients,
-        paths: started.paths,
         module: started.module,
-        organization: started.organization,
         workers: started.workers,
     };
     let id = engine.command(SessionsCreate::NAME, "create", json!({"projectId":engine.fixture.project.id,"harness":harness,"model":model,"runtimeMode":"supervised"})).await.unwrap().session_id;

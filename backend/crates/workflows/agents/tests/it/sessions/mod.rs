@@ -371,10 +371,6 @@ impl SessionLauncher for Launcher {
 
 pub(super) struct Started {
     pub(super) module: Arc<SessionsModule>,
-    pub(super) organization: Organization,
-    pub(super) fence: WorkFence,
-    pub(super) clients: Clients,
-    pub(super) paths: Arc<PathLifecycle>,
     pub(super) workers: ModuleWorkers,
 }
 
@@ -443,14 +439,7 @@ pub(super) async fn start_with(
     let workers = start_modules(modules, jobs, ctx, clients.on_attach())
         .await
         .unwrap();
-    Started {
-        module,
-        organization,
-        fence,
-        clients,
-        paths,
-        workers,
-    }
+    Started { module, workers }
 }
 
 pub(super) fn ctx(id: &str) -> CommandContext {
@@ -460,15 +449,10 @@ pub(super) fn ctx(id: &str) -> CommandContext {
     }
 }
 
-#[allow(dead_code)]
 pub(super) struct Engine {
     pub(super) fixture: Fixture,
-    pub(super) fence: WorkFence,
-    pub(super) clients: Clients,
-    pub(super) paths: Arc<PathLifecycle>,
     pub(super) harness: ScriptedHarness,
     pub(super) module: Arc<SessionsModule>,
-    pub(super) organization: Organization,
     pub(super) workers: ModuleWorkers,
 }
 
@@ -495,12 +479,8 @@ impl Engine {
         let started = start_with(&fixture, launcher, clock, wiring).await;
         Engine {
             fixture,
-            fence: started.fence,
-            clients: started.clients,
-            paths: started.paths,
             harness,
             module: started.module,
-            organization: started.organization,
             workers: started.workers,
         }
     }

@@ -67,11 +67,7 @@ async fn delayed_engine(
     let engine = Engine {
         fixture,
         harness,
-        fence: started.fence,
-        clients: started.clients,
-        paths: started.paths,
         module: started.module,
-        organization: started.organization,
         workers: started.workers,
     };
     (engine, entered, gate)

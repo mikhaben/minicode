@@ -262,11 +262,7 @@ async fn removed_uncertain_input_blocks_idle_until_exact_native_resolution() {
         let engine = Engine {
             fixture,
             harness,
-            fence: started.fence,
-            clients: started.clients,
-            paths: started.paths,
             module: started.module,
-            organization: started.organization,
             workers: started.workers,
         };
         let id = engine.create("create").await;
