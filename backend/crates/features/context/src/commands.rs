@@ -90,18 +90,25 @@ pub(crate) fn list_commands(
         .iter()
         .map(|(name, description)| app(name, description))
         .collect();
-    match native {
-        Some(native) => commands.extend(
+    let files: Vec<Command> = catalog
+        .into_iter()
+        .filter(|command| !APP_COMMANDS.iter().any(|(name, _)| *name == command.name))
+        .collect();
+    let file_names: HashSet<&str> = files.iter().map(|command| command.name.as_str()).collect();
+    if let Some(native) = native {
+        let mut seen = HashSet::new();
+        commands.extend(
             native
                 .into_iter()
+                .filter(|command| {
+                    !command.name.is_empty()
+                        && !file_names.contains(command.name.as_str())
+                        && seen.insert(command.name.clone())
+                })
                 .map(|command| native_command(harness, command)),
-        ),
-        None => commands.extend(
-            catalog
-                .into_iter()
-                .filter(|command| !APP_COMMANDS.iter().any(|(name, _)| *name == command.name)),
-        ),
+        );
     }
+    commands.extend(files);
     commands
 }
 
@@ -149,5 +156,63 @@ fn app(name: &str, description: &str) -> Command {
         path: None,
         scope: None,
         input_hint: None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use minicode_protocol::context::SkillScope;
+
+    use super::*;
+
+    fn file_skill(name: &str) -> Command {
+        Command {
+            name: name.to_owned(),
+            description: format!("{name} skill"),
+            invocation: name.to_owned(),
+            source: "antigravity".to_owned(),
+            kind: CommandKind::File,
+            path: Some(format!("/skills/{name}/SKILL.md")),
+            scope: Some(SkillScope::User),
+            input_hint: None,
+        }
+    }
+
+    fn native(name: &str) -> NativeCommand {
+        NativeCommand {
+            name: name.to_owned(),
+            description: Some(format!("{name} command")),
+            hint: None,
+        }
+    }
+
+    #[test]
+    fn merged_native_commands_omit_duplicates_of_file_skills() {
+        let listed = list_commands(
+            HarnessId::new("antigravity"),
+            Some(vec![
+                native("goal"),
+                native("usage"),
+                native("commit"),
+                native("goal"),
+            ]),
+            vec![file_skill("commit"), file_skill("compact")],
+        );
+        let summary: Vec<(&str, CommandKind)> = listed
+            .iter()
+            .map(|command| (command.name.as_str(), command.kind))
+            .collect();
+        assert_eq!(
+            summary,
+            [
+                ("add-to-folder", CommandKind::App),
+                ("mcp", CommandKind::App),
+                ("draft", CommandKind::App),
+                ("compact", CommandKind::App),
+                ("goal", CommandKind::Native),
+                ("usage", CommandKind::Native),
+                ("commit", CommandKind::File),
+            ]
+        );
     }
 }

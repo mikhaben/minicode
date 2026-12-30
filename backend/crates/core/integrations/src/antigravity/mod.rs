@@ -7,8 +7,8 @@ use minicode_harness::api::accounts::{LoginSlot, SlotContext};
 use minicode_harness::api::{
     AccountFolder, BinarySpec, Capabilities, CatalogContext, Harness, HarnessDescriptor,
     HarnessError, HarnessId, IdleCompactionOwner, InPlaceFields, McpConfig, ModelCatalog,
-    ModelRules, NativeAgentPolicy, NativeAuth, OpenRequest, OpenedSession, SkillRoot,
-    TextModelPick, TextRunSpec, TextRunner, UpdateSource, UpdateSpec, UsageProbe,
+    ModelRules, NativeAgentPolicy, NativeAuth, NativeCommands, OpenRequest, OpenedSession,
+    SkillRoot, TextModelPick, TextRunSpec, TextRunner, UpdateSource, UpdateSpec, UsageProbe,
 };
 use minicode_kernel::EnvMap;
 use minicode_kernel::error::BackendError;
@@ -17,6 +17,7 @@ use minicode_protocol::sessions::RuntimeMode;
 mod acp;
 mod auth;
 mod catalog;
+mod commands;
 mod core;
 mod core_ask;
 mod discovery;
@@ -93,7 +94,7 @@ pub fn harness() -> Box<dyn Harness> {
                     RuntimeMode::FullAccess,
                 ],
                 rewind: false,
-                native_commands: false,
+                native_commands: true,
                 raw_slash_commands: false,
                 rewind_by_turn_id: false,
                 user_hooks: false,
@@ -176,6 +177,10 @@ impl Harness for AntigravityHarness {
 
     fn text_runner(&self) -> Option<&dyn TextRunner> {
         Some(&text::AntigravityText)
+    }
+
+    fn commands(&self) -> Option<&dyn NativeCommands> {
+        Some(&commands::AntigravityCommands)
     }
 
     fn login_slot(&self, ctx: SlotContext) -> Option<Box<dyn LoginSlot>> {

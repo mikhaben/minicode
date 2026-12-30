@@ -176,7 +176,9 @@ pub(super) fn attachment_block(
             "data": base64::engine::general_purpose::STANDARD.encode(bytes),
         }));
     }
-    Ok(text(&path_text(attachment, FolderMime::Normalized)))
+    Ok(text(&super::commands::neutralize_attachment_text(
+        &path_text(attachment, FolderMime::Normalized),
+    )))
 }
 
 #[cfg(test)]

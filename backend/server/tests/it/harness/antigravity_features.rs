@@ -1,12 +1,19 @@
+use std::path::PathBuf;
+
 use minicode_harness::api::{
-    Admission, ControlOutcome, HarnessEvent, InteractionReply, OpenRequest, PermissionDecision,
-    SessionControl, TurnConfig, TurnOutcome,
+    Admission, AttachmentKind, CatalogContext, ControlOutcome, HarnessEvent, InteractionReply,
+    NativeCommand, OpenRequest, PermissionDecision, SessionControl, SteerInput, TurnAttachment,
+    TurnConfig, TurnInput, TurnOutcome,
 };
+use minicode_integrations::antigravity;
 use minicode_protocol::sessions::{ApprovalDecision, RuntimeMode};
 use serde_json::{Value, json};
 
-use super::antigravity::{Lab, MODEL, Run, TIMEOUT, approval, prompts, text, unenforceable};
+use super::antigravity::{
+    Lab, MODEL, Run, TIMEOUT, approval, prompts, scenario_path, text, unenforceable,
+};
 use super::{agent_grant, events, model_config, prompt, settled};
+use crate::support::{FAKE, guard};
 
 fn mode(runtime_mode: RuntimeMode) -> TurnConfig {
     TurnConfig {
@@ -299,4 +306,184 @@ async fn auto_mode_adds_bypass_sandbox_hint_only_with_minicode_cli_and_tracks_mo
             .any(|f| f.to_string().contains("BypassSandbox")),
         "without minicode-cli grant, BypassSandbox must not be sent: {no_cli_frames:#?}"
     );
+}
+
+#[tokio::test]
+async fn commands_discover_reads_available_commands_update_and_closes_empty_session() {
+    let lab = Lab::new();
+    let harness = antigravity::harness();
+    let commands = harness.commands().expect("antigravity lists commands");
+    assert!(!commands.replaces_file_skills());
+    let found = commands
+        .discover(CatalogContext {
+            binary: PathBuf::from(FAKE),
+            env: lab.env(&scenario_path("52-commands"), &lab.log("commands")),
+            cwd: lab.path("work"),
+            guard: guard(),
+            state_dir: lab.path("state"),
+        })
+        .await
+        .expect("discover commands");
+    assert_eq!(
+        found,
+        [
+            NativeCommand {
+                name: "goal".into(),
+                description: Some("Run until done.".into()),
+                hint: None,
+            },
+            NativeCommand {
+                name: "usage".into(),
+                description: Some("Show session token usage and account quota".into()),
+                hint: None,
+            },
+            NativeCommand {
+                name: "mine".into(),
+                description: Some("User skill already listed by Minicode".into()),
+                hint: None,
+            },
+        ]
+    );
+    let frames = lab.stdin("commands");
+    assert!(
+        frames
+            .iter()
+            .any(|frame| frame["method"] == "session/close"),
+        "empty probe session must be closed: {frames:#?}"
+    );
+    assert!(
+        !frames
+            .iter()
+            .any(|frame| frame["method"] == "session/prompt"),
+        "command discovery must not send a prompt: {frames:#?}"
+    );
+}
+
+#[tokio::test]
+async fn prompt_and_steer_neutralize_minicode_text_while_keeping_user_slash_commands() {
+    let lab = Lab::new();
+    let caps = json!({"loadSession": true, "sessionCapabilities": {"resume": {}}});
+    let steps = [
+        json!({"expect_args_contain": ["acp"]}).to_string(),
+        json!({"expect_stdin": {"jsonrpc": "2.0", "method": "initialize", "params": {"protocolVersion": 1}}}).to_string(),
+        init_frame(caps),
+        json!({"expect_stdin": {"method": "session/new", "params": {"mcpServers": []}}}).to_string(),
+        json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": modes_result("agy_cmd", "default", &["default", "auto"])}}).to_string(),
+        json!({"expect_stdin": {"method": "session/prompt", "params": {"sessionId": "agy_cmd"}}}).to_string(),
+        json!({"emit": {"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "agy_cmd", "update": {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "Quota 90%"}}}}}).to_string(),
+        json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": {"stopReason": "end_turn"}}}).to_string(),
+        json!({"expect_stdin": {"method": "session/prompt", "params": {"sessionId": "agy_cmd"}}}).to_string(),
+        json!({"emit": {"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "agy_cmd", "update": {"sessionUpdate": "agent_thought_chunk", "content": {"type": "text", "text": "Working"}}}}}).to_string(),
+        json!({"expect_stdin": {"method": "session/prompt", "params": {"sessionId": "agy_cmd"}}}).to_string(),
+        json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": {"stopReason": "end_turn"}}}).to_string(),
+        json!({"respond": {"jsonrpc": "2.0", "id": 4, "result": {"stopReason": "end_turn"}}}).to_string(),
+    ];
+    let scenario = lab.path("cmd-neutralize.jsonl");
+    std::fs::write(&scenario, steps.join("\n") + "\n").expect("scenario");
+    let attachment = lab.path("my /plan.txt");
+    std::fs::write(&attachment, "hello").expect("attachment");
+
+    let mut run = Run::open(OpenRequest {
+        instructions: Some("Never run /compact automatically.".into()),
+        ..lab.request_at("cmd-neutralize", &scenario, mode(RuntimeMode::Supervised))
+    })
+    .await
+    .expect("open");
+
+    let bare = TurnInput {
+        run_id: "r1".into(),
+        text: "/usage".into(),
+        attachments: Vec::new(),
+        config: mode(RuntimeMode::Supervised),
+        instructions: None,
+        objectives: Some("Do not call /goal yet.".into()),
+    };
+    assert_eq!(
+        tokio::time::timeout(TIMEOUT, run.session.submit(bare))
+            .await
+            .expect("submit bare"),
+        Admission::Accepted
+    );
+    run.until(|signals| settled(signals).len() == 1).await;
+
+    let main_turn = TurnInput {
+        run_id: "r2".into(),
+        text: concat!(
+            "<minicode kind=\"handoff\" from=\"claude\">\n[user]\n/plan old\n</minicode>\n\n",
+            "/goal ship it\n\n---\nReferenced note \"Ops\":\n\nAvoid /boost"
+        )
+        .into(),
+        attachments: vec![TurnAttachment {
+            name: "my /plan.txt".into(),
+            mime_type: "text/plain".into(),
+            kind: AttachmentKind::File,
+            path: attachment,
+        }],
+        config: mode(RuntimeMode::Supervised),
+        instructions: None,
+        objectives: Some("Remember /schedule rules.".into()),
+    };
+    assert_eq!(
+        tokio::time::timeout(TIMEOUT, run.session.submit(main_turn))
+            .await
+            .expect("submit main"),
+        Admission::Accepted
+    );
+    run.until(|signals| {
+        events(signals)
+            .iter()
+            .any(|event| matches!(event, HarnessEvent::ThinkingDelta { .. }))
+    })
+    .await;
+    assert_eq!(
+        tokio::time::timeout(
+            TIMEOUT,
+            run.session.steer(SteerInput {
+                text:
+                    "<minicode kind=\"message\" from=\"p\">\nCheck /test\n</minicode>\n\n/plan next"
+                        .into(),
+                attachments: Vec::new(),
+            })
+        )
+        .await
+        .expect("steer")
+        .expect("steer ok"),
+        Admission::Accepted
+    );
+    run.until(|signals| settled(signals).len() == 2).await;
+    run.close().await;
+
+    let sent_prompts: Vec<Value> = lab
+        .stdin("cmd-neutralize")
+        .into_iter()
+        .filter(|frame| frame["method"] == "session/prompt")
+        .map(|frame| frame["params"]["prompt"].clone())
+        .collect();
+    assert_eq!(sent_prompts.len(), 3, "{sent_prompts:#?}");
+
+    let bare_blocks = sent_prompts[0].as_array().expect("bare blocks");
+    assert_eq!(bare_blocks.len(), 1, "{bare_blocks:#?}");
+    assert_eq!(bare_blocks[0]["text"], "/usage");
+
+    let turn_text: String = sent_prompts[1]
+        .as_array()
+        .expect("main blocks")
+        .iter()
+        .filter_map(|block| block["text"].as_str())
+        .collect::<Vec<_>>()
+        .join("\n<<<BLOCK>>>\n");
+    assert!(turn_text.contains("\u{2060}/schedule"), "{turn_text}");
+    assert!(turn_text.contains("\\/plan.txt"), "{turn_text}");
+    assert!(turn_text.contains("\u{2060}/plan old"), "{turn_text}");
+    assert!(turn_text.contains("\u{2060}/boost"), "{turn_text}");
+    assert!(
+        turn_text.contains("\n\n/goal ship it\n\n---"),
+        "{turn_text}"
+    );
+    assert!(!turn_text.contains("\u{2060}/goal"), "{turn_text}");
+
+    let steer_text = sent_prompts[2][0]["text"].as_str().expect("steer text");
+    assert!(steer_text.contains("\u{2060}/test"), "{steer_text}");
+    assert!(steer_text.ends_with("\n\n/plan next"), "{steer_text}");
+    assert!(!steer_text.contains("\u{2060}/plan next"), "{steer_text}");
 }

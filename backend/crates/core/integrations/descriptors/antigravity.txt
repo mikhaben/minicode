@@ -45,7 +45,7 @@ HarnessDescriptor {
             FullAccess,
         ],
         rewind: false,
-        native_commands: false,
+        native_commands: true,
         raw_slash_commands: false,
         rewind_by_turn_id: false,
         user_hooks: false,

@@ -19,6 +19,10 @@ use minicode_protocol::sessions::TasksBlock;
 #[async_trait]
 pub trait NativeCommands: Send + Sync {
     async fn discover(&self, ctx: CatalogContext) -> Result<Vec<NativeCommand>, HarnessError>;
+
+    fn replaces_file_skills(&self) -> bool {
+        true
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

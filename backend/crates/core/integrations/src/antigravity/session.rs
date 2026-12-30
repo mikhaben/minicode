@@ -12,6 +12,7 @@ use tokio::time::Instant;
 use tokio_util::sync::{CancellationToken, DropGuard};
 
 use super::acp::{self, AgentCapabilities, Selector, SessionConfig};
+use super::commands;
 use super::core::{Admitting, BUSY, Core, PermissionReply, TurnState};
 use super::gates::{self, GateTracker};
 use super::managed::{self, Login};
@@ -361,7 +362,11 @@ impl HarnessSession for AcpSession {
             });
         }
         let configured = apply_config(shared, &session, &input.config).await;
-        let delivery = lock(&shared.objectives).change(&input.text, input.objectives.as_deref());
+        let bare_command =
+            commands::is_bare_slash_command(&input.text) && input.attachments.is_empty();
+        let delivery = (!bare_command)
+            .then(|| lock(&shared.objectives).change(&input.text, input.objectives.as_deref()))
+            .flatten();
         let prepared = configured.and_then(|()| self.prompt(&input, delivery.as_ref()));
         let mut prompt_meta = None;
         let seq = {
@@ -602,39 +607,44 @@ impl AcpSession {
         let mut blocks = Vec::new();
         let mut sent_instructions = false;
         let mut auto_cli_hint_active = None;
-        let running = lock(&self.shared.running);
-        let in_auto = input.config.runtime_mode == RuntimeMode::Auto;
-        if running.instructions_due {
-            if let Some(instructions) = instructions_for(
-                running.instructions.as_deref(),
-                running.has_cli,
-                input.config.runtime_mode,
-            ) {
-                blocks.push(text(&separated_prefix(&instructions)));
+        let bare_command =
+            commands::is_bare_slash_command(&input.text) && input.attachments.is_empty();
+        if !bare_command {
+            let running = lock(&self.shared.running);
+            let in_auto = input.config.runtime_mode == RuntimeMode::Auto;
+            if running.instructions_due {
+                if let Some(instructions) = instructions_for(
+                    running.instructions.as_deref(),
+                    running.has_cli,
+                    input.config.runtime_mode,
+                ) {
+                    let safe = commands::neutralize_text(&instructions);
+                    blocks.push(text(&separated_prefix(&safe)));
+                }
+                sent_instructions = true;
+                auto_cli_hint_active = Some(running.has_cli && in_auto);
+            } else if running.has_cli && in_auto && !running.auto_cli_hint_active {
+                blocks.push(text(&separated_prefix(AUTO_CLI_HINT)));
+                auto_cli_hint_active = Some(true);
+            } else if running.has_cli && !in_auto && running.auto_cli_hint_active {
+                blocks.push(text(&separated_prefix(LEFT_AUTO_CLI_HINT)));
+                auto_cli_hint_active = Some(false);
             }
-            sent_instructions = true;
-            auto_cli_hint_active = Some(running.has_cli && in_auto);
-        } else if running.has_cli && in_auto && !running.auto_cli_hint_active {
-            blocks.push(text(&separated_prefix(AUTO_CLI_HINT)));
-            auto_cli_hint_active = Some(true);
-        } else if running.has_cli && !in_auto && running.auto_cli_hint_active {
-            blocks.push(text(&separated_prefix(LEFT_AUTO_CLI_HINT)));
-            auto_cli_hint_active = Some(false);
         }
-        drop(running);
         if let Some(delivery) = delivery {
-            blocks.push(text(&separated_prefix(&delivery.text)));
+            let safe = commands::neutralize_text(&delivery.text);
+            blocks.push(text(&separated_prefix(&safe)));
         }
         let image = lock(&self.shared.capabilities).image;
         for attachment in &input.attachments {
             blocks.push(attachment_block(attachment, image)?);
         }
         let body = if input.text.trim().is_empty() && !input.attachments.is_empty() {
-            minicode_harness::shared::attachments::ATTACHMENT_ONLY_PROMPT
+            minicode_harness::shared::attachments::ATTACHMENT_ONLY_PROMPT.to_owned()
         } else {
-            input.text.as_str()
+            commands::neutralize_prompt_text(&input.text)
         };
-        blocks.push(text(body));
+        blocks.push(text(&body));
         Ok(PreparedPrompt {
             blocks,
             sent_instructions,
@@ -649,11 +659,11 @@ impl AcpSession {
             blocks.push(attachment_block(attachment, image)?);
         }
         let body = if input.text.trim().is_empty() && !input.attachments.is_empty() {
-            minicode_harness::shared::attachments::ATTACHMENT_ONLY_PROMPT
+            minicode_harness::shared::attachments::ATTACHMENT_ONLY_PROMPT.to_owned()
         } else {
-            input.text.as_str()
+            commands::neutralize_prompt_text(&input.text)
         };
-        blocks.push(text(body));
+        blocks.push(text(&body));
         Ok(blocks)
     }
 
