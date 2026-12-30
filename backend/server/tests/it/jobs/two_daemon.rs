@@ -258,6 +258,7 @@ async fn two_daemon_remote_run_streams_output_mirrors_states_exits_and_isolates_
         .await
         .unwrap();
     assert!(got1.files_dir.is_some());
+    assert_eq!(got1.ssh_command, None);
     assert_eq!(got1.job.outcome, Some(JobOutcome::Exited { code: 0 }));
 
     let out2 = agent_cli_cmd(&flow, &env, &cli)
@@ -276,6 +277,13 @@ async fn two_daemon_remote_run_streams_output_mirrors_states_exits_and_isolates_
         .output()
         .unwrap();
     assert_eq!(out2.status.code(), Some(7));
+    let hint = "minicode: failed on box. To look or fix: ssh ";
+    assert!(
+        String::from_utf8_lossy(&out2.stderr).contains(hint),
+        "stderr: {}",
+        String::from_utf8_lossy(&out2.stderr)
+    );
+    assert!(!stderr1.contains(hint), "{stderr1}");
 
     assert_eq!(
         fs::read_to_string(printed_path).unwrap().trim(),

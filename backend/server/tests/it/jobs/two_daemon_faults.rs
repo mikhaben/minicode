@@ -402,7 +402,7 @@ async fn detached_remote_job_delivers_result_to_session_across_origin_restart() 
             "--",
             "/bin/sh",
             "-c",
-            "echo detached-ok",
+            "echo detached-ok; exit 3",
         ])
         .output()
         .unwrap();
@@ -432,13 +432,22 @@ async fn detached_remote_job_delivers_result_to_session_across_origin_restart() 
             })
         })
         .await;
-    let delivered_count = value
+    let delivered: Vec<&str> = value
         .session
         .blocks
         .iter()
-        .filter(|block| matches!(&***block, Block::User(u) if !u.agent_messages.is_empty()))
-        .count();
-    assert_eq!(delivered_count, 1, "detached result must be delivered once");
+        .filter_map(|block| match &**block {
+            Block::User(user) => user.agent_messages.first(),
+            _ => None,
+        })
+        .map(|message| message.body.as_str())
+        .collect();
+    assert_eq!(delivered.len(), 1, "detached result must be delivered once");
+    assert!(
+        delivered[0].contains("To look or fix on box: `ssh "),
+        "a failed job's message must say how to reach its machine: {}",
+        delivered[0]
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]

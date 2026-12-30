@@ -5,8 +5,9 @@ use async_trait::async_trait;
 use minicode_kernel::LimitExceeded;
 use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_protocol::jobs::{
-    Job, JobFollowEvent, JobFollowParams, JobRole, JobStatus, JobStopBy, JobSubmitParams,
-    JobsActiveState, JobsFollowTopic, JobsListParams, JobsListResult, RemoteMachineJobsStatus,
+    Job, JobFollowEvent, JobFollowParams, JobOutcome, JobRole, JobStatus, JobStopBy,
+    JobSubmitParams, JobsActiveState, JobsFollowTopic, JobsListParams, JobsListResult,
+    RemoteMachineJobsStatus,
 };
 use minicode_protocol::{AppId, EndReason};
 use minicode_runtime::{
@@ -668,8 +669,15 @@ impl JobsService {
         job_id: &str,
         app: Option<&AppId>,
     ) -> Result<Job, BackendError> {
-        let (job, _) = self.get_with_warnings(ctx, job_id, app).await?;
+        let (job, _, _) = self.get_with_warnings(ctx, job_id, app).await?;
         Ok(job)
+    }
+
+    pub(crate) fn failed_job_ssh(&self, job: &JobRecord, outcome: &JobOutcome) -> Option<String> {
+        if job.role != JobRole::Origin || !crate::policy::failed_on_its_machine(outcome) {
+            return None;
+        }
+        self.ports.remote.ssh_command(job.machine_id.as_deref()?)
     }
 
     pub async fn get_with_warnings(
@@ -677,13 +685,18 @@ impl JobsService {
         ctx: &CallContext,
         job_id: &str,
         app: Option<&AppId>,
-    ) -> Result<(Job, Vec<String>), BackendError> {
+    ) -> Result<(Job, Vec<String>, Option<String>), BackendError> {
         let caller = self.resolve_caller(ctx, app)?;
         let job = self.require_visible_job(&caller, job_id).await?;
         let warnings = self.file_warnings_for(&job);
         let all = self.store.list_summaries().await?;
         let pos = queue_position_of(&all, &job.id);
-        Ok((job.to_wire(pos), warnings))
+        let wire = job.to_wire(pos);
+        let ssh_command = wire
+            .outcome
+            .as_ref()
+            .and_then(|outcome| self.failed_job_ssh(&job, outcome));
+        Ok((wire, warnings, ssh_command))
     }
 
     pub async fn list(

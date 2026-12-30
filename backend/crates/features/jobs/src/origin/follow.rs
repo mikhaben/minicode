@@ -687,6 +687,7 @@ impl JobsService {
                     .or(job.machine_id.as_deref())
                     .unwrap_or("remote");
                 let missing_files = self.file_warnings_for(job);
+                let ssh_command = self.failed_job_ssh(job, &outcome);
                 self.ports
                     .delivery
                     .job_ended(JobResultNotice {
@@ -699,6 +700,7 @@ impl JobsService {
                         commit: job.commit_sha.as_deref(),
                         duration_ms,
                         missing_files: &missing_files,
+                        ssh_command: ssh_command.as_deref(),
                     })
                     .await?;
             }

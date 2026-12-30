@@ -296,6 +296,14 @@ impl RemoteLinks for DaemonRemoteLinks {
         Ok(out)
     }
 
+    fn ssh_command(&self, environment_id: &str) -> Option<String> {
+        super::super::saved_machines(&self.remote)
+            .ok()?
+            .into_iter()
+            .find(|machine| machine.environment_id == environment_id)
+            .map(|machine| minicode_agents::machines::ssh_command(&machine.ssh))
+    }
+
     fn on_remote_cache_change(&self) -> Option<tokio::sync::watch::Receiver<()>> {
         Some(self.cache_tx.subscribe())
     }

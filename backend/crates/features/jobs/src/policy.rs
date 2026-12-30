@@ -1,5 +1,7 @@
 use std::time::Duration;
 
+use minicode_protocol::jobs::JobOutcome;
+
 pub const REMOTE_DISK_MIN_FREE_BYTES: u64 = 25 * 1024 * 1024 * 1024;
 pub const REMOTE_DEFAULT_SLOTS: u32 = 1;
 pub const JOB_BUNDLE_BYTES: u64 = 1024 * 1024 * 1024;
@@ -55,6 +57,14 @@ pub fn device_action_timeout() -> Duration {
         return Duration::from_millis(ms);
     }
     DEVICE_ACTION_TIMEOUT
+}
+
+pub(crate) fn failed_on_its_machine(outcome: &JobOutcome) -> bool {
+    match outcome {
+        JobOutcome::Exited { code } => *code != 0,
+        JobOutcome::Signaled { .. } | JobOutcome::NotStarted { .. } => true,
+        JobOutcome::Stopped { .. } | JobOutcome::Lost { .. } | JobOutcome::Unknown => false,
+    }
 }
 
 pub fn cap_file_warnings(warnings: &[String]) -> Vec<String> {

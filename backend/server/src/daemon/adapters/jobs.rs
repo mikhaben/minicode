@@ -337,6 +337,7 @@ impl ResultDelivery for DaemonResultDelivery {
         let commit = notice.commit.map(str::to_owned);
         let duration_ms = notice.duration_ms;
         let missing_files = notice.missing_files.to_vec();
+        let ssh_command = notice.ssh_command.map(str::to_owned);
         let app = notice.app;
         async move {
             let Some(summary) = self
@@ -360,6 +361,9 @@ impl ResultDelivery for DaemonResultDelivery {
             let mut body = format!(
                 "Remote job `{title}` on {machine} finished: {outcome_text} (commit {commit_text}, duration {duration}). Inspect output with `minicode-cli jobs logs {job_id} --tail 40`."
             );
+            if let Some(ssh) = &ssh_command {
+                body.push_str(&format!("\nTo look or fix on {machine}: `{ssh}`."));
+            }
             if !missing_files.is_empty() {
                 let capped = minicode_jobs::policy::cap_file_warnings(&missing_files);
                 body.push_str("\nMissing collected files:\n");

@@ -93,6 +93,10 @@ pub trait RemoteLinks: Send + Sync {
         None
     }
 
+    fn ssh_command(&self, _environment_id: &str) -> Option<String> {
+        None
+    }
+
     fn watch_links(&self, stop: CancellationToken) -> BoxFuture<'static, ()> {
         async move {
             stop.cancelled().await;
@@ -148,6 +152,7 @@ pub struct JobResultNotice<'a> {
     pub commit: Option<&'a str>,
     pub duration_ms: Option<i64>,
     pub missing_files: &'a [String],
+    pub ssh_command: Option<&'a str>,
 }
 
 pub trait ResultDelivery: Send + Sync {

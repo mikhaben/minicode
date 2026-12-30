@@ -73,7 +73,7 @@ impl Module for JobsModule {
             |m, ctx, params| async move { m.service.list(&ctx, params).await },
         );
         api.method::<JobsGet, _, _>(|m, ctx, params| async move {
-            let (job, file_warnings) = m
+            let (job, file_warnings, ssh_command) = m
                 .service
                 .get_with_warnings(&ctx, &params.job_id, params.app.as_ref())
                 .await?;
@@ -86,6 +86,7 @@ impl Module for JobsModule {
                 job,
                 files_dir,
                 file_warnings,
+                ssh_command,
             })
         });
         api.method::<JobsSourceHave, _, _>(|m, ctx, params| async move {
