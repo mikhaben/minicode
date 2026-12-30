@@ -183,6 +183,7 @@ mod tests {
             "id": "s1",
             "harness": "claude",
             "model": "claude:sonnet-5",
+            "modelSettings": {},
             "runtimeMode": "supervised",
             "title": "Chat",
             "cwd": "/tmp"
