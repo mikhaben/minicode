@@ -149,7 +149,13 @@ fn decode_output(encoded: &str) -> Result<Vec<u8>, BackendError> {
             )
         })?
     } else {
-        return Err(output_too_large(actual));
+        let padding = encoded
+            .bytes()
+            .rev()
+            .take(2)
+            .take_while(|&b| b == b'=')
+            .count();
+        return Err(output_too_large(actual - padding));
     };
     if data.len() > LOG_APPEND_BYTES {
         return Err(output_too_large(data.len()));

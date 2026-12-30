@@ -257,12 +257,13 @@ impl JobLog {
         let slice = self.read_from(start, cap)?;
         let raw = String::from_utf8_lossy(&slice.bytes);
         let lines: Vec<&str> = raw.lines().collect();
-        let selected = if tail_lines > 0 && lines.len() > tail_lines {
+        let omitted_lines = tail_lines > 0 && lines.len() > tail_lines;
+        let selected = if omitted_lines {
             lines[lines.len() - tail_lines..].join("\n")
         } else {
             raw.into_owned()
         };
-        let truncated = start > meta.base_offset || slice.dropped_before > 0;
+        let truncated = omitted_lines || start > meta.base_offset || slice.dropped_before > 0;
         Ok(LogTail {
             text: selected,
             dropped_before: meta.base_offset,
