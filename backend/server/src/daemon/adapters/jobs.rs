@@ -350,9 +350,20 @@ fn remote_result_body(notice: &JobResultNotice<'_>, machine: &str, outcome_text:
         .commit
         .map(|sha| &sha[..sha.len().min(12)])
         .unwrap_or("unknown");
-    let mut body = format!(
-        "Remote job `{title}` on {machine} finished: {outcome_text} (commit {commit_text}, duration {duration}). Inspect output with `minicode-cli jobs logs {job_id} --tail 40`."
-    );
+    let mut body = if notice.user_stopped {
+        let mut stopped = user_stop_body(notice, machine);
+        if notice.commit.is_some() {
+            stopped.push_str(&format!(" Commit {commit_text}."));
+        }
+        stopped
+    } else {
+        format!(
+            "Remote job `{title}` on {machine} finished: {outcome_text} (commit {commit_text}, duration {duration})."
+        )
+    };
+    body.push_str(&format!(
+        " Inspect output with `minicode-cli jobs logs {job_id} --tail 40`."
+    ));
     if !notice.missing_files.is_empty() {
         let capped = minicode_jobs::policy::cap_file_warnings(notice.missing_files);
         body.push_str("\nMissing collected files:\n");
@@ -377,7 +388,7 @@ impl ResultDelivery for DaemonResultDelivery {
             .machine
             .map_or_else(minicode_platform::host_name, str::to_owned);
         let (outcome_text, status) = outcome_summary(notice.outcome);
-        let body = if notice.user_stopped {
+        let body = if notice.user_stopped && notice.machine.is_none() {
             user_stop_body(&notice, &machine)
         } else {
             remote_result_body(&notice, &machine, &outcome_text)
