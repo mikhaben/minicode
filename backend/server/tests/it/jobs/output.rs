@@ -4,11 +4,14 @@ use std::os::fd::OwnedFd;
 use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::Arc;
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64;
+use futures::{SinkExt, StreamExt};
 use minicode_client::{CallError, Step};
 use minicode_kernel::error::ErrorCode;
+use minicode_protocol::Method;
 use minicode_protocol::jobs::{
     JobFinishedParams, JobLogAppendParams, JobLogAppendResult, JobLogChunk, JobLogParams,
     JobLogReadParams, JobLogReadResult, JobOutcome, JobStartedParams, JobsFinished, JobsList,
@@ -16,6 +19,8 @@ use minicode_protocol::jobs::{
 };
 use rustix::process::{Pid, Signal, kill_process};
 use rustix::pty::OpenptFlags;
+use tokio::sync::Notify;
+use tokio_tungstenite::tungstenite::Message;
 
 use super::two_daemon::link_cli;
 use super::{owner, submit};
@@ -444,4 +449,131 @@ async fn output_the_daemon_never_took_is_reported_and_the_exit_code_still_stands
     drop(stderr);
     assert_eq!(output.status.code(), Some(3));
     assert_eq!(output.stdout, b"end\n");
+}
+
+#[derive(Default)]
+struct HeldAnswer {
+    stored: Notify,
+    finishing: Notify,
+    sender_gone: Notify,
+}
+
+fn asks_for<M: Method>(frame: &Message) -> bool {
+    matches!(frame, Message::Text(text) if text.contains(&format!("\"{}\"", M::NAME)))
+}
+
+async fn hold_first_append_answer(
+    cli: tokio::net::UnixStream,
+    daemon: tokio::net::UnixStream,
+    held: Arc<HeldAnswer>,
+) {
+    let mut cli = tokio_tungstenite::accept_async(cli).await.unwrap();
+    let (mut daemon, _) = tokio_tungstenite::client_async("ws://localhost/ws", daemon)
+        .await
+        .unwrap();
+    let mut answer = None;
+    let mut is_sender = false;
+    loop {
+        tokio::select! {
+            frame = cli.next() => {
+                let Some(Ok(frame)) = frame else {
+                    break;
+                };
+                if asks_for::<JobsFinished>(&frame) {
+                    held.finishing.notify_one();
+                    held.sender_gone.notified().await;
+                }
+                let first_append = !is_sender && asks_for::<JobsLogAppend>(&frame);
+                if daemon.send(frame).await.is_err() {
+                    break;
+                }
+                if first_append {
+                    is_sender = true;
+                    answer = Some(daemon.next().await.unwrap().unwrap());
+                    held.stored.notify_one();
+                }
+            }
+            frame = daemon.next(), if answer.is_none() => {
+                let Some(Ok(frame)) = frame else {
+                    break;
+                };
+                if cli.send(frame).await.is_err() {
+                    break;
+                }
+            }
+            () = held.finishing.notified(), if answer.is_some() => {
+                if cli.send(answer.take().unwrap()).await.is_err() {
+                    break;
+                }
+            }
+        }
+    }
+    if is_sender {
+        held.sender_gone.notify_one();
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_cli_that_gave_up_on_the_log_sends_nothing_more_before_the_job_ends() {
+    let daemon = Daemon::start(DaemonOptions::default());
+    let client = daemon.connect().await;
+    let gate = daemon.sandbox().root().join("gate");
+    make_fifo(&gate);
+    let socket = daemon.endpoint().socket;
+    let real_socket = socket.with_file_name("real.sock");
+    fs::rename(&socket, &real_socket).unwrap();
+    let listener = tokio::net::UnixListener::bind(&socket).unwrap();
+    let held = Arc::new(HeldAnswer::default());
+    let proxied = Arc::clone(&held);
+    let proxy = tokio::spawn(async move {
+        loop {
+            let (cli, _) = listener.accept().await.unwrap();
+            let daemon = tokio::net::UnixStream::connect(&real_socket).await.unwrap();
+            tokio::spawn(hold_first_append_answer(cli, daemon, Arc::clone(&proxied)));
+        }
+    });
+
+    let script = format!(
+        "printf first; read line < '{}'; printf rest; exit 3",
+        gate.display()
+    );
+    let child = run_job(&daemon, "gave-up", &script)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    held.stored.notified().await;
+    let mut live = client
+        .subscribe::<JobsLogTopic>(JobLogParams {
+            app: None,
+            job_id: job_id_of(&client, "gave-up").await,
+            offset: 0,
+        })
+        .await
+        .unwrap();
+    open_gate(gate).await;
+    let output = tokio::task::spawn_blocking(move || child.wait_with_output().unwrap())
+        .await
+        .unwrap();
+    proxy.abort();
+    assert_eq!(output.status.code(), Some(3));
+    assert_eq!(output.stdout, b"firstrest");
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert!(
+        stderr.contains("the job log is missing the end of this output"),
+        "{stderr}"
+    );
+
+    let mut seen = Vec::new();
+    loop {
+        let (Step::Snapshot { data, .. } | Step::Event { data, .. }) = live.next().await else {
+            panic!("the log ended without its last chunk");
+        };
+        seen.extend(BASE64.decode(data.data_base64).unwrap());
+        if data.eof {
+            break;
+        }
+    }
+    assert_eq!(seen, b"first", "the CLI kept sending after it gave up");
+    assert_eq!(log_of(&client, "gave-up").await.total_bytes, 5);
 }

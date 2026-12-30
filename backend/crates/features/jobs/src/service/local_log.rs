@@ -167,3 +167,6 @@ fn output_too_large(actual: usize) -> BackendError {
         "job output chunk is too large:",
     )
 }
+
+#[cfg(test)]
+mod tests;
