@@ -56,6 +56,7 @@ mod focus_soon;
 pub(crate) mod footer;
 pub(crate) use footer::{plain_button, plain_ink};
 mod glyphs;
+mod jobs;
 mod machine_chip;
 mod marks;
 pub(crate) use marks::{brand_mark, brand_name, mono_mark, mono_mark_as_wide_as_brand};
@@ -126,6 +127,7 @@ pub enum ComposerEvent {
     PlaceInFolder(crate::workspace::folders::FolderTarget),
     OpenMcpSettings,
     OpenModelAccounts,
+    SelectJob(String),
     TookBack(String),
     RecallLastTurn,
     SaveDraft {
@@ -172,6 +174,7 @@ pub struct Composer {
     send_disabled: bool,
     send_state: stop::SendState,
     context: context::ContextState,
+    session_jobs: Option<jobs::SessionJobs>,
     workspace: Option<workspace::WorkspaceBar>,
     switching_worktree: Option<Task<()>>,
     machine_chip: machine_chip::MachineChip,
@@ -316,6 +319,7 @@ impl Composer {
             send_disabled: false,
             send_state: stop::SendState::default(),
             context: context::ContextState::new(cx),
+            session_jobs: None,
             workspace: None,
             switching_worktree: None,
             machine_chip: machine_chip::MachineChip::default(),

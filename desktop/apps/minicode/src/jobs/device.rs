@@ -14,7 +14,7 @@ use minicode_connection::minicode_protocol::jobs::{
 use minicode_theme::RADIUS_DESKTOP;
 use minicode_ui::badge::{Badge, BadgeTone};
 use minicode_ui::controls::section_label;
-use minicode_ui::icon::{HugeIcon, Icon};
+use minicode_ui::icon::Icon;
 use minicode_ui::photos::{decoded_img, release_unused_image, rgba_to_render_image};
 use minicode_ui::type_scale::{PX_12, TypeScaled};
 use minicode_ui::{Button, theme};
@@ -369,6 +369,20 @@ impl DevicePreview {
 }
 
 impl JobsView {
+    pub(super) fn render_machine_devices(&self, cx: &Context<Self>) -> Vec<AnyElement> {
+        self.device_preview
+            .active
+            .iter()
+            .filter_map(|lease| {
+                let env = lease.machine_id.as_deref();
+                self.scope
+                    .shows(env)
+                    .then(|| self.render_machine_device_pill(env, cx))
+                    .flatten()
+            })
+            .collect()
+    }
+
     pub(super) fn render_machine_device_pill(
         &self,
         env_id: Option<&str>,
@@ -379,6 +393,7 @@ impl JobsView {
         let close_handle = lease.handle.clone();
         let shot = self.device_preview.screenshots.get(&lease.handle);
         let shot_error = self.device_preview.shot_errors.get(&lease.handle);
+        let (machine, icon) = self.machine_identity(env_id, lease.machine_name.as_deref(), cx);
         Some(
             div()
                 .id(SharedString::from(format!(
@@ -400,7 +415,7 @@ impl JobsView {
                         .rounded(RADIUS_DESKTOP.sm)
                         .object_fit(ObjectFit::Contain)
                 }))
-                .child(Icon::new(HugeIcon::Laptop, px(13.), look.text_tertiary))
+                .child(Icon::new(icon, px(13.), look.text_tertiary))
                 .child(
                     div()
                         .flex()
@@ -419,11 +434,7 @@ impl JobsView {
                                 } else {
                                     look.text_tertiary
                                 })
-                                .child(
-                                    shot_error
-                                        .cloned()
-                                        .unwrap_or_else(|| format!("Session {}", lease.session_id)),
-                                ),
+                                .child(shot_error.cloned().unwrap_or(machine)),
                         ),
                 )
                 .child(
@@ -452,10 +463,11 @@ impl JobsView {
         let close_handle = lease.handle.clone();
         let shot = self.device_preview.screenshots.get(&lease.handle);
         let shot_error = self.device_preview.shot_errors.get(&lease.handle);
-        let machine_name = lease
-            .machine_name
-            .clone()
-            .unwrap_or_else(|| "This Mac".to_owned());
+        let (machine_name, _) = self.machine_identity(
+            lease.machine_id.as_deref(),
+            lease.machine_name.as_deref(),
+            cx,
+        );
 
         Some(
             div()
