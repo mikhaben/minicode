@@ -399,6 +399,5 @@
   {"file": "desktop/crates/source-control/tests/workspace_picker.rs", "literal": "fn click", "occurrence": 1, "reason": "frozen when the settled click rule landed; call minicode_ui::settled::click instead"},
   {"file": "desktop/crates/source-control/tests/worktree_picker.rs", "literal": "fn click", "occurrence": 1, "reason": "frozen when the settled click rule landed; call minicode_ui::settled::click instead"},
   {"file": "desktop/crates/ui/tests/controls.rs", "literal": "fn click", "occurrence": 1, "reason": "frozen when the settled click rule landed; call minicode_ui::settled::click instead"},
-  {"file": "desktop/crates/ui/tests/request_actions.rs", "literal": "fn click", "occurrence": 1, "reason": "frozen when the settled click rule landed; call minicode_ui::settled::click instead"},
-  {"file": "desktop/apps/minicode/src/jobs/view.rs", "scroll": "jobs-list", "reason": "bounded: active jobs, at most 50 history jobs, and remote subagents"}
+  {"file": "desktop/crates/ui/tests/request_actions.rs", "literal": "fn click", "occurrence": 1, "reason": "frozen when the settled click rule landed; call minicode_ui::settled::click instead"}
 ]

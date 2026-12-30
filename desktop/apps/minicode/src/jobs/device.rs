@@ -16,6 +16,7 @@ use minicode_ui::badge::{Badge, BadgeTone};
 use minicode_ui::controls::section_label;
 use minicode_ui::icon::Icon;
 use minicode_ui::photos::{decoded_img, release_unused_image, rgba_to_render_image};
+use minicode_ui::tooltip::tooltip;
 use minicode_ui::type_scale::{PX_12, TypeScaled};
 use minicode_ui::{Button, theme};
 
@@ -33,7 +34,8 @@ pub struct DeviceShot {
 }
 
 pub struct DevicePreview {
-    active: Vec<DeviceLeaseInfo>,
+    pub(super) active: Vec<DeviceLeaseInfo>,
+    pub(super) revision: u64,
     screenshots: HashMap<String, DeviceShot>,
     shot_errors: HashMap<String, String>,
     visible: bool,
@@ -49,6 +51,7 @@ impl Default for DevicePreview {
     fn default() -> Self {
         Self {
             active: Vec::new(),
+            revision: 0,
             screenshots: HashMap::new(),
             shot_errors: HashMap::new(),
             visible: true,
@@ -144,7 +147,10 @@ impl DevicePreview {
                             view.device_preview.retain_screenshots(&valid, cx);
                             let handles: Vec<String> =
                                 res.devices.iter().map(|d| d.handle.clone()).collect();
-                            view.device_preview.active = res.devices;
+                            if view.device_preview.active != res.devices {
+                                view.device_preview.active = res.devices;
+                                view.device_preview.revision += 1;
+                            }
                             view.device_preview.error = None;
                             cx.notify();
                             handles
@@ -305,6 +311,7 @@ impl DevicePreview {
                 match result {
                     Ok(res) => {
                         view.device_preview.active.retain(|d| d.handle != handle);
+                        view.device_preview.revision += 1;
                         view.device_preview.remove_screenshot(&handle, cx);
                         view.device_preview.error = None;
                         view.error = res.message;
@@ -320,12 +327,6 @@ impl DevicePreview {
                 cx.notify();
             });
         }));
-    }
-
-    pub fn device_for_machine(&self, env_id: Option<&str>) -> Option<&DeviceLeaseInfo> {
-        self.active
-            .iter()
-            .find(|lease| lease.machine_id.as_deref() == env_id)
     }
 
     pub fn device_for_job(&self, job: &Job) -> Option<&DeviceLeaseInfo> {
@@ -354,6 +355,7 @@ impl DevicePreview {
         }
         self.active.retain(|d| d.handle != lease.handle);
         self.active.push(lease);
+        self.revision += 1;
     }
 
     #[cfg(test)]
@@ -369,88 +371,83 @@ impl DevicePreview {
 }
 
 impl JobsView {
-    pub(super) fn render_machine_devices(&self, cx: &Context<Self>) -> Vec<AnyElement> {
-        self.device_preview
-            .active
-            .iter()
-            .filter_map(|lease| {
-                let env = lease.machine_id.as_deref();
-                self.scope
-                    .shows(env)
-                    .then(|| self.render_machine_device_pill(env, cx))
-                    .flatten()
-            })
-            .collect()
-    }
-
     pub(super) fn render_machine_device_pill(
         &self,
-        env_id: Option<&str>,
+        lease: &DeviceLeaseInfo,
         cx: &Context<Self>,
-    ) -> Option<AnyElement> {
-        let lease = self.device_preview.device_for_machine(env_id)?;
+    ) -> AnyElement {
         let look = *theme(cx);
         let close_handle = lease.handle.clone();
         let shot = self.device_preview.screenshots.get(&lease.handle);
         let shot_error = self.device_preview.shot_errors.get(&lease.handle);
-        let (machine, icon) = self.machine_identity(env_id, lease.machine_name.as_deref(), cx);
-        Some(
-            div()
-                .id(SharedString::from(format!(
-                    "jobs-machine-dev-{}",
-                    lease.handle
-                )))
-                .flex()
-                .items_center()
-                .gap(px(8.))
-                .rounded(RADIUS_DESKTOP.sm)
-                .bg(look.fill_subtle)
-                .px_3()
-                .py(px(4.))
-                .text_step(PX_12)
-                .children(shot.map(|s| {
-                    decoded_img(s.image.clone())
-                        .w(px(20.))
-                        .h(px(32.))
-                        .rounded(RADIUS_DESKTOP.sm)
-                        .object_fit(ObjectFit::Contain)
-                }))
-                .child(Icon::new(icon, px(13.), look.text_tertiary))
-                .child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .gap(px(1.))
-                        .child(
-                            div()
-                                .font_weight(FontWeight::MEDIUM)
-                                .text_color(look.text)
-                                .child(lease.name.clone()),
-                        )
-                        .child(
-                            div()
-                                .text_color(if shot_error.is_some() {
-                                    look.failed
-                                } else {
-                                    look.text_tertiary
-                                })
-                                .child(shot_error.cloned().unwrap_or(machine)),
-                        ),
-                )
-                .child(
-                    Button::ghost(
-                        SharedString::from(format!("jobs-device-close-pill-{}", lease.handle)),
-                        "Close",
+        let (machine, icon) = self.machine_identity(
+            lease.machine_id.as_deref(),
+            lease.machine_name.as_deref(),
+            cx,
+        );
+        let status = shot_error.cloned().unwrap_or(machine);
+        div()
+            .id(SharedString::from(format!(
+                "jobs-machine-dev-{}",
+                lease.handle
+            )))
+            .flex()
+            .h(px(40.))
+            .items_center()
+            .gap(px(8.))
+            .rounded(RADIUS_DESKTOP.sm)
+            .bg(look.fill_subtle)
+            .px_3()
+            .py(px(4.))
+            .text_step(PX_12)
+            .children(shot.map(|s| {
+                decoded_img(s.image.clone())
+                    .w(px(20.))
+                    .h(px(32.))
+                    .rounded(RADIUS_DESKTOP.sm)
+                    .object_fit(ObjectFit::Contain)
+            }))
+            .child(Icon::new(icon, px(13.), look.text_tertiary))
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .flex_1()
+                    .min_w_0()
+                    .gap(px(1.))
+                    .child(
+                        div()
+                            .truncate()
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(look.text)
+                            .child(lease.name.clone()),
                     )
-                    .danger(true)
-                    .on_click(cx.listener(move |view, _, _, cx| {
-                        let machine = view.machine.clone();
-                        view.device_preview
-                            .close_device(close_handle.clone(), machine, cx);
-                    })),
+                    .child(
+                        div()
+                            .id("jobs-device-machine-status")
+                            .truncate()
+                            .tooltip(tooltip(status.clone()))
+                            .text_color(if shot_error.is_some() {
+                                look.failed
+                            } else {
+                                look.text_tertiary
+                            })
+                            .child(status),
+                    ),
+            )
+            .child(
+                Button::ghost(
+                    SharedString::from(format!("jobs-device-close-pill-{}", lease.handle)),
+                    "Close",
                 )
-                .into_any_element(),
-        )
+                .danger(true)
+                .on_click(cx.listener(move |view, _, _, cx| {
+                    let machine = view.machine.clone();
+                    view.device_preview
+                        .close_device(close_handle.clone(), machine, cx);
+                })),
+            )
+            .into_any_element()
     }
 
     pub(super) fn render_job_device_panel(
