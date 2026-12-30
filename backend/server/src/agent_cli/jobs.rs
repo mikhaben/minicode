@@ -40,6 +40,8 @@ pub(super) const NOTICE_REPEAT: Duration = Duration::from_secs(30);
 pub(super) const FINISH_RETRY_WINDOW: Duration = Duration::from_secs(30);
 const INT_GRACE: Duration = Duration::from_secs(1);
 const STOP_GRACE: Duration = Duration::from_secs(5);
+const TREE_POLL_START: Duration = Duration::from_millis(20);
+const TREE_POLL_MAX: Duration = Duration::from_millis(500);
 const EXIT_USAGE: u8 = 2;
 pub(super) const EXIT_TEMPFAIL: u8 = 75;
 pub(super) const EXIT_TIMEOUT: u8 = 124;
@@ -645,8 +647,8 @@ async fn run_queued(opts: RunOptions) -> u8 {
     let mut stop_tree: Option<ChildTree> = None;
     let mut forwarded_tree: Option<ChildTree> = None;
     let mut live_tree = ChildTree::capture(child_pid);
-    let mut tree_tick = tokio::time::interval(Duration::from_millis(20));
-    tree_tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+    let mut tree_poll = TREE_POLL_START;
+    let mut next_tree_poll = tokio::time::Instant::now() + tree_poll;
     let mut kill_deadline: Option<tokio::time::Instant> = None;
 
     let exit_status = loop {
@@ -654,8 +656,10 @@ async fn run_queued(opts: RunOptions) -> u8 {
             res = &mut exit_rx => {
                 break res.ok().and_then(Result::ok);
             }
-            _ = tree_tick.tick() => {
+            _ = tokio::time::sleep_until(next_tree_poll) => {
                 live_tree.refresh();
+                tree_poll = (tree_poll * 2).min(TREE_POLL_MAX);
+                next_tree_poll = tokio::time::Instant::now() + tree_poll;
             }
             _ = sigterm.recv() => {
                 live_tree.refresh();

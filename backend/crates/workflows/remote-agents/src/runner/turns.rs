@@ -361,10 +361,26 @@ impl RemoteAgentsService {
             let op = self.store.get_send_op(&params.child_id, target_cmd).await?;
             match op {
                 None => {
-                    let known_sid = checkout
+                    let checkout_sid = checkout.as_ref().and_then(|c| c.session_id.clone());
+                    let live = match &checkout_sid {
+                        Some(sid) => self.sessions.session(app, &SessionId(sid.clone())).await?,
+                        None => None,
+                    };
+                    if let Some(live) = &live
+                        && let Some(run_id) = resolve_running_run_id(live, target_cmd)
+                    {
+                        return self
+                            .cancel_runner_run(app, command_id, live.session.id.clone(), run_id)
+                            .await;
+                    }
+                    let never_started = live
                         .as_ref()
-                        .and_then(|c| c.session_id.clone())
-                        .or_else(|| params.session_id.clone());
+                        .is_some_and(|live| latest_turn_anchor(&live.session).is_none());
+                    let known_sid = if never_started {
+                        None
+                    } else {
+                        checkout_sid.or_else(|| params.session_id.clone())
+                    };
                     self.store
                         .record_cancelled_send_op(
                             &params.child_id,
@@ -379,13 +395,8 @@ impl RemoteAgentsService {
                     });
                 }
                 Some(op) if op.op == "cancelled" => {
-                    let sid = op
-                        .session_id
-                        .or_else(|| checkout.as_ref().and_then(|c| c.session_id.clone()))
-                        .or(params.session_id)
-                        .unwrap_or_default();
                     return Ok(RemoteAgentTurnStopResult {
-                        session_id: sid,
+                        session_id: op.session_id.unwrap_or_default(),
                         stopped: false,
                     });
                 }
@@ -456,6 +467,17 @@ impl RemoteAgentsService {
             });
         };
 
+        self.cancel_runner_run(app, command_id, session_id, run_id)
+            .await
+    }
+
+    async fn cancel_runner_run(
+        &self,
+        app: minicode_protocol::AppId,
+        command_id: String,
+        session_id: String,
+        run_id: String,
+    ) -> Result<RemoteAgentTurnStopResult, BackendError> {
         let cancel_ctx = CommandContext::system(CommandId(command_id), app);
         let stopped = match self
             .sessions

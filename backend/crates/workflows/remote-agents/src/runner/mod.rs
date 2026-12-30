@@ -626,6 +626,7 @@ impl RemoteAgentsService {
                 .delete_branch(&params.workspace_key, &old_branch)
                 .await;
         }
+        crate::origin::test_pause("remote_agents.runner.before_first_turn").await;
 
         let send_ctx = CommandContext::system(CommandId(params.send_command_id.clone()), app);
         self.sessions

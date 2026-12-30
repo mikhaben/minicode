@@ -696,3 +696,55 @@ async fn h3_preemptive_stop_suppresses_later_send_and_stale_turn_stop_keeps_next
     release_daemon(&runner, HELD_TURNS[0]);
     release(&flow, HELD_TURNS[0]);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn stop_after_runner_dies_before_the_first_turn_ends_the_child_without_running_it() {
+    let runner_fake = Fake::claude(&["jobs/turn-full.jsonl"]);
+    let mut runner_opts = runner_fake.options();
+    runner_opts.env.push((
+        "MINICODE_TEST_PAUSE".to_owned(),
+        "remote_agents.runner.before_first_turn".to_owned(),
+    ));
+    let mut runner = Daemon::start(runner_opts);
+    let runner_client = runner.connect().await;
+    let runner_env = runner_client.welcome().environment_id.clone();
+    enable_remote_agents(&runner_client, 1).await;
+
+    let (_tools, flow) = bridged_flow(
+        &runner,
+        &runner_env,
+        &["jobs/held-full.jsonl"],
+        &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
+    );
+    let client = flow.daemon.connect_desktop(None).await;
+    until_connected(&client).await;
+    let project = flow.open_project(&client).await;
+    allow_project(&client, &project.id, &runner_env).await;
+    let (_parent, captain) =
+        start_held_session(&flow, &client, &project, "full-access", "dead-runner", 0).await;
+
+    let (ok, started, stderr) = run_agent_cli_json(
+        &flow,
+        &captain,
+        &["sessions", "start", "--on", "box", "--prompt", "Never run"],
+    );
+    assert!(ok, "{stderr}");
+    let child = started["sessionId"].as_str().unwrap().to_owned();
+    reached_daemon(&runner, "remote_agents.runner.before_first_turn").await;
+    runner.kill9();
+
+    let (ok_pause, _, stderr_pause) = run_agent_cli_json(&flow, &captain, &["sessions", "pause"]);
+    assert!(ok_pause, "{stderr_pause}");
+    release_daemon(&runner, "remote_agents.runner.before_first_turn");
+    runner.restart();
+    let _runner_client = runner.connect().await;
+    until_connected(&client).await;
+
+    wait_for_link_state(&client, &child, |s| s == RemoteChildState::Stopped).await;
+    assert_eq!(
+        runner_fake.starts().len(),
+        0,
+        "a child stopped before its first turn must never run it"
+    );
+    release(&flow, HELD_TURNS[0]);
+}
