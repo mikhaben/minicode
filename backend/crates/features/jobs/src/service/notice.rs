@@ -75,6 +75,7 @@ impl JobsService {
                     machine,
                     outcome,
                     commit: job.commit_sha.as_deref(),
+                    started: job.state.started_at().is_some(),
                     duration_ms,
                     missing_files: &missing_files,
                     user_stopped: job.user_stopped_with(outcome),

@@ -146,6 +146,7 @@ pub struct JobResultNotice<'a> {
     pub machine: Option<&'a str>,
     pub outcome: &'a JobOutcome,
     pub commit: Option<&'a str>,
+    pub started: bool,
     pub duration_ms: Option<i64>,
     pub missing_files: &'a [String],
     pub user_stopped: bool,

@@ -334,6 +334,7 @@ fn user_stop_body(notice: &JobResultNotice<'_>, machine: &str) -> String {
             "The user stopped job `{title}` on {machine} after {}s.",
             ms / 1000
         ),
+        (_, None) if notice.started => format!("The user stopped job `{title}` on {machine}."),
         (_, None) => {
             format!("The user cancelled job `{title}` on {machine} before it started.")
         }

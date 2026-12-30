@@ -125,6 +125,7 @@ impl RemoteLinks for ScriptedLogRemote {
 
 struct CapturedNotice {
     missing_files: Vec<String>,
+    started: bool,
     duration_ms: Option<i64>,
     user_stopped: bool,
 }
@@ -138,6 +139,7 @@ impl ResultDelivery for CaptureDelivery {
     ) -> BoxFuture<'a, Result<(), BackendError>> {
         let notice = CapturedNotice {
             missing_files: notice.missing_files.to_vec(),
+            started: notice.started,
             duration_ms: notice.duration_ms,
             user_stopped: notice.user_stopped,
         };
@@ -335,6 +337,7 @@ async fn a_delayed_runner_result_keeps_execution_times_and_the_stop_notice_durat
         let notices = delivered.lock().unwrap();
         assert_eq!(notices.len(), 1, "{id}");
         assert_eq!(notices[0].duration_ms, duration_ms, "{id}");
+        assert!(notices[0].started, "{id}");
         assert!(notices[0].user_stopped, "{id}");
     }
 }

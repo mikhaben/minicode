@@ -76,7 +76,13 @@ impl OutputRecorder {
         }
         sender.abort();
         let _ = sender.await;
-        if buffer.is_unsent() {
+        if !buffer.state().closed {
+            let _ = writeln!(
+                io::stderr(),
+                "minicode: the job log may be incomplete because the output pipe did not drain within {}s",
+                DRAIN_WINDOW.as_secs()
+            );
+        } else if buffer.is_unsent() {
             let _ = writeln!(
                 io::stderr(),
                 "minicode: the job log is missing the end of this output; the daemon did not take it within {}s",

@@ -58,7 +58,7 @@ impl ResultDelivery for ScriptedDelivery {
                     title: notice.title.to_owned(),
                     machine: notice.machine.map(str::to_owned),
                     outcome: notice.outcome.clone(),
-                    started: notice.duration_ms.is_some(),
+                    started: notice.started,
                     user_stopped: notice.user_stopped,
                 })
                 .unwrap();
