@@ -29,9 +29,12 @@ fn capture_provider_cli_card_states() {
     });
     let page = frame.read_with(capture.app(), |frame, _| frame.page.clone());
     capture
-        .until("installed CLI", |cx| {
-            page.read_with(cx, |page, _| {
-                page.loaded && page.binary.is_some() && !page.busy
+        .until("installed CLI with an update", |cx| {
+            page.read_with(cx, |page, cx| {
+                page.loaded
+                    && page.binary.is_some()
+                    && !page.busy
+                    && Updates::control(&page.updates, page.harness, cx).is_some()
             })
         })
         .expect("installed card");

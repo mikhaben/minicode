@@ -155,6 +155,7 @@ fn partial_updates_stay_until_all_versions_are_verified_then_close_after_four_se
 
 #[gpui::test]
 fn dismissing_the_notice_keeps_the_update_available_to_settings(cx: &mut TestAppContext) {
+    cx.update(|cx| crate::settings::appearance::Preferences::default().apply(cx));
     let (view, _runtime) = setup(cx);
     let (claude, codex) = (HarnessId::new("claude"), HarnessId::new("codex"));
     view.update(cx, |view, cx| {

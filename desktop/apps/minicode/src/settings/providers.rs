@@ -14,7 +14,7 @@ use minicode_kernel::error::ErrorCode;
 use minicode_ui::{Field, FieldEvent, FieldKind};
 
 use crate::machine::Machine;
-use crate::notices::updates::Updates;
+use crate::notice::cards::updates::Updates;
 use minicode_app_core::machine_settings::Data;
 
 enum CliInspectionIssue {

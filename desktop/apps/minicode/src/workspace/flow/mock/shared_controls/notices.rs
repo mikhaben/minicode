@@ -31,7 +31,7 @@ fn one_update_and_update_all_buttons_start_only_the_selected_mock_updaters(
     press(&mut flow, "update-all-harnesses");
     flow.until("all remaining mock updaters start", |_, _| {
         let calls = requests(&sent, "providers.update.run");
-        ["claude", "codex", "opencode", "pi"]
+        ["antigravity", "claude", "codex", "opencode", "pi"]
             .iter()
             .all(|provider| {
                 calls
@@ -50,7 +50,10 @@ fn one_update_and_update_all_buttons_start_only_the_selected_mock_updaters(
         })
         .collect::<Vec<_>>();
     providers.sort();
-    assert_eq!(providers, ["claude", "codex", "opencode", "pi"]);
+    assert_eq!(
+        providers,
+        ["antigravity", "claude", "codex", "opencode", "pi"]
+    );
 }
 
 #[gpui::test]

@@ -144,9 +144,9 @@ fn settings_updates_a_cli_without_the_launch_notice(cx: &mut TestAppContext) {
     let fixture = Fixture::new(cx);
     let harness = HarnessId::new("antigravity");
     let (page, cx) =
-        cx.add_window_view(|_, cx| ProvidersPage::new(fixture.machine.clone(), harness, cx));
+        cx.add_window_view(|_, cx| super::ProvidersPage::new(fixture.machine.clone(), harness, cx));
     until(cx, "the card offers the newer CLI", |cx| {
-        cx.debug_bounds("update-cli-antigravity").is_some()
+        super::Updates::control(&page.read(cx).updates, harness, cx).is_some()
     });
     crate::settings::view::control_tests::press(cx, "update-cli-antigravity");
     until(cx, "the updater runs for this CLI only", |_| {
