@@ -143,10 +143,18 @@ impl SessionTitleIndex {
     }
 
     pub fn is_manual_archived(&self, session_id: &str) -> Option<bool> {
+        self.entry(session_id).map(|entry| entry.manual_archived)
+    }
+
+    pub(super) fn display_title(&self, session_id: &str) -> Option<&str> {
+        self.entry(session_id)
+            .map(|entry| entry.display_title.as_str())
+    }
+
+    fn entry(&self, session_id: &str) -> Option<&IndexedSession> {
         self.by_id
             .get(session_id)
             .and_then(|idx| self.entries.get(*idx))
-            .map(|entry| entry.manual_archived)
     }
 
     pub fn is_empty(&self) -> bool {
@@ -186,9 +194,10 @@ pub(super) struct SearchSnapshot {
     pub(super) include_archived: bool,
     pub(super) now_ms: i64,
     pub(super) machine_env: Option<String>,
+    pub(super) local_name: Arc<str>,
     pub(super) files: Option<Arc<ProjectFileIndex>>,
     pub(super) recents: Arc<[String]>,
-    pub(super) sessions: Option<Arc<SessionTitleIndex>>,
+    pub(super) sessions: Arc<SessionTitleIndex>,
     pub(super) messages: Option<Arc<SessionSearchResult>>,
     pub(super) messages_stale: bool,
     pub(super) projects: Arc<[HostProject]>,
@@ -212,10 +221,7 @@ impl SearchSnapshot {
             return false;
         }
         self.files.as_ref().is_some_and(|files| !files.is_empty())
-            || self
-                .sessions
-                .as_ref()
-                .is_some_and(|sessions| !sessions.is_empty())
+            || (self.scope.includes(SearchScope::Conversations) && !self.sessions.is_empty())
     }
 }
 
@@ -319,10 +325,8 @@ pub(super) fn rank_snapshot(snapshot: &SearchSnapshot) -> Result<Vec<RankedRow>,
     let mut rows = HashMap::new();
     let now = snapshot.now_ms;
 
-    if let Some(sessions) = &snapshot.sessions
-        && !needle.is_empty()
-    {
-        for session in &sessions.entries {
+    if snapshot.scope.includes(SearchScope::Conversations) && !needle.is_empty() {
+        for session in &snapshot.sessions.entries {
             if session.archived && !snapshot.include_archived {
                 continue;
             }
@@ -387,8 +391,7 @@ pub(super) fn rank_snapshot(snapshot: &SearchSnapshot) -> Result<Vec<RankedRow>,
             let manual_archived = hit.archived
                 && snapshot
                     .sessions
-                    .as_ref()
-                    .and_then(|sessions| sessions.is_manual_archived(&session_id))
+                    .is_manual_archived(&session_id)
                     .unwrap_or(false);
             let archive_penalty = if manual_archived {
                 MANUAL_ARCHIVE_PENALTY
@@ -606,10 +609,15 @@ pub(super) fn rank_snapshot(snapshot: &SearchSnapshot) -> Result<Vec<RankedRow>,
         .flat_map(|notes| notes.iter())
         .filter_map(|note| super::records::rank_note(note, record_query));
     let jobs = snapshot.jobs.iter().flat_map(|state| {
-        state
-            .rows
-            .iter()
-            .filter_map(move |job| super::records::rank_job(job, &state.machines, record_query))
+        state.rows.iter().filter_map(move |job| {
+            super::records::rank_job(
+                job,
+                &state.machines,
+                &snapshot.local_name,
+                &snapshot.sessions,
+                record_query,
+            )
+        })
     });
     for (hit, row) in notes.chain(jobs) {
         rows.insert(hit.id().to_owned(), row);

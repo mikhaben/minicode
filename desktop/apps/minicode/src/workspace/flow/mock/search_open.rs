@@ -87,6 +87,7 @@ fn wait_for_note_title(flow: &mut Flow, title: &str) {
 fn spotlight_jobs_reach_history_and_keep_the_exact_pick_when_jobs_load(cx: &mut TestAppContext) {
     use minicode_app_client::rules::labels::{session_display_title, session_id_line};
     use minicode_app_core::testing::controls::click_role;
+    const LOCAL_NAME: &str = "Synthetic Studio";
     let (mut flow, server, runtime) = demo_flow(cx, "demo").expect("isolated mock server");
     install_shell(&mut flow);
     let remote = crate::scope::Scope {
@@ -94,15 +95,17 @@ fn spotlight_jobs_reach_history_and_keep_the_exact_pick_when_jobs_load(cx: &mut 
     }
     .id(SAVED);
     flow.open_beside(&remote);
-    let (remote_tab, initial_tabs, source_title, source_clipboard) = flow.until(
+    let (remote_tab, initial_tabs, remote_title, source_title, source_clipboard) = flow.until(
         "both the remote tab and the local source session are available",
         |workspace, _| {
             let remote_tab = workspace.decks.session_tab(&remote)?;
+            let remote_session = workspace.sessions.rows().find(|row| row.id == remote)?;
             let source = workspace.sessions.rows().find(|row| row.id == SAVED)?;
             assert!(workspace.decks.session_tab(SAVED).is_none());
             Some((
                 remote_tab.id.clone(),
                 workspace.decks.tabs().len(),
+                session_display_title(&remote_session.title, &remote_session.harness).to_owned(),
                 session_display_title(&source.title, &source.harness).to_owned(),
                 session_id_line(
                     SAVED,
@@ -112,6 +115,10 @@ fn spotlight_jobs_reach_history_and_keep_the_exact_pick_when_jobs_load(cx: &mut 
             ))
         },
     );
+    assert_ne!(remote_title, source_title);
+    flow.workspace.update(flow.cx, |workspace, _| {
+        workspace.local_name = Some(LOCAL_NAME.into());
+    });
     flow.cx.simulate_keystrokes("cmd-k");
     press(flow.cx, "palette-scope-jobs");
     let sent = flow.sent.clone();
@@ -135,12 +142,15 @@ fn spotlight_jobs_reach_history_and_keep_the_exact_pick_when_jobs_load(cx: &mut 
             .expect("Spotlight")
     });
     let model = palette.read_with(flow.cx, |palette, _| palette.model().clone());
-    let active = job_fixture(
+    let mut active = job_fixture(
         "active-build",
         "Compile the test targets",
         "running",
         "origin",
     );
+    active.machine_id = Some("mock-remote".into());
+    active.machine_name = Some("Gateway server".into());
+    active.session_id = Some("missing-build-session".into());
     let mut recent = job_fixture("historical-check", "Check the output", "ended", "local");
     recent.cwd = "/synthetic/older-runner".into();
     recent.session_id = Some(SAVED.into());
@@ -150,13 +160,12 @@ fn spotlight_jobs_reach_history_and_keep_the_exact_pick_when_jobs_load(cx: &mut 
         "acceptRemote": true, "acceptSimulators": false
     }))
     .expect("synthetic Jobs snapshot");
+    let source_query = format!("{LOCAL_NAME} {source_title}");
     model.update(flow.cx, |model, cx| {
-        let outdated = job_fixture(
-            "active-build",
-            "Compile the test targets",
-            "ended",
-            "origin",
-        );
+        let mut outdated = snapshot.running[0].clone();
+        outdated.status = JobStatus::Ended;
+        outdated.ended_at = Some(outdated.updated_at);
+        outdated.outcome = Some(JobOutcome::Exited { code: 0 });
         model.set_test_jobs(snapshot.clone(), vec![outdated, recent.clone()], cx);
         use crate::palette::Picked;
         use minicode_app_client::rules::app_search::SearchScope;
@@ -173,14 +182,35 @@ fn spotlight_jobs_reach_history_and_keep_the_exact_pick_when_jobs_load(cx: &mut 
             .expect("Jobs results");
         assert_eq!(in_jobs.len(), 1);
         assert_eq!(in_jobs[0].target, Picked::Job("active-build".into()));
-        assert!(in_jobs[0].detail.contains("Running"));
+        assert_eq!(in_jobs[0].detail, "Gateway server · Running");
         let history = model
             .search_rows("older-runner", SearchScope::Jobs)
             .expect("Jobs results");
         assert_eq!(history.len(), 1);
         assert_eq!(history[0].target, Picked::Job("historical-check".into()));
+        let by_names = model
+            .search_rows(&source_query, SearchScope::Jobs)
+            .expect("Jobs by name");
+        assert_eq!(by_names.len(), 1);
+        assert_eq!(by_names[0].target, Picked::Job("historical-check".into()));
+        assert!(by_names[0].detail.starts_with(LOCAL_NAME));
+        assert!(by_names[0].detail.ends_with(&source_title));
+        assert!(
+            model
+                .search_rows(&remote_title, SearchScope::Jobs)
+                .unwrap()
+                .is_empty()
+        );
+        let by_missing_session = model
+            .search_rows("missing-build-session", SearchScope::Jobs)
+            .unwrap();
+        assert_eq!(by_missing_session.len(), 1);
+        assert_eq!(
+            by_missing_session[0].target,
+            Picked::Job("active-build".into())
+        );
     });
-    flow.cx.simulate_input("older-runner");
+    flow.cx.simulate_input(&source_query);
     wait_for_spotlight_result(&mut flow, "Check the output");
 
     let faults = crate::support::mock_fault::FaultControl::open(runtime.handle(), &server);

@@ -106,9 +106,11 @@ impl Workspace {
         }
         let can_fork_active = self.can_fork_active_session(cx);
         let local_machine = self.machine.clone();
+        let local_name = self.local_name().into();
         let model = cx.new(|cx| {
             let mut model = PaletteSearch::new(machine, cwd.clone(), sessions, projects, cx);
             model.local_machine = local_machine;
+            model.local_name = local_name;
             model.recents = std::sync::Arc::from(recents);
             model.can_fork_active = can_fork_active;
             model

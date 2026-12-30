@@ -36,6 +36,7 @@ const CONTENT_SEARCH_DEBOUNCE_MS: u64 = 200;
 pub struct PaletteSearch {
     pub(super) machine: Machine,
     pub(crate) local_machine: Option<Machine>,
+    pub(crate) local_name: Arc<str>,
     cwd: String,
     pub query: String,
     files: Arc<file_ranking::ProjectFileIndex>,
@@ -157,6 +158,7 @@ impl PaletteSearch {
         Self {
             machine,
             local_machine: None,
+            local_name: Arc::from(crate::notice::THIS_COMPUTER),
             cwd,
             query: String::new(),
             files: Arc::new(file_ranking::ProjectFileIndex::default()),
@@ -385,8 +387,6 @@ impl PaletteSearch {
         );
         let files = (want_files && mode != Mode::Content && !self.files.is_empty())
             .then(|| Arc::clone(&self.files));
-        let sessions = (want_sessions && !self.sessions_index.is_empty())
-            .then(|| Arc::clone(&self.sessions_index));
         let machine_env =
             (self.machine.id != MachineId::local()).then(|| self.machine.id.0.clone());
         let messages_stale = !self.messages.hits.is_empty()
@@ -399,13 +399,14 @@ impl PaletteSearch {
             include_archived,
             now_ms: jiff::Timestamp::now().as_millisecond(),
             machine_env,
+            local_name: Arc::clone(&self.local_name),
             files,
             recents: if want_files && mode != Mode::Content {
                 Arc::clone(&self.recents)
             } else {
                 Arc::from([])
             },
-            sessions,
+            sessions: Arc::clone(&self.sessions_index),
             messages: (want_sessions && !self.messages.hits.is_empty())
                 .then(|| Arc::clone(&self.messages)),
             messages_stale,

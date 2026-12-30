@@ -4,13 +4,15 @@ use minicode_app_client::rules::app_search::{AppSearchHit, RecordHit};
 use minicode_app_client::rules::paths::project_name;
 use minicode_connection::minicode_protocol::context::{Note, NoteScope};
 use minicode_connection::minicode_protocol::jobs::{
-    Job, JobStatus, JobsActiveState, RemoteMachineJobsStatus,
+    Job, JobRole, JobStatus, JobsActiveState, RemoteMachineJobsStatus,
 };
 use minicode_ui::icon::HugeIcon;
 use minicode_ui::palette::PaletteIcon;
 
-use crate::jobs::state::{classify_job, is_job_machine_offline};
+use crate::jobs::state::{classify_job, is_job_machine_offline, job_machine};
+use crate::scope::Scope;
 
+use super::index::SessionTitleIndex;
 use super::{Picked, Row};
 
 pub(super) struct SearchJobs {
@@ -115,9 +117,32 @@ pub(super) fn rank_note(note: &Note, query: &str) -> Option<(AppSearchHit, Row)>
 pub(super) fn rank_job(
     job: &Job,
     machines: &[RemoteMachineJobsStatus],
+    local_name: &str,
+    sessions: &SessionTitleIndex,
     query: &str,
 ) -> Option<(AppSearchHit, Row)> {
-    let machine = job.machine_name.as_deref().unwrap_or("This Mac");
+    let machine = match job_machine(job) {
+        Some(env) => machines
+            .iter()
+            .find(|machine| machine.environment_id == env)
+            .map(|machine| machine.name.as_str())
+            .or(job.machine_name.as_deref())
+            .unwrap_or(env),
+        None if job.role == JobRole::Origin => job.machine_name.as_deref().unwrap_or(local_name),
+        None => local_name,
+    };
+    let session_title = job.session_id.as_deref().and_then(|id| {
+        if job.role == JobRole::Runner
+            && let Some(env) = &job.origin_env
+        {
+            let scope = Scope {
+                env: Some(env.clone()),
+            };
+            sessions.display_title(&scope.id(id))
+        } else {
+            sessions.display_title(id)
+        }
+    });
     let status = classify_job(job, is_job_machine_offline(job, machines, &[])).label();
     let score = record_score(
         query,
@@ -130,6 +155,7 @@ pub(super) fn rank_job(
             Some(job.cwd.as_str()),
             job.rel_dir.as_deref(),
             job.project_id.as_deref(),
+            session_title,
             job.session_id.as_deref(),
             job.commit_sha.as_deref(),
             job.machine_id.as_deref(),
@@ -147,7 +173,10 @@ pub(super) fn rank_job(
         }),
         Row {
             label: job.title.clone(),
-            detail: format!("{machine} · {status}"),
+            detail: match session_title {
+                Some(title) => format!("{machine} · {status} · {title}"),
+                None => format!("{machine} · {status}"),
+            },
             target: Picked::Job(job.id.clone()),
             icon: PaletteIcon::Glyph(HugeIcon::Terminal.into()),
         },
