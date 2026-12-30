@@ -241,6 +241,9 @@ impl JobStore {
                     .transpose()
                     .map_err(encode_failed)?;
                 let clear_cmd = status == JobStatus::Ended;
+                let owes_notice = outcome
+                    .as_ref()
+                    .is_some_and(|outcome| current.user_stopped_with(outcome));
                 tx.execute(
                     "UPDATE jobs SET
                         state = ?2,
@@ -255,7 +258,8 @@ impl JobStore {
                         transfer_manifest_json = CASE WHEN ?10 = 1 THEN NULL ELSE transfer_manifest_json END,
                         updated_at = ?11,
                         file_warnings_json = COALESCE(?12, file_warnings_json),
-                        acknowledged = CASE WHEN ?13 = 1 THEN 1 ELSE acknowledged END
+                        acknowledged = CASE WHEN ?13 = 1 THEN 1 ELSE acknowledged END,
+                        delivered = CASE WHEN ?14 THEN 0 ELSE delivered END
                      WHERE id = ?1",
                     params![
                         id,
@@ -271,6 +275,7 @@ impl JobStore {
                         now,
                         file_warnings_json,
                         i64::from(mark_acknowledged),
+                        owes_notice,
                     ],
                 )
                 .map_err(sqlite_failed)?;
@@ -356,6 +361,35 @@ impl JobStore {
             .map_err(store_failed)
     }
 
+    pub async fn list_undelivered_local(&self) -> Result<Vec<String>, BackendError> {
+        self.store
+            .read(move |conn| {
+                let mut stmt = conn.prepare_cached(
+                    "SELECT id FROM jobs WHERE role = 'local' AND state = 'ended' \
+                     AND delivered = 0 ORDER BY seq ASC",
+                )?;
+                let rows = stmt.query_map([], |row| row.get(0))?;
+                rows.collect::<Result<Vec<_>, _>>()
+                    .map_err(minicode_platform::store::StoreError::from)
+            })
+            .await
+            .map_err(store_failed)
+    }
+
+    pub async fn record_origin_start(&self, id: &str, started_at: i64) -> Result<(), BackendError> {
+        let id = id.to_owned();
+        self.store
+            .write(move |tx| {
+                tx.execute(
+                    "UPDATE jobs SET started_at = ?2 WHERE id = ?1 AND state != 'ended'",
+                    params![id, started_at],
+                )?;
+                Ok(())
+            })
+            .await
+            .map_err(store_failed)
+    }
+
     pub async fn list_summaries(&self) -> Result<Vec<JobRecord>, BackendError> {
         self.store
             .read(move |conn| {
@@ -407,12 +441,23 @@ impl JobStore {
                     if !eligible {
                         return Ok((current, false, Vec::new()));
                     }
+                    let outcome = match (outcome, current.stop_requested) {
+                        (
+                            JobOutcome::Stopped {
+                                by: JobStopBy::OwnerGone,
+                            },
+                            Some(by),
+                        ) => JobOutcome::Stopped { by },
+                        (outcome, _) => outcome,
+                    };
                     let outcome_json = serde_json::to_string(&outcome).map_err(encode_failed)?;
+                    let owes_notice = current.user_stopped_with(&outcome);
                     tx.execute(
                         "UPDATE jobs SET state = 'ended', command_json = NULL, \
                          transfer_manifest_json = NULL, outcome_json = ?2, \
+                         delivered = CASE WHEN ?4 THEN 0 ELSE delivered END, \
                          ended_at = ?3, updated_at = ?3 WHERE id = ?1",
-                        params![id, outcome_json, now],
+                        params![id, outcome_json, now, owes_notice],
                     )
                     .map_err(sqlite_failed)?;
                     let pruned = prune_ended_rows(tx).map_err(sqlite_failed)?;

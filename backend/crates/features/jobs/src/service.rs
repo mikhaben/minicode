@@ -1,5 +1,6 @@
 pub(crate) mod follow;
 mod lifecycle;
+mod notice;
 mod recovery;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -314,6 +315,7 @@ impl JobsService {
         drop(live);
         self.publish_active_with(&jobs).await;
         self.resume_origin_jobs().await;
+        self.resume_stop_notices().await?;
         let _ = self.schedule_local().await;
         Ok(())
     }

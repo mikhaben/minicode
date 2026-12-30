@@ -130,6 +130,18 @@ pub struct JobRecord {
 }
 
 impl JobRecord {
+    pub(crate) fn user_stopped_with(&self, outcome: &JobOutcome) -> bool {
+        self.session_id.is_some()
+            && match outcome {
+                JobOutcome::Stopped { by } => *by == JobStopBy::User,
+                JobOutcome::Lost { .. } => self.stop_requested == Some(JobStopBy::User),
+                JobOutcome::Exited { .. }
+                | JobOutcome::Signaled { .. }
+                | JobOutcome::NotStarted { .. }
+                | JobOutcome::Unknown => false,
+            }
+    }
+
     pub fn to_wire(&self, queue_position: Option<u32>) -> Job {
         Job {
             id: self.id.clone(),
@@ -504,11 +516,13 @@ impl JobStore {
                         return Ok((current, false, Vec::new()));
                     }
                     let outcome_json = serde_json::to_string(&outcome).map_err(encode_failed)?;
+                    let owes_notice = current.user_stopped_with(&outcome);
                     tx.execute(
                         "UPDATE jobs SET state = 'ended', command_json = NULL, \
                      transfer_manifest_json = NULL, outcome_json = ?2, \
+                     delivered = CASE WHEN ?4 THEN 0 ELSE delivered END, \
                      ended_at = ?3, updated_at = ?3 WHERE id = ?1",
-                        params![id, outcome_json, now],
+                        params![id, outcome_json, now, owes_notice],
                     )
                     .map_err(sqlite_failed)?;
                     let pruned = prune_ended_rows(tx).map_err(sqlite_failed)?;
@@ -572,11 +586,13 @@ impl JobStore {
                     let outcome_json = serde_json::to_string(&outcome).map_err(encode_failed)?;
                     let mut ended = Vec::with_capacity(ids.len());
                     for id in ids {
+                        let owes_notice = require_row(tx, &id)?.user_stopped_with(&outcome);
                         tx.execute(
                             "UPDATE jobs SET state = 'ended', command_json = NULL, \
                          transfer_manifest_json = NULL, outcome_json = ?2, \
+                         delivered = CASE WHEN ?4 THEN 0 ELSE delivered END, \
                          ended_at = ?3, updated_at = ?3 WHERE id = ?1",
-                            params![id, outcome_json, now],
+                            params![id, outcome_json, now, owes_notice],
                         )
                         .map_err(sqlite_failed)?;
                         ended.push(require_row(tx, &id)?);
