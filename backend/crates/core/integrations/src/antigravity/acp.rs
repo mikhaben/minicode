@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::path::Path;
 
 use serde_json::{Value, json};
@@ -162,6 +163,7 @@ pub(crate) struct SessionConfig {
     pub model: Option<Selector>,
     pub effort: Option<Selector>,
     pub mode: Option<Selector>,
+    available_models: Vec<String>,
 }
 
 impl SessionConfig {
@@ -172,6 +174,19 @@ impl SessionConfig {
     }
 
     pub(crate) fn absorb(&mut self, result: &Value) {
+        if let Some(available) = result
+            .get("models")
+            .and_then(|models| models.get("availableModels"))
+            .and_then(Value::as_array)
+        {
+            let ids: Vec<String> = available
+                .iter()
+                .filter_map(|model| str_field(model, "modelId").map(str::to_owned))
+                .collect();
+            if !ids.is_empty() {
+                self.available_models = ids;
+            }
+        }
         if let Some(options) = result.get("configOptions").and_then(Value::as_array) {
             let (mut model, mut effort, mut mode) = (None, None, None);
             for option in options {
@@ -212,22 +227,117 @@ impl SessionConfig {
         let Some(model) = &self.model else {
             return Vec::new();
         };
-        let settings: Vec<ModelSetting> = self.effort.iter().map(effort_setting).collect();
+        let use_available = model.config_id.is_some() && !self.available_models.is_empty();
+        let fallback_settings: Vec<ModelSetting> = self.effort.iter().map(effort_setting).collect();
+        let base_ids: HashSet<&str> = model
+            .choices
+            .iter()
+            .map(|choice| choice.value.as_str())
+            .collect();
         model
             .choices
             .iter()
             .filter(|choice| !is_placeholder(&choice.value))
-            .map(|choice| ModelInfo {
-                id: choice.value.clone(),
-                name: choice.name.clone(),
-                description: choice.description.clone(),
-                provider: None,
-                hidden: false,
-                default: choice.value == model.current,
-                context_window: None,
-                settings: settings.clone(),
+            .map(|choice| {
+                let settings = if use_available {
+                    model_effort_setting(
+                        &choice.value,
+                        &base_ids,
+                        &self.available_models,
+                        self.effort.as_ref(),
+                    )
+                    .into_iter()
+                    .collect()
+                } else {
+                    fallback_settings.clone()
+                };
+                ModelInfo {
+                    id: choice.value.clone(),
+                    name: choice.name.clone(),
+                    description: choice.description.clone(),
+                    provider: None,
+                    hidden: false,
+                    default: choice.value == model.current,
+                    context_window: None,
+                    settings,
+                }
             })
             .collect()
+    }
+}
+
+const EFFORT_ORDER: [&str; 8] = [
+    "none", "off", "minimal", "low", "medium", "high", "xhigh", "max",
+];
+
+fn model_effort_setting(
+    base_id: &str,
+    base_ids: &HashSet<&str>,
+    available_models: &[String],
+    effort: Option<&Selector>,
+) -> Option<ModelSetting> {
+    let prefix = format!("{base_id}-");
+    let mut found: Vec<&str> = Vec::new();
+    for id in available_models {
+        if base_ids.contains(id.as_str()) {
+            continue;
+        }
+        let Some(level) = id.strip_prefix(&prefix) else {
+            continue;
+        };
+        if level.is_empty() || level.contains('-') || found.contains(&level) {
+            continue;
+        }
+        found.push(level);
+    }
+    let first_listed = *found.first()?;
+    let mut ordered = found;
+    ordered.sort_by_key(|level| {
+        if let Some(pos) = EFFORT_ORDER
+            .iter()
+            .position(|known| known.eq_ignore_ascii_case(level))
+        {
+            (0usize, pos)
+        } else if let Some(pos) = effort.and_then(|sel| {
+            sel.choices
+                .iter()
+                .position(|choice| choice.value.eq_ignore_ascii_case(level))
+        }) {
+            (1usize, pos)
+        } else {
+            (2usize, usize::MAX)
+        }
+    });
+    let default = effort
+        .map(|sel| sel.current.as_str())
+        .filter(|current| ordered.contains(current))
+        .unwrap_or(first_listed)
+        .to_owned();
+    let options = ordered
+        .into_iter()
+        .map(|level| {
+            let label = effort
+                .and_then(|sel| {
+                    sel.choices
+                        .iter()
+                        .find(|choice| choice.value == level)
+                        .map(|choice| choice.name.clone())
+                })
+                .unwrap_or_else(|| default_effort_label(level));
+            SettingChoice::new(level, label)
+        })
+        .collect();
+    Some(ModelSetting::select(EFFORT, "Thinking", default, options))
+}
+
+fn default_effort_label(level: &str) -> String {
+    if level.eq_ignore_ascii_case("xhigh") {
+        return "Extra".to_owned();
+    }
+    let mut chars = level.chars();
+    match chars.next() {
+        Some(first) => format!("{}{}", first.to_ascii_uppercase(), chars.as_str()),
+        None => String::new(),
     }
 }
 
