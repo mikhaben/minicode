@@ -823,7 +823,7 @@ impl Render for SessionView {
         let notice = self.notice(cx).map(|notice| session_notice(&theme, notice));
         let empty = self.is_empty();
         let loading = self.reading == Reading::Loading;
-        let floating = self.floating_above_composer(!empty, cx);
+        let floating = self.floating_above_composer(!empty, window, cx);
         let dock = div()
             .debug_selector(|| "session-dock".to_owned())
             .flex_shrink_0()

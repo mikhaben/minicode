@@ -19,12 +19,12 @@ use minicode_ui::popover::frost_border;
 use minicode_ui::type_scale::{PX_12, TextStep, TypeScaled};
 
 pub const WORKSPACE_BUBBLE: &str = "composer-workspace-bubble";
-pub(super) const BUBBLE_HEIGHT: f32 = 28.;
+pub(crate) const BUBBLE_HEIGHT: f32 = 28.;
 const BUBBLE_GAP: f32 = 2.;
-pub(super) const BUBBLE_PAD: f32 = 2.;
-pub(super) const BUBBLE_TEXT: TextStep = PX_12;
+pub(crate) const BUBBLE_PAD: f32 = 2.;
+pub(crate) const BUBBLE_TEXT: TextStep = PX_12;
 
-pub(super) fn bubble_glass<E: Styled + ParentElement>(bubble: E, theme: &Theme, cx: &App) -> E {
+pub(crate) fn bubble_glass<E: Styled + ParentElement>(bubble: E, theme: &Theme, cx: &App) -> E {
     let radius = RADIUS_DESKTOP.pill;
     bubble
         .relative()

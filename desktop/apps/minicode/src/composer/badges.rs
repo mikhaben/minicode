@@ -29,14 +29,15 @@ impl Composer {
         self.badges = session_badges(&host.attributes);
     }
 
-    pub(super) fn render_badges(
+    pub(super) fn render_right_group(
         &self,
+        tasks: Option<AnyElement>,
         theme: &Theme,
         floats: bool,
         cx: &App,
     ) -> Option<AnyElement> {
         if self.queued_editor.is_some() || self.badges.shown.is_empty() {
-            return None;
+            return tasks.map(|tasks| div().ml_auto().child(tasks).into_any_element());
         }
         let share = relative(1. / self.badges.shown.len() as f32);
         let mut pills = badge_pills(&self.badges)
@@ -55,6 +56,11 @@ impl Composer {
             .map(|pill| cell(pill).min_w_0().max_w(share))
             .collect();
         let more: Vec<Div> = pills.map(|pill| cell(pill).flex_none()).collect();
+        let label = if tasks.is_some() {
+            "Tasks and badges"
+        } else {
+            "Badges"
+        };
         Some(
             div()
                 .id(BADGES)
@@ -64,13 +70,14 @@ impl Composer {
                 .min_w_0()
                 .items_center()
                 .justify_end()
-                .named(Role::Group, "Badges")
+                .named(Role::Group, label)
                 .child(
                     div()
                         .flex()
                         .flex_1()
                         .min_w_0()
                         .justify_end()
+                        .children(tasks.map(|tasks| cell(tasks).flex_none()))
                         .children(shown),
                 )
                 .children(more)

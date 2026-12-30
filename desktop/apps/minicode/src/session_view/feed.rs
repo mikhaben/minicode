@@ -1,4 +1,5 @@
 use super::*;
+use crate::pins::{PillPlace, pins_pill};
 use minicode_ui::type_scale::PX_18;
 
 const EMPTY_PAD_X: f32 = 6.;
@@ -77,12 +78,16 @@ impl SessionView {
     pub(super) fn floating_above_composer(
         &mut self,
         docked: bool,
+        window: &Window,
         cx: &mut Context<Self>,
     ) -> Option<gpui::Div> {
         let docked = docked && !self.is_run_session();
+        let tasks = (docked && self.reading != Reading::Loading)
+            .then(|| self.render_tasks_pill(PillPlace::AboveComposer, window, cx))
+            .flatten();
         let row = self.composer.update(cx, |composer, cx| {
             composer.float_above(docked);
-            docked.then(|| composer.render_above(cx)).flatten()
+            docked.then(|| composer.render_above(tasks, cx)).flatten()
         });
         self.floating_pad = px(if row.is_some() {
             crate::composer::FLOATING_ABOVE
@@ -103,6 +108,16 @@ impl SessionView {
         })
     }
 
+    fn render_tasks_pill(
+        &self,
+        place: PillPlace,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> Option<gpui::AnyElement> {
+        pins_pill(&self.pins, place, self.feed_slot.bounds(), window, cx)
+            .map(|pill| minicode_ui::orb::occluding(pill).into_any_element())
+    }
+
     pub(super) fn render_feed(
         &mut self,
         theme: &Theme,
@@ -113,7 +128,10 @@ impl SessionView {
         let (pill, jump) = self.render_reading_controls(theme, window, cx);
         let floating = self.floating_pad;
         let overview = self.render_overview_button(theme, cx);
-        let pins = crate::pins::pins_pill(&self.pins, self.feed_slot.bounds(), window, cx);
+        let tasks = self
+            .is_run_session()
+            .then(|| self.render_tasks_pill(PillPlace::TopControls, window, cx))
+            .flatten();
         let bar = self.render_find_bar(theme, cx);
         let find = self.find.paint(theme, &self.find_query(cx));
         let shown_tasks = self.pins.read(cx).shown_tasks().map(str::to_owned);
@@ -278,7 +296,7 @@ impl SessionView {
             .items_center()
             .gap(px(CONTROLS_GAP))
             .children(pill.map(minicode_ui::orb::occluding))
-            .children(pins.map(minicode_ui::orb::occluding))
+            .children(tasks)
             .child(minicode_ui::orb::occluding(overview));
         let bar = bar.map(|bar| {
             div()

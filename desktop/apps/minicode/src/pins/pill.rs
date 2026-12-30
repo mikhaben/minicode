@@ -11,8 +11,10 @@ use minicode_ui::popover::{Align, Anchor, Popover, PopoverOptions, Side};
 use minicode_ui::text::tabular_nums;
 use minicode_ui::theme::theme;
 use minicode_ui::tooltip::tooltip;
+use minicode_ui::type_scale::TypeScaled;
 
 use super::SessionPins;
+use crate::composer::{BUBBLE_HEIGHT, BUBBLE_PAD, BUBBLE_TEXT, bubble_glass};
 use crate::settings::appearance::{TasksPlacement, tasks_placement};
 use crate::task_card::{TASKS_TITLE, floating_task_rows};
 
@@ -26,13 +28,34 @@ const LIST_MIN_WIDTH: f32 = 160.;
 const LIST_MIN_HEIGHT: f32 = 120.;
 const PANE_MARGIN_X: f32 = 24.;
 const VIEWPORT_MARGIN_X: f32 = 16.;
-const BOTTOM_CLEARANCE: f32 = 12.;
+const CLEARANCE_Y: f32 = 12.;
 const FALLBACK_ANCHOR_BOTTOM: f32 = 40.;
 const BUTTON_X: f32 = 9.;
 const ANCHOR_GAP: f32 = 6.;
 const FRAME_BORDER_Y: f32 = 2.;
 const TASKS_PAD_TOP: f32 = 8.;
 const TASKS_PAD_BOTTOM: f32 = 10.;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PillPlace {
+    TopControls,
+    AboveComposer,
+}
+
+impl PillPlace {
+    fn list_side(self) -> Side {
+        match self {
+            PillPlace::TopControls => Side::Bottom,
+            PillPlace::AboveComposer => Side::Top,
+        }
+    }
+}
+
+struct Sheet {
+    width: f32,
+    max_height: f32,
+    align: Align,
+}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct BubbleTasks {
@@ -91,11 +114,12 @@ fn progress(tasks: BubbleTasks) -> AnyElement {
         .into_any_element()
 }
 
-fn sheet_bounds(
+fn sheet(
+    place: PillPlace,
     pane: Option<Bounds<Pixels>>,
     anchor: Option<Bounds<Pixels>>,
     viewport: gpui::Size<Pixels>,
-) -> (f32, f32) {
+) -> Sheet {
     let viewport_w = f32::from(viewport.width);
     let viewport_h = f32::from(viewport.height);
     let pane_w = pane.map_or(viewport_w, |bounds| f32::from(bounds.size.width));
@@ -103,26 +127,51 @@ fn sheet_bounds(
         .min(viewport_w - VIEWPORT_MARGIN_X)
         .max(0.);
     let width = LIST_MAX_WIDTH.min(max_w).max(LIST_MIN_WIDTH.min(max_w));
+    let pane_left = pane.map_or(0., |bounds| f32::from(bounds.left()));
+    let (room_left, room_right) = anchor.map_or((max_w, 0.), |anchor| {
+        let margin = PANE_MARGIN_X / 2.;
+        (
+            f32::from(anchor.right()) - pane_left - margin,
+            pane_left + pane_w - margin - f32::from(anchor.left()),
+        )
+    });
+    let (align, room_w) = if room_left >= width.min(room_right) {
+        (Align::End, room_left)
+    } else {
+        (Align::Start, room_right)
+    };
+    let width = width.min(room_w.max(0.));
 
-    let anchor_bottom = anchor
-        .map(|bounds| f32::from(bounds.bottom()))
-        .unwrap_or_else(|| {
-            pane.map_or(FALLBACK_ANCHOR_BOTTOM, |bounds| {
-                f32::from(bounds.top()) + FALLBACK_ANCHOR_BOTTOM
-            })
-        });
-    let pane_bottom = pane.map_or(viewport_h, |bounds| f32::from(bounds.bottom()));
-    let available_h =
-        (pane_bottom.min(viewport_h) - anchor_bottom - ANCHOR_GAP - BOTTOM_CLEARANCE).max(0.);
+    let pane_top = pane.map_or(0., |bounds| f32::from(bounds.top()));
+    let pane_bottom = pane
+        .map_or(viewport_h, |bounds| f32::from(bounds.bottom()))
+        .min(viewport_h);
+    let room_h = match place {
+        PillPlace::TopControls => {
+            pane_bottom
+                - anchor.map_or(pane_top + FALLBACK_ANCHOR_BOTTOM, |bounds| {
+                    f32::from(bounds.bottom())
+                })
+        }
+        PillPlace::AboveComposer => {
+            anchor.map_or(pane_bottom, |bounds| f32::from(bounds.top())) - pane_top
+        }
+    };
+    let available_h = (room_h - ANCHOR_GAP - CLEARANCE_Y).max(0.);
     let max_height = LIST_MAX_HEIGHT
         .min(available_h)
         .max(LIST_MIN_HEIGHT.min(available_h));
-    (width, max_height)
+    Sheet {
+        width,
+        max_height,
+        align,
+    }
 }
 
 impl SessionPins {
     fn pill(
         &mut self,
+        place: PillPlace,
         pane: Option<Bounds<Pixels>>,
         window: &Window,
         cx: &mut Context<Self>,
@@ -152,9 +201,13 @@ impl SessionPins {
                 .get_or_insert_with(|| cx.focus_handle())
                 .clone();
             let close = cx.weak_entity();
-            let (width, sheet_max_h) =
-                sheet_bounds(pane, self.pill_anchor.bounds(), window.viewport_size());
-            let scroll_max_h = (sheet_max_h - FRAME_BORDER_Y).max(0.);
+            let sheet = sheet(
+                place,
+                pane,
+                self.pill_anchor.bounds(),
+                window.viewport_size(),
+            );
+            let scroll_max_h = (sheet.max_height - FRAME_BORDER_Y).max(0.);
             let toggle_fold = {
                 let entity = cx.weak_entity();
                 Rc::new(move |_: &mut Window, cx: &mut App| {
@@ -198,16 +251,16 @@ impl SessionPins {
                 .flex()
                 .flex_col()
                 .min_h_0()
-                .max_h(px((sheet_max_h - FRAME_BORDER_Y).max(0.)))
+                .max_h(px(scroll_max_h))
                 .child(content);
             Popover::new("pins-popover", Anchor::Slot(self.pill_anchor.clone()))
                 .autofocus()
                 .options(PopoverOptions {
-                    side: Side::Bottom,
-                    align: Align::End,
+                    side: place.list_side(),
+                    align: sheet.align,
                     gap: px(ANCHOR_GAP),
-                    width: Some(px(width)),
-                    max_height: Some(px(sheet_max_h)),
+                    width: Some(px(sheet.width)),
+                    max_height: Some(px(sheet.max_height)),
                     ..PopoverOptions::default()
                 })
                 .on_dismiss(move |_, _, cx| {
@@ -215,7 +268,21 @@ impl SessionPins {
                 })
                 .child(body)
         });
-        glass_pill(PINS_PILL, false, button, cx)
+        let shell = match place {
+            PillPlace::TopControls => glass_pill(PINS_PILL, false, button, cx),
+            PillPlace::AboveComposer => div()
+                .id(PINS_PILL)
+                .flex()
+                .flex_none()
+                .items_center()
+                .h(px(BUBBLE_HEIGHT))
+                .px(px(BUBBLE_PAD))
+                .map(|shell| bubble_glass(shell, &theme, cx))
+                .text_step(BUBBLE_TEXT)
+                .text_color(theme.text_secondary)
+                .child(button),
+        };
+        shell
             .debug_selector(|| PINS_PILL.to_owned())
             .when(busy, |pill| pill.child(still_edge()))
             .child(self.pill_anchor.probe())
@@ -226,6 +293,7 @@ impl SessionPins {
 
 pub fn pins_pill(
     pins: &Entity<SessionPins>,
+    place: PillPlace,
     pane: Option<Bounds<Pixels>>,
     window: &Window,
     cx: &mut App,
@@ -233,5 +301,5 @@ pub fn pins_pill(
     if tasks_placement(cx) != TasksPlacement::Floating || !pins.read(cx).has_tasks() {
         return None;
     }
-    Some(pins.update(cx, |pins, cx| pins.pill(pane, window, cx)))
+    Some(pins.update(cx, |pins, cx| pins.pill(place, pane, window, cx)))
 }

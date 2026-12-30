@@ -39,7 +39,13 @@ impl Render for Host {
             .size_full()
             .flex()
             .flex_col()
-            .children(pins_pill(&self.pins, None, window, cx))
+            .children(pins_pill(
+                &self.pins,
+                PillPlace::TopControls,
+                None,
+                window,
+                cx,
+            ))
             .child(self.pins.clone())
     }
 }

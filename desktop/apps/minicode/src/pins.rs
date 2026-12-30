@@ -14,7 +14,7 @@ mod dock;
 mod pill;
 mod wire;
 
-pub use pill::pins_pill;
+pub use pill::{PillPlace, pins_pill};
 pub use wire::{NoteKind, NoteState, SessionNote, choices};
 
 pub fn is_feed_note(kind: NoteKind) -> bool {
