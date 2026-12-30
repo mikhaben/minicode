@@ -235,7 +235,6 @@ impl PaletteSearch {
             let history = machine.request::<JobsList>(
                 JobsListParams {
                     include_ended: Some(true),
-                    limit: Some(crate::jobs::HISTORY_LIMIT),
                     ..Default::default()
                 },
                 cx,

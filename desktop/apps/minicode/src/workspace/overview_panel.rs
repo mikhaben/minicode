@@ -1,5 +1,5 @@
 use gpui::{AnyElement, AnyView, Context, Focusable, IntoElement, Window};
-use minicode_app_client::rules::agent_tree::{AgentTreeRow, lineage};
+use minicode_app_client::rules::agent_tree::{AgentTreeRow, descendants_of, lineage};
 use minicode_connection::minicode_protocol::sessions::HostSessionSummary;
 
 use super::Workspace;
@@ -30,6 +30,7 @@ pub fn agent_listing<'a>(
         .collect();
     AgentListing {
         lineage: lineage(&rows, own),
+        job_descendants: descendants_of(&rows, own).into_iter().cloned().collect(),
         paths,
     }
 }

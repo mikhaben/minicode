@@ -75,6 +75,18 @@ impl JobRow<'_> {
         select: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
         stop: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
     ) -> Div {
+        let job = self.job;
+        self.render_in_composer(cx, &job.id, None, select, stop)
+    }
+
+    pub(crate) fn render_in_composer(
+        self,
+        cx: &App,
+        key: &str,
+        agent: Option<&str>,
+        select: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+        stop: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    ) -> Div {
         let look = *theme(cx);
         let job = self.actions.job(self.job);
         let state = if self.actions.pending(job) {
@@ -84,12 +96,16 @@ impl JobRow<'_> {
         };
         let status = job_status_label(job, &state);
         let prefix = if self.footer { "chat-job" } else { "jobs-row" };
-        let id = SharedString::from(format!("{prefix}-{}", job.id));
+        let id = SharedString::from(format!("{prefix}-{key}"));
         let error = self.actions.error(job);
-        let label = match error {
+        let mut label = match error {
             Some(error) if self.footer => format!("{} · {status} · {error}", job.title),
             _ => format!("{} · {status}", job.title),
         };
+        if let Some(agent) = agent {
+            label.push_str(" · ");
+            label.push_str(agent);
+        }
         let mark = div()
             .flex()
             .items_center()
@@ -116,6 +132,11 @@ impl JobRow<'_> {
                 })
         } else {
             None
+        };
+        let supporting = match (agent, supporting) {
+            (Some(agent), Some(text)) => Some(format!("{agent} · {text}")),
+            (Some(agent), None) => Some(agent.to_owned()),
+            (None, text) => text,
         };
         let selector = id.clone();
         let hover = look.fill_subtle;
@@ -192,7 +213,7 @@ impl JobRow<'_> {
                         } else {
                             "jobs-stop"
                         };
-                        let selector = format!("{prefix}-{}", job.id);
+                        let selector = format!("{prefix}-{key}");
                         let verb = stop_label(job);
                         div()
                             .id(SharedString::from(selector.clone()))
