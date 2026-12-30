@@ -9,6 +9,8 @@ use gpui::{
 };
 use std::rc::Rc;
 
+pub const PICKER_ROW_GAP: f32 = 2.;
+
 type RenderRow = Rc<dyn Fn(usize, &mut Window, &mut App) -> AnyElement>;
 
 #[derive(IntoElement)]
@@ -104,7 +106,8 @@ impl RenderOnce for PickerList {
             .when_some(self.name, |body, (role, label)| body.named(role, label))
             .debug_selector(move || selector.clone())
             .gap_0()
-            .h((height + px(2.)) * count as f32 + if self.inside_panel { px(0.) } else { px(6.) })
+            .h((height + px(PICKER_ROW_GAP)) * count as f32
+                + if self.inside_panel { px(0.) } else { px(6.) })
             .flex_shrink_1()
             .min_h_0()
             .pb(px(2.))
@@ -122,8 +125,8 @@ impl RenderOnce for PickerList {
                             range
                                 .map(|index| {
                                     div()
-                                        .h(height + px(2.))
-                                        .pb(px(2.))
+                                        .h(height + px(PICKER_ROW_GAP))
+                                        .pb(px(PICKER_ROW_GAP))
                                         .child(render(index, window, cx))
                                         .into_any_element()
                                 })

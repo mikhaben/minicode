@@ -34,6 +34,7 @@ actions!(
 );
 
 pub const KEY_CONTEXT: &str = "ActionMenu";
+pub const LAYER_PRIORITY: usize = 40;
 pub const ACTION_MENU_WIDTH: Pixels = px(272.);
 pub const EXPLORER_MENU_WIDTH: Pixels = px(228.);
 
@@ -75,6 +76,7 @@ pub fn bind_keys(cx: &mut App) {
 
 pub type SelectHandler = Rc<dyn Fn(&mut Window, &mut App)>;
 type Leading = Rc<dyn Fn(&App) -> AnyElement>;
+type Wrap = Rc<dyn Fn(gpui::Stateful<gpui::Div>, &mut App) -> AnyElement>;
 
 #[derive(Clone)]
 enum MenuAction {
@@ -102,6 +104,7 @@ pub struct MenuItem {
     label: SharedString,
     icon: Option<Glyph>,
     leading: Option<Leading>,
+    wrap: Option<Wrap>,
     icon_dot: Option<(gpui::Hsla, bool)>,
     label_dot: Option<SharedString>,
     status: Option<Box<MenuStatus>>,
@@ -139,6 +142,7 @@ impl MenuItem {
             label,
             icon: None,
             leading: None,
+            wrap: None,
             icon_dot: None,
             label_dot: None,
             status: None,
@@ -162,6 +166,14 @@ impl MenuItem {
 
     pub fn leading(mut self, render: impl Fn(&App) -> AnyElement + 'static) -> Self {
         self.leading = Some(Rc::new(render));
+        self
+    }
+
+    pub fn wrap(
+        mut self,
+        wrap: impl Fn(gpui::Stateful<gpui::Div>, &mut App) -> AnyElement + 'static,
+    ) -> Self {
+        self.wrap = Some(Rc::new(wrap));
         self
     }
 
@@ -258,6 +270,7 @@ pub struct ActionMenu {
     gap: Pixels,
     opened_by_keyboard: bool,
     priority: usize,
+    scroll: Option<gpui::ScrollHandle>,
     look: MenuLook,
     on_close: CloseHandler,
     header: Option<AnyElement>,
@@ -284,7 +297,8 @@ impl ActionMenu {
             side: Side::Bottom,
             gap: DEFAULT_GAP,
             opened_by_keyboard: false,
-            priority: 40,
+            priority: LAYER_PRIORITY,
+            scroll: None,
             look: MenuLook::Action,
             on_close: Rc::new(on_close),
             header: None,
@@ -347,6 +361,11 @@ impl ActionMenu {
 
     pub fn above_notices(mut self) -> Self {
         self.priority = crate::notice::LAYER_PRIORITY + 1;
+        self
+    }
+
+    pub fn track_scroll(mut self, scroll: &gpui::ScrollHandle) -> Self {
+        self.scroll = Some(scroll.clone());
         self
     }
 
@@ -536,6 +555,7 @@ impl RenderOnce for ActionMenu {
                 footer_start,
                 look: self.look,
                 priority: self.priority,
+                scroll: self.scroll,
             },
             &entries,
             &state,

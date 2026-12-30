@@ -13,7 +13,7 @@ mod parts;
 mod virtual_list;
 pub use activity::{PickerActivity, PickerRowState};
 pub use parts::*;
-pub use virtual_list::PickerList;
+pub use virtual_list::{PICKER_ROW_GAP, PickerList};
 
 pub const MENU_INSET: Pixels = px(4.);
 pub const CARD_INSET: Pixels = px(8.);

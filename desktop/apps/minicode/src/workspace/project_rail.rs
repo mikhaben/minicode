@@ -267,6 +267,14 @@ impl ProjectRail {
             .any(|item| path_key(item) == path_key(path))
     }
 
+    pub(crate) fn arrange<T>(&self, projects: &mut [T], path: impl Fn(&T) -> &str) {
+        projects.sort_by_cached_key(|project| {
+            let key = path_key(path(project));
+            let rank = self.order.iter().position(|own| path_key(own) == key);
+            (!self.is_pinned(key), rank.unwrap_or(usize::MAX))
+        });
+    }
+
     pub fn save(&self, settings: &mut DeviceSettings) -> Result<(), WriteFailure> {
         settings.set(RAIL_ORDER, &json(&self.order)?)?;
         settings.set(RAIL_PINNED, &json(&self.pinned)?)?;
@@ -787,6 +795,8 @@ mod menus;
 mod folded_counts_tests;
 #[cfg(test)]
 mod keyboard_tests;
+#[cfg(test)]
+mod picker_tests;
 #[cfg(test)]
 mod round2_tests;
 #[cfg(test)]

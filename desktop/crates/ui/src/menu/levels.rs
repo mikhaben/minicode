@@ -19,6 +19,7 @@ pub(super) struct Frame {
     pub footer_start: Option<usize>,
     pub look: MenuLook,
     pub priority: usize,
+    pub scroll: Option<gpui::ScrollHandle>,
 }
 
 fn item_height(entry: &MenuEntry) -> Option<Pixels> {
@@ -54,6 +55,7 @@ fn entry_row(
         MenuEntry::Item(item) => {
             let submenu = matches!(item.action, MenuAction::Submenu(_));
             let selected = level.highlighted && level.active == Some(index);
+            let wrap = item.wrap.clone();
             let hover = state.clone();
             let items = root.clone();
             let click = state.clone();
@@ -67,7 +69,7 @@ fn entry_row(
                 }
                 window.refresh();
             });
-            item_row(
+            let row = item_row(
                 SharedString::from(format!("{id}-item-{index}")),
                 item,
                 selected,
@@ -85,8 +87,11 @@ fn entry_row(
                     hover.update(cx, |state, _| state.hover(&items, depth, index));
                     window.refresh();
                 }
-            })
-            .into_any_element()
+            });
+            match wrap {
+                Some(wrap) => wrap(row, cx),
+                None => row.into_any_element(),
+            }
         }
         MenuEntry::Heading(text) => {
             let selector = format!("{id}-heading-{index}");
@@ -136,6 +141,7 @@ pub(super) fn render(
         footer_start,
         look,
         priority,
+        scroll,
     } = frame;
     let level = state.read(cx).levels[depth].clone();
     let entries = state
@@ -243,7 +249,8 @@ pub(super) fn render(
                         )
                     },
                 )
-                .inside_panel(),
+                .inside_panel()
+                .when_some(scroll.as_ref(), |list, scroll| list.track_scroll(scroll)),
             );
         }
         start = end;
@@ -290,6 +297,7 @@ pub(super) fn render(
             footer_start: None,
             look,
             priority,
+            scroll: None,
         };
         Some(render(frame, root, state, depth + 1, on_close.clone(), cx))
     });

@@ -1,8 +1,8 @@
 use super::*;
 use minicode_ui::menu::picker::PickerRowState;
 use minicode_ui::menu::picker::{
-    PickerList, picker_check, picker_empty, picker_footer, picker_label, picker_line,
-    picker_line_row, picker_mark, picker_panel, picker_popover, picker_search_over,
+    PickerList, picker_empty, picker_footer, picker_line, picker_line_row, picker_panel,
+    picker_popover, picker_search_over,
 };
 
 impl ProjectPicker {
@@ -10,10 +10,10 @@ impl ProjectPicker {
         &self,
         index: usize,
         project: &PickerProject,
+        movable: bool,
         theme: &Theme,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let current = same_project_path(&project.path, &self.cwd);
         let path = project.path.clone();
         let anchor = self
             .row_anchors
@@ -22,68 +22,51 @@ impl ProjectPicker {
             .or_default()
             .clone();
         let selector = format!("project-picker-row-{index}");
-        picker_line_row(
+        let row = picker_line_row(
             SharedString::from(selector.clone()),
             gpui::Role::Button,
             project.label.clone(),
             self.activity.lit(self.active == index),
             theme,
         )
-        .reachable(minicode_outline(theme))
-        .child(picker_mark(
-            project_mark(&project.mark, px(16.), MarkPlace::Leading, cx)
-                .unwrap_or_else(|| div().into_any_element()),
-        ))
-        .child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .flex()
-                .items_center()
-                .gap(px(10.))
-                .child(picker_label(project.label.clone()))
-                .child(
-                    div()
-                        .min_w_0()
-                        .max_w(px(PARENT_MAX))
-                        .truncate()
-                        .font_family(mono_family(cx))
-                        .text_step(PARENT_TEXT)
-                        .text_color(theme.text_faint)
-                        .child(pretty_parent(&project.path)),
-                ),
-        )
-        .child(picker_check(current, theme))
-        .child(anchor.probe())
-        .debug_selector(move || selector.clone())
-        .tooltip(minicode_ui::tooltip::tooltip(project.path.clone()))
-        .on_hover(cx.listener(move |picker, hovered: &bool, _, cx| {
-            if *hovered && (picker.activity.pointer() || picker.active != index) {
-                picker.active = index;
-                cx.notify();
-            }
-        }))
-        .when(self.mode == PickerMode::Switch, |row| {
-            let path = path.clone();
-            let keyed = path.clone();
-            row.on_key_down(
-                cx.listener(move |picker, event: &KeyDownEvent, window, cx| {
-                    picker.context_key(event, Some(&keyed), window, cx)
-                }),
-            )
-            .on_mouse_down(
-                gpui::MouseButton::Right,
-                cx.listener(move |picker, event: &gpui::MouseDownEvent, window, cx| {
-                    picker.open_context_menu(&path, event.position, window, cx)
-                }),
-            )
-        })
-        .on_click(cx.listener(move |picker, _, _, cx| picker.pick(path.clone(), cx)))
-        .into_any_element()
+        .reachable(minicode_outline(theme));
+        let row = self
+            .face(row, project, theme, cx)
+            .child(anchor.probe())
+            .debug_selector(move || selector.clone())
+            .tooltip(minicode_ui::tooltip::tooltip(project.path.clone()))
+            .on_hover(cx.listener(move |picker, hovered: &bool, _, cx| {
+                if *hovered && (picker.activity.pointer() || picker.active != index) {
+                    picker.active = index;
+                    cx.notify();
+                }
+            }))
+            .when(self.mode == PickerMode::Switch, |row| {
+                let path = path.clone();
+                let keyed = path.clone();
+                row.on_key_down(
+                    cx.listener(move |picker, event: &KeyDownEvent, window, cx| {
+                        picker.context_key(event, Some(&keyed), window, cx)
+                    }),
+                )
+                .on_mouse_down(
+                    gpui::MouseButton::Right,
+                    cx.listener(move |picker, event: &gpui::MouseDownEvent, window, cx| {
+                        picker.open_context_menu(&path, event.position, window, cx)
+                    }),
+                )
+            })
+            .on_click(cx.listener(move |picker, _, _, cx| picker.pick(path.clone(), cx)));
+        if movable {
+            self.draggable(row, &project.path, cx)
+        } else {
+            row.into_any_element()
+        }
     }
 
     pub(super) fn popover(&self, theme: &Theme, cx: &mut Context<Self>) -> Popover {
         let shown = self.shown(cx);
+        let movable = self.movable(&shown, cx);
         let all = self.all.clone().filter(|_| self.all_shown(cx));
         let offset = usize::from(all.is_some());
         let count = shown.len() + offset;
@@ -107,7 +90,7 @@ impl ProjectPicker {
                 "project-picker-list",
                 keys,
                 Some(self.active),
-                px(30.),
+                px(ROW_HEIGHT),
                 move |index, _, cx| {
                     owner
                         .update(cx, |picker, cx| {
@@ -135,11 +118,13 @@ impl ProjectPicker {
                                 .on_click(cx.listener(|picker, _, _, cx| picker.pick_all(cx)))
                                 .into_any_element();
                             }
-                            picker.row(index, &shown[index - offset], &colors, cx)
+                            let project = index - offset;
+                            picker.row(index, &shown[project], movable[project], &colors, cx)
                         })
                         .unwrap_or_else(|_| div().into_any_element())
                 },
             )
+            .track_scroll(&self.drag.scroll)
             .into_any_element()
         };
         let new_project = self.new_project.then(|| {
@@ -198,7 +183,7 @@ impl ProjectPicker {
                         }
                     }))
                     .child(picker_search_over(
-                        ordered_projects(&self.cwd, &self.projects(cx), || self.current()).len(),
+                        self.choices(cx).len(),
                         self.query.clone(),
                         theme,
                         cx,
