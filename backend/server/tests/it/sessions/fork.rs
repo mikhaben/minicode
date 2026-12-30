@@ -2,17 +2,17 @@ use std::sync::Arc;
 
 use bytes::Bytes;
 use minicode_harness::api::{
-    Admission, ControlOutcome, FreshReason, HarnessEvent, HarnessSignal, ResumeRef,
+    Admission, ControlOutcome, FreshReason, HarnessEvent, HarnessSignal, NativeAgentObservation,
+    NativeExecutionObservation, NativeInteractionObservation, ResumeRef,
 };
 use minicode_integrations::antigravity;
 use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_kernel::{Clock, CommandId, SessionId};
 use minicode_protocol::sessions::{
-    AgentModeSetting, Block, CommandReceipt, HostSession, ImageBlock, ImageRef, NativeAgent,
-    NativeAvailability, NativeControlProfile, NativeInteraction, NativeInteractionKind, RequestId,
-    RuntimeMode, SessionDeleteParams, SessionForkParams, SessionStatus, SessionsConfigure,
-    SessionsCreate, SessionsDelete, SessionsDraft, SessionsEditLastTurn, SessionsFork,
-    SessionsSend,
+    AgentModeSetting, Block, CommandReceipt, HostSession, ImageBlock, ImageRef,
+    NativeControlProfile, NativeExecutionState, NativeInteractionKind, RequestId, RuntimeMode,
+    SessionDeleteParams, SessionForkParams, SessionStatus, SessionsConfigure, SessionsCreate,
+    SessionsDelete, SessionsDraft, SessionsEditLastTurn, SessionsFork, SessionsSend,
 };
 use minicode_protocol::{AppId, Method};
 use minicode_runtime::backend::blobs::Blobs;

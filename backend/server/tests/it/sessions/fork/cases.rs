@@ -56,43 +56,46 @@ async fn fork_of_off_child_drops_parent_link_and_keeps_off_agent_mode() {
 
 #[tokio::test]
 async fn fork_refuses_session_with_pending_native_agent_interaction() {
-    let engine = Engine::start(ScriptedHarness::new(Vec::new()).then(vec![
-        submit(),
-        reply("Done."),
-        completed(),
-    ]))
-    .await;
-    let id = engine.create("create-native-wait").await;
-    engine.send(&id, "t1", "Spawn worker").await.unwrap();
-    engine.until(&id, "settled", idle_with(1)).await;
-    let mut stored = engine.fixture.find(&id).await.unwrap();
-    stored.session.native_agents.push(NativeAgent {
-        id: "na-1".into(),
-        parent_agent_id: None,
-        source_call_ids: Vec::new(),
-        name: "Worker".into(),
+    let waiting = NativeAgentObservation {
+        key: "thread-a".into(),
+        parent_key: None,
+        call_id: None,
+        name: Some("Worker".into()),
         agent_type: None,
         model: None,
         effort: None,
         profile: NativeControlProfile::StopOnly,
-        availability: NativeAvailability::Addressable,
-        execution: None,
-        interactions: vec![NativeInteraction {
+        execution: Some(NativeExecutionObservation {
+            key: "turn-1".into(),
+            state: NativeExecutionState::Waiting,
+        }),
+        interactions: vec![NativeInteractionObservation {
             request_id: RequestId("na-req-1".into()),
             kind: NativeInteractionKind::Approval,
             title: "Run command".into(),
             command: None,
             questions: Vec::new(),
-            execution_id: "exec-1".into(),
         }],
-        last_operation: None,
-    });
+    };
+    let engine = Engine::start(ScriptedHarness::new(Vec::new()).then(vec![
+        submit(),
+        reply("Done."),
+        completed(),
+        ScriptStep::Emit(HarnessSignal::NativeAgent(waiting)),
+    ]))
+    .await;
+    let id = engine.create("create-native-wait").await;
+    engine.send(&id, "t1", "Spawn worker").await.unwrap();
     engine
-        .fixture
-        .save(&stored, None, fields(), SaveEvent::Changed)
+        .until(&id, "idle with pending native interaction", |value| {
+            idle_with(1)(value)
+                && value
+                    .session
+                    .native_agents
+                    .iter()
+                    .any(|agent| !agent.interactions.is_empty())
+        })
         .await;
-    let fixture = engine.stop().await;
-    let engine = Engine::boot(fixture, ScriptedHarness::new(Vec::new()), Clock::system()).await;
 
     let err = fork(&engine, "fork-native-wait", &id).await.unwrap_err();
     assert_eq!(
