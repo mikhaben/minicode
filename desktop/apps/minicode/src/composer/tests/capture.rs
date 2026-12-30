@@ -190,6 +190,7 @@ fn capture_composer_states() {
         ),
         ("cards", "", true, false, false, vec![]),
         ("working", "", false, true, false, vec![]),
+        ("session-jobs", "", false, true, false, vec!["footer-jobs"]),
         ("edit", "Ship it after the gate", false, true, true, vec![]),
         ("model", "", false, false, false, vec!["composer-model"]),
         ("model-recent", "", false, false, false, vec![]),
@@ -331,6 +332,18 @@ fn capture_composer_states() {
                 );
             }
             input.busy = busy;
+            if name == "session-jobs" {
+                let mut jobs = crate::jobs::capture_tests::populated_state();
+                for job in jobs
+                    .running
+                    .iter_mut()
+                    .chain(&mut jobs.queued)
+                    .chain(&mut jobs.recent)
+                {
+                    job.session_id = Some("session-rich".into());
+                }
+                input.apply_session_jobs(jobs, "session-rich", cx);
+            }
             cx.notify();
         });
         capture.settle(name);

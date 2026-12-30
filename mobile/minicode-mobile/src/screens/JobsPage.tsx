@@ -9,9 +9,9 @@ import {
   canStopJob,
   capLogText,
   classifyJob,
+  emptyJobLogText,
   isDiscardingCheckout,
   jobStateLabel,
-  localJobOutputNotice,
   machineSlotsSummary,
   remoteChildStateLabel,
 } from '@minicode/core/jobs';
@@ -434,11 +434,10 @@ export function JobDetailScreen({ machine, jobId }: { machine: string; jobId: st
     };
   }, [detailKey, machine, jobId, liveJob?.status]);
 
-  const jobRole = job?.role;
   const jobStatus = job?.status;
 
   useEffect(() => {
-    if (!isFocused || !jobRole || jobRole === 'local') {
+    if (!isFocused || !jobStatus) {
       return;
     }
     let cancelled = false;
@@ -483,7 +482,7 @@ export function JobDetailScreen({ machine, jobId }: { machine: string; jobId: st
       cancelled = true;
       if (timer !== undefined) clearTimeout(timer);
     };
-  }, [detailKey, isFocused, machine, jobId, jobRole, jobStatus]);
+  }, [detailKey, isFocused, machine, jobId, jobStatus]);
 
   async function stopThisJob(target: Job) {
     setStopping(true);
@@ -530,7 +529,6 @@ export function JobDetailScreen({ machine, jobId }: { machine: string; jobId: st
   const stateLabel = jobStateLabel(classified);
   const outcomeReason =
     classified.kind === 'not_started' || classified.kind === 'lost' ? classified.message : null;
-  const localNotice = localJobOutputNotice(job);
   const stoppable = canStopJob(job);
   const stopDisabled = Boolean(job.stopRequested) || stopping;
 
@@ -586,11 +584,7 @@ export function JobDetailScreen({ machine, jobId }: { machine: string; jobId: st
         ) : null}
 
         <View style={styles.gap}>
-          {localNotice ? (
-            <Group label="Output">
-              <Row title={localNotice} wrap />
-            </Group>
-          ) : !logLoaded ? (
+          {!logLoaded ? (
             <LoadingState inline label="Loading job log" />
           ) : logError ? (
             <ErrorState inline context="machine" error={logError} />
@@ -598,7 +592,7 @@ export function JobDetailScreen({ machine, jobId }: { machine: string; jobId: st
             <View style={styles.logCard}>
               {logTruncated ? <Text style={styles.logMeta}>Showing latest log tail</Text> : null}
               <Text selectable testID="job-log-output" style={styles.logText}>
-                {logText.length > 0 ? logText : 'No output yet.'}
+                {logText.length > 0 ? logText : emptyJobLogText(job)}
               </Text>
             </View>
           )}

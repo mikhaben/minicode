@@ -338,11 +338,7 @@ async fn running_signals_cover_term_delayed_int_and_ignored_hup() {
     assert!(started.elapsed() >= Duration::from_millis(900));
 
     let hup_marker = daemon.sandbox().root().join("hup-survived");
-    let mut hup_child = Command::new("/bin/sh")
-        .env("HOME", daemon.sandbox().home())
-        .env("MINICODE_TEST", "1")
-        .env("MINICODE_TEST_ROOT", daemon.sandbox().root())
-        .env("MINICODE_NAMESPACE", "dev")
+    let mut hup_child = cli_cmd(&daemon, Path::new("/bin/sh"))
         .args([
             "-c",
             "trap \"\" HUP; exec \"$@\"",

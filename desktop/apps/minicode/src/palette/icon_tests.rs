@@ -22,6 +22,8 @@ fn kind(target: &Picked) -> &'static str {
         Picked::Message { .. } => "message",
         Picked::Project(_) => "project",
         Picked::Automation(_) => "automation",
+        Picked::Note(_) => "note",
+        Picked::Job(_) => "job",
         Picked::Command(_) => "command",
     }
 }

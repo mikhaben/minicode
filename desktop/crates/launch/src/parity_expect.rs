@@ -5,6 +5,9 @@ fn id(value: &str) -> Find {
 }
 
 pub(super) fn state_target(app: &str, state: &str, selector: &str) -> Result<Find, String> {
+    if state == "minicode-notes-filtered" && selector == "[aria-label=\"Notes\"]" {
+        return Ok(id("palette-scope-notes"));
+    }
     if state == "minicode-overlay-usage-popover" && selector == "[role=\"dialog\"]" {
         return Ok(id("provider-usage-details"));
     }

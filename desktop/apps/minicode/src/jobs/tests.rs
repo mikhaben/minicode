@@ -2,15 +2,15 @@ use gpui::VisualContext;
 use minicode_connection::minicode_protocol::AppId;
 use minicode_connection::minicode_protocol::common::HarnessId;
 use minicode_connection::minicode_protocol::jobs::{
-    Job, JobBatteryState, JobOutcome, JobRole, JobStatus, JobStopBy, JobsActiveState,
-    RemoteMachineJobsStatus,
+    Job, JobBatteryState, JobOutcome, JobRole, JobStatus, JobStopBy, JobStopResult,
+    JobsActiveState, RemoteMachineJobsStatus,
 };
 use minicode_connection::minicode_protocol::remote_agents::{RemoteAgentLink, RemoteChildState};
 
 use super::state::{
-    JobDisplayState, LOG_LINE_MAX_BYTES, LOG_VIEW_MAX_BYTES, LogBuffer, can_discard_checkout,
-    can_stop, classify_job, is_discarding_checkout, is_job_machine_offline, local_output_notice,
-    remote_child_state_label,
+    JobDisplayState, LOG_LINE_MAX_BYTES, LOG_VIEW_MAX_BYTES, LogBuffer, StopRequests,
+    can_discard_checkout, can_stop, classify_job, is_discarding_checkout, is_job_machine_offline,
+    local_output_notice, queue_removed, remote_child_state_label,
 };
 
 fn sample_job(id: &str, status: JobStatus, role: JobRole) -> Job {
@@ -165,6 +165,99 @@ fn every_job_display_state_classifies_accurately_and_offline_never_reads_finishe
     assert_eq!(
         remote_child_state_label(RemoteChildState::WaitingForUser),
         "Waiting for you"
+    );
+}
+
+#[test]
+fn unqueue_reports_the_observed_outcome_if_the_job_starts_during_the_request() {
+    let mut waiting = sample_job("queue", JobStatus::Queued, JobRole::Local);
+    waiting.started_at = None;
+    let other = sample_job("other", JobStatus::Running, JobRole::Local);
+    let mut requests = StopRequests::default();
+    assert!(requests.start(&waiting));
+    assert!(!requests.start(&waiting));
+    assert!(requests.start(&other));
+
+    let mut starting = waiting.clone();
+    starting.status = JobStatus::Running;
+    starting.started_at = Some(3);
+    starting.stop_requested = Some(JobStopBy::User);
+    requests.finish(
+        waiting.id.clone(),
+        "Unqueue",
+        Ok(JobStopResult { job: starting }),
+    );
+    assert_eq!(
+        classify_job(requests.job(&waiting), false),
+        JobDisplayState::StopPending
+    );
+    assert!(!queue_removed(requests.job(&waiting)));
+    assert!(requests.pending(&other));
+
+    let mut ended = waiting.clone();
+    ended.status = JobStatus::Ended;
+    ended.started_at = Some(3);
+    ended.outcome = Some(JobOutcome::Stopped {
+        by: JobStopBy::User,
+    });
+    requests.reconcile([&ended, &other]);
+    assert!(!queue_removed(requests.job(&ended)));
+    assert!(classify_job(requests.job(&ended), false).is_finished());
+
+    ended.started_at = None;
+    assert!(queue_removed(&ended));
+    requests.finish(
+        other.id.clone(),
+        "Stop",
+        Err(minicode_connection::link::CommandError::Protocol(
+            "synthetic refusal".into(),
+        )),
+    );
+    assert_eq!(
+        requests.error(&other),
+        Some("Stop failed. synthetic refusal")
+    );
+    assert!(requests.start(&other), "a refused stop can be retried");
+}
+
+#[gpui::test]
+fn opening_a_job_during_loading_reveals_its_machine_and_local_jobs_request_captured_output(
+    cx: &mut gpui::TestAppContext,
+) {
+    use super::output::LogStatus;
+    use crate::scope::MachineScope;
+
+    let fixture = crate::settings::flow_tests::Fixture::new(cx);
+    let (view, cx) = cx.add_window_view(|_, cx| super::JobsView::new(fixture.machine.clone(), cx));
+    crate::settings::flow_tests::until(cx, "initial jobs feed settles", |cx| {
+        view.read(cx).active.is_some()
+    });
+    let jobs = super::capture_tests::populated_state();
+    view.update(cx, |view, cx| {
+        view.select_scope(MachineScope::One(None), cx);
+        view.select_job("job-run-remote".into(), cx);
+        view.apply_active_state(jobs, cx);
+        cx.notify();
+    });
+    view.read_with(cx, |view, _| {
+        assert_eq!(view.scope, MachineScope::One(Some("env-build".into())));
+        assert_eq!(
+            view.selected_job().map(|job| job.id.as_str()),
+            Some("job-run-remote")
+        );
+    });
+    minicode_ui::settled::bounds(cx, "jobs-row-job-run-remote");
+    assert!(cx.debug_bounds("jobs-row-job-wait-local").is_none());
+
+    view.update(cx, |view, cx| view.select_job("job-wait-local".into(), cx));
+    crate::settings::flow_tests::until(cx, "local output stream reaches EOF", |cx| {
+        view.read(cx).log_status == LogStatus::Complete
+    });
+    assert!(
+        fixture
+            .calls("jobs.log.read")
+            .iter()
+            .any(|frame| { frame["params"]["jobId"] == "job-wait-local" })
     );
 }
 

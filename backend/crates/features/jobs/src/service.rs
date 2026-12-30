@@ -1,5 +1,7 @@
 pub(crate) mod follow;
 mod lifecycle;
+mod local_log;
+mod notice;
 mod recovery;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -26,6 +28,7 @@ pub(crate) use self::follow::JobsFollowHandler;
 use self::follow::{
     check_local_owner, detect_default_slots, queue_position_of, submit_fingerprint, validate_submit,
 };
+use self::local_log::LogWriter;
 use crate::devices::DevicesState;
 use crate::ports::{
     AwakeKeeper, BatteryReader, NoopAwakeKeeper, NoopBatteryReader, NoopProjects, NoopRemoteLinks,
@@ -145,6 +148,7 @@ pub(crate) struct LiveState {
     pub(crate) blocked_processes: HashMap<u32, ProcessRef>,
     pub(crate) runner_handles: HashMap<String, mpsc::UnboundedSender<JobStopBy>>,
     pub(crate) log_notifiers: HashMap<String, broadcast::Sender<u64>>,
+    log_writers: HashMap<String, Arc<Mutex<LogWriter>>>,
     pub(crate) origin_tasks: HashSet<String>,
     pub(crate) origin_wakes: HashMap<String, Arc<Notify>>,
     pub(crate) awake_guard: Option<Box<dyn Send + Sync>>,
@@ -183,6 +187,7 @@ impl LiveState {
             blocked_processes: HashMap::new(),
             runner_handles: HashMap::new(),
             log_notifiers: HashMap::new(),
+            log_writers: HashMap::new(),
             origin_tasks: HashSet::new(),
             origin_wakes: HashMap::new(),
             awake_guard: None,
@@ -314,6 +319,7 @@ impl JobsService {
         drop(live);
         self.publish_active_with(&jobs).await;
         self.resume_origin_jobs().await;
+        self.resume_stop_notices().await?;
         let _ = self.schedule_local().await;
         Ok(())
     }
@@ -619,6 +625,7 @@ impl JobsService {
                 "unknown job outcome",
             ));
         }
+        self.save_log_progress(&job.id).await;
         let (_, recorded) = self.finish_job(&job.id, params.outcome).await?;
         Ok(minicode_protocol::jobs::JobFinishedResult { ok: true, recorded })
     }

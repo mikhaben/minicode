@@ -24,7 +24,6 @@ use tokio::time::Instant;
 use super::{ORIGIN_LOG_FLUSH_INTERVAL, ORIGIN_POLL_INTERVAL, OriginStepError, RemoteLookup};
 use crate::log::JobLog;
 use crate::policy::UPLOAD_CHUNK_BYTES;
-use crate::ports::JobResultNotice;
 use crate::service::JobsService;
 use crate::store::{JobRecord, JobState};
 
@@ -676,34 +675,7 @@ impl JobsService {
         let now = self.clock.now_ms();
         if !job.delivered {
             pause_if_armed("jobs.origin.before_deliver").await;
-            if let Some(session_id) = &job.session_id {
-                let duration_ms = match (job.state.started_at(), job.state.ended_at()) {
-                    (Some(s), Some(e)) => Some(e.saturating_sub(s)),
-                    _ => None,
-                };
-                let machine = job
-                    .machine_name
-                    .as_deref()
-                    .or(job.machine_id.as_deref())
-                    .unwrap_or("remote");
-                let missing_files = self.file_warnings_for(job);
-                self.ports
-                    .delivery
-                    .job_ended(JobResultNotice {
-                        app: job.app,
-                        session_id,
-                        job_id: &job.id,
-                        title: &job.title,
-                        machine,
-                        outcome: &outcome,
-                        commit: job.commit_sha.as_deref(),
-                        duration_ms,
-                        missing_files: &missing_files,
-                    })
-                    .await?;
-            }
-            let pruned = self.store.mark_delivered(&job.id, now).await?;
-            self.remove_pruned_artifacts(&pruned);
+            self.deliver_result(job, &outcome).await?;
         }
         if !job.acknowledged {
             if !skip_remote_ack && !log_already_complete {

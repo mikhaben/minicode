@@ -143,11 +143,12 @@ pub struct JobResultNotice<'a> {
     pub session_id: &'a str,
     pub job_id: &'a str,
     pub title: &'a str,
-    pub machine: &'a str,
+    pub machine: Option<&'a str>,
     pub outcome: &'a JobOutcome,
     pub commit: Option<&'a str>,
     pub duration_ms: Option<i64>,
     pub missing_files: &'a [String],
+    pub user_stopped: bool,
 }
 
 pub trait ResultDelivery: Send + Sync {

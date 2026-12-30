@@ -182,7 +182,7 @@ pub enum SessionEvent {
     OpenWorktreeSettings,
     TookBack(String, String),
     OpenAutomation(String),
-    OpenJobs,
+    SelectJob(String, String),
     Automation(crate::automations::AutomationAction),
     ToggleOverview,
     TurnHistory {
@@ -331,7 +331,6 @@ pub struct SessionView {
     artifacts: Vec<ArtifactSummary>,
     artifacts_latest: u64,
     agent_feeds: agents::AgentFeeds,
-    session_jobs: jobs_line::SessionJobs,
     _artifacts: Task<()>,
     automations: automations::Feed,
     file_menu: Option<(CodePath, gpui::Point<gpui::Pixels>, Option<FocusHandle>)>,
@@ -341,7 +340,6 @@ pub struct SessionView {
 }
 
 impl EventEmitter<SessionEvent> for SessionView {}
-
 fn discard_label(composer_empty: bool) -> &'static str {
     if composer_empty {
         "Discard"
@@ -362,6 +360,7 @@ impl SessionView {
         composer.update(cx, |composer, cx| {
             composer.await_session(cx);
             composer.host_file_drops();
+            composer.follow_session_jobs(&machine, &key.session_id, cx);
         });
         let vocabulary_changes = composer.read(cx).vocabulary_changes().clone();
         let vocabulary = cx.observe(&vocabulary_changes, |view: &mut Self, _, cx| {
@@ -390,6 +389,10 @@ impl SessionView {
                 ComposerEvent::OpenMcpSettings => cx.emit(SessionEvent::OpenMcpSettings),
                 ComposerEvent::OpenModelAccounts => cx.emit(SessionEvent::OpenModelAccounts),
                 ComposerEvent::OpenWorktreeSettings => cx.emit(SessionEvent::OpenWorktreeSettings),
+                ComposerEvent::SelectJob(id) => cx.emit(SessionEvent::SelectJob(
+                    view.row_id().to_owned(),
+                    id.clone(),
+                )),
                 ComposerEvent::DraftStart(..)
                 | ComposerEvent::SaveDraft { .. }
                 | ComposerEvent::PickMachine { .. } => {}
@@ -461,7 +464,6 @@ impl SessionView {
         crate::overview::changes::retain(row_id.clone(), entity_id, cx);
         Self {
             agent_feeds: agents::AgentFeeds::follow(&machine, &key.session_id, cx),
-            session_jobs: jobs_line::SessionJobs::follow(&machine, &key.session_id, cx),
             empty_project: projects::EmptyProject::new(&machine, cx),
             key,
             row_id,
@@ -872,11 +874,10 @@ impl Render for SessionView {
             .pb(px(COMPOSER_INSET))
             .child(self.dock_slot.probe())
             .children(floating)
-            .children(self.render_jobs_line(&theme, cx))
             .children(self.automation_cards(&theme, cx))
             .children(questions)
             .children(limit)
-            .children(self.composer_or_run_dock(&theme, queue, cx));
+            .children(self.composer_or_run_dock(&theme, queue, window, cx));
         let (body, controls) = if empty {
             let overview = self.render_overview_button(&theme, cx);
             (
@@ -988,7 +989,6 @@ impl Render for SessionView {
 mod agent_requests;
 mod agents;
 mod file_menu;
-mod jobs_line;
 pub use agents::{AgentListing, LiveFacts};
 #[cfg(all(test, target_os = "macos"))]
 pub(crate) mod feed_perf_tests;

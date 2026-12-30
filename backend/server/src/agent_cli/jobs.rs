@@ -1,5 +1,6 @@
 mod commands;
 mod connect;
+mod output;
 mod remote;
 
 use std::ffi::OsString;
@@ -15,6 +16,7 @@ use minicode_client::CallError;
 use minicode_platform::process::held::{
     ChildTree, HeldChild, JOB_ID_ENV, exec_direct, sighup_is_ignored,
 };
+use minicode_platform::process::relay::OutputTap;
 use minicode_protocol::Namespace;
 use minicode_protocol::jobs::{
     JobOutcome, JobRemoteSpec, JobStartedParams, JobStopBy, JobSubmitParams, JobsSubmit, ProcessRef,
@@ -32,6 +34,7 @@ use self::connect::{
     connect_until, follow_while_running, print_waiting, report_finished, report_started,
     wait_for_admission, withdraw_job,
 };
+use self::output::OutputRecorder;
 
 pub(super) const CONNECT_TIMEOUT: Duration = Duration::from_secs(3);
 pub(super) const RETRY_START: Duration = Duration::from_millis(250);
@@ -67,7 +70,7 @@ pub(super) const JOBS_USAGE: &str =
   minicode-cli jobs status               show slots, running jobs and waiters
   minicode-cli jobs list [--active]      list jobs as JSON
   minicode-cli jobs get --jobId <id>     inspect one job as JSON
-  minicode-cli jobs logs <id> [--tail N] read the tail of a remote job's log
+  minicode-cli jobs logs <id> [--tail N] read the tail of a job's log
   minicode-cli jobs stop --jobId <id>    stop a queued or running job
   minicode-cli jobs wait --jobId <id>    wait for a job to finish";
 
@@ -556,7 +559,17 @@ async fn run_queued(opts: RunOptions) -> u8 {
             return EXIT_DAEMON;
         }
     };
-    let mut holder = match HeldChild::spawn(&self_exe, &job_id, &opts.command) {
+    let (output, tap) = match OutputTap::open(&self_exe) {
+        Ok(opened) => opened.unzip(),
+        Err(error) => {
+            let _ = writeln!(
+                io::stderr(),
+                "minicode: cannot record this command's output in the job log: {error}"
+            );
+            (None, None)
+        }
+    };
+    let mut holder = match HeldChild::spawn_with_output(&self_exe, &job_id, &opts.command, output) {
         Ok(holder) => holder,
         Err(error) => {
             let outcome = JobOutcome::NotStarted {
@@ -633,6 +646,8 @@ async fn run_queued(opts: RunOptions) -> u8 {
         stop_tx,
         follow_cancel.clone(),
     ));
+
+    let recorder = tap.map(|tap| OutputRecorder::start(target.clone(), job_id.clone(), tap));
 
     let child_pid = holder.pid();
     let mut child = holder.into_child();
@@ -751,6 +766,9 @@ async fn run_queued(opts: RunOptions) -> u8 {
             terminate_tree(&mut tree).await;
         }
         terminate_tree(&mut live_tree).await;
+    }
+    if let Some(recorder) = recorder {
+        recorder.finish().await;
     }
     follow_cancel.cancel();
     let recovered_client = follow_task.await.ok().flatten();

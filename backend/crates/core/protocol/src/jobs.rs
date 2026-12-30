@@ -43,6 +43,17 @@ impl Method for JobsFinished {
     type Result = JobFinishedResult;
 }
 
+/// `jobs.log.append`: add output the command of a running local job wrote to the job's log.
+/// Accepted only from the CLI that runs the job.
+pub struct JobsLogAppend;
+
+impl Method for JobsLogAppend {
+    const NAME: &'static str = "jobs.log.append";
+    const ATTRS: Attrs = Attrs::SOCKET_LOCAL;
+    type Params = JobLogAppendParams;
+    type Result = JobLogAppendResult;
+}
+
 /// `jobs.stop`: cancel a queued job or ask a running job to stop.
 pub struct JobsStop;
 
@@ -137,7 +148,7 @@ impl Method for JobsAck {
     type Result = JobAckResult;
 }
 
-/// `jobs.log`: stream combined stdout/stderr output chunks of a remote job from `offset`.
+/// `jobs.log`: stream combined stdout/stderr output chunks of a job from `offset`.
 pub struct JobsLogTopic;
 
 impl Topic for JobsLogTopic {
@@ -470,6 +481,24 @@ pub struct JobFinishedParams {
 pub struct JobFinishedResult {
     pub ok: bool,
     pub recorded: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct JobLogAppendParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<AppId>,
+    pub job_id: String,
+    /// Bytes the caller has already had stored. Sending the same chunk again stores nothing twice.
+    pub offset: u64,
+    /// At most 256 KiB before encoding.
+    pub data_base64: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct JobLogAppendResult {
+    pub total_bytes: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

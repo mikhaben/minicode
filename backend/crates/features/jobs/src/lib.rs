@@ -21,8 +21,8 @@ use minicode_protocol::jobs::{
     DevicesAction, DevicesActive, DevicesClose, DevicesList, DevicesOpen, DevicesRunnerAction,
     DevicesRunnerActive, DevicesRunnerClose, DevicesRunnerList, DevicesRunnerOpen, JOBS_CAPABILITY,
     JobGetResult, JobsAck, JobsActiveTopic, JobsFilesGet, JobsFilesList, JobsFinished,
-    JobsFollowTopic, JobsGet, JobsList, JobsLogRead, JobsLogTopic, JobsProjectGet, JobsProjectSet,
-    JobsSourceHave, JobsSourcePut, JobsStart, JobsStarted, JobsStop, JobsSubmit,
+    JobsFollowTopic, JobsGet, JobsList, JobsLogAppend, JobsLogRead, JobsLogTopic, JobsProjectGet,
+    JobsProjectSet, JobsSourceHave, JobsSourcePut, JobsStart, JobsStarted, JobsStop, JobsSubmit,
 };
 use minicode_runtime::{Module, ModuleContext, ModuleId, Registrar};
 use tokio_util::sync::CancellationToken;
@@ -99,6 +99,9 @@ impl Module for JobsModule {
         });
         api.method::<JobsAck, _, _>(|m, ctx, params| async move {
             m.service.ack_remote(&ctx, params).await
+        });
+        api.method::<JobsLogAppend, _, _>(|m, ctx, params| async move {
+            m.service.append_log(&ctx, params).await
         });
         api.method::<JobsLogRead, _, _>(|m, ctx, params| async move {
             m.service.read_log(&ctx, params).await

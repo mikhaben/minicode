@@ -1,11 +1,13 @@
 mod devices;
 mod devices_hardening;
 mod hardening;
+mod output;
 mod reconnect;
 mod recovery;
 mod reliability;
 mod remote;
 mod run;
+mod stop_notice;
 pub(crate) mod two_daemon;
 mod two_daemon_faults;
 
