@@ -114,6 +114,7 @@ const EDIT_LAST_TURN_INPUTS: { name: string; session: Session }[] = [
   { name: "a note card turn", session: editSession([{ ...EDIT_TURN, noteCard: { id: "n", slug: "n", title: "Note" } }, EDIT_REPLY]) },
   { name: "a wake turn", session: editSession([EDIT_TURN, EDIT_REPLY, { id: "w", role: "user", text: "", wake: { reason: "background" }, turn: { runId: "rw", state: "settled" } }]) },
   { name: "a compaction turn", session: editSession([EDIT_TURN, EDIT_REPLY, { id: "c", role: "user", text: "/compact", turn: { runId: "rc", state: "settled" }, compaction: { origin: "user" } }]) },
+  { name: "a pending handoff", session: editSession([EDIT_TURN, EDIT_REPLY], { handoff: { from: "pi", model: "pi:sonnet", reason: "fresh" } }) },
   { name: "no user turn", session: editSession([EDIT_REPLY]) },
 ];
 

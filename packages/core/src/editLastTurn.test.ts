@@ -52,4 +52,11 @@ describe("editLastTurn", () => {
     const blocks: Block[] = [{ id: "u1", role: "user", text: "hello" }, { id: "x", role: "future" }];
     expect(canEditLastTurn(session, blocks)).toBe(true);
   });
+
+  it("refuses edit while a handoff is pending", () => {
+    const handoff = { from: "pi", model: "pi:sonnet", reason: "fresh" };
+    expect(canEditLastTurn({ harness: "pi", handoff }, turn)).toBe(false);
+    expect(canEditLastTurn({ harness: "codex", handoff }, [{ role: "user", providerTurnId: "t1" }])).toBe(false);
+    expect(canEditLastTurn({ harness: "pi", handoff: null }, turn)).toBe(true);
+  });
 });

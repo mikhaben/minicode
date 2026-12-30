@@ -1,7 +1,9 @@
 use std::sync::Arc;
 
 use bytes::Bytes;
-use minicode_harness::api::{Admission, FreshReason, HarnessEvent, HarnessSignal, ResumeRef};
+use minicode_harness::api::{
+    Admission, ControlOutcome, FreshReason, HarnessEvent, HarnessSignal, ResumeRef,
+};
 use minicode_integrations::antigravity;
 use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_kernel::{Clock, CommandId, SessionId};
@@ -9,7 +11,8 @@ use minicode_protocol::sessions::{
     AgentModeSetting, Block, CommandReceipt, HostSession, ImageBlock, ImageRef, NativeAgent,
     NativeAvailability, NativeControlProfile, NativeInteraction, NativeInteractionKind, RequestId,
     RuntimeMode, SessionDeleteParams, SessionForkParams, SessionStatus, SessionsConfigure,
-    SessionsCreate, SessionsDelete, SessionsDraft, SessionsFork, SessionsSend,
+    SessionsCreate, SessionsDelete, SessionsDraft, SessionsEditLastTurn, SessionsFork,
+    SessionsSend,
 };
 use minicode_protocol::{AppId, Method};
 use minicode_runtime::backend::blobs::Blobs;
@@ -947,5 +950,65 @@ async fn fork_refuses_session_with_pending_native_agent_interaction() {
         (err.code, err.reason.as_deref()),
         (ErrorCode::Busy, Some("session_needs_input"))
     );
+    engine.stop().await;
+}
+
+#[tokio::test]
+async fn fork_refuses_edit_last_turn_until_fork_completes_its_own_turn() {
+    let harness = ScriptedHarness::new(Vec::new())
+        .then(vec![submit(), reply("Original answer."), completed()])
+        .then(vec![
+            submit(),
+            reply("Fork answer."),
+            completed(),
+            ScriptStep::Control(Ok(ControlOutcome::Rewound { resume: None })),
+            submit(),
+            reply("Edited fork answer."),
+            completed(),
+        ]);
+    let engine = Engine::start(harness).await;
+    let orig = engine.create("create-edit").await;
+    engine.send(&orig, "t1", "Original prompt").await.unwrap();
+    engine.until(&orig, "orig t1", idle_with(1)).await;
+
+    let forked = fork(&engine, "fork-edit", &orig).await.unwrap().session_id;
+    let err = engine
+        .command(
+            SessionsEditLastTurn::NAME,
+            "edit-before-turn",
+            json!({ "sessionId": forked, "text": "Rewrite original" }),
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(
+        (err.code, err.reason.as_deref()),
+        (ErrorCode::Unsupported, Some("nothing_to_edit"))
+    );
+    assert_eq!(opens(&engine.harness.calls()).len(), 1);
+
+    engine
+        .send(&forked, "fork-t1", "Fork own prompt")
+        .await
+        .unwrap();
+    engine.until(&forked, "fork t1", idle_with(2)).await;
+
+    engine
+        .command(
+            SessionsEditLastTurn::NAME,
+            "edit-after-turn",
+            json!({ "sessionId": forked, "text": "Edited fork prompt" }),
+        )
+        .await
+        .unwrap();
+    let edited = engine
+        .until(&forked, "edited settled", |value| {
+            value.status == SessionStatus::Idle
+                && !value.session.busy
+                && value.session.blocks.iter().any(|block| {
+                    matches!(&**block, Block::Assistant(a) if a.text.contains("Edited fork answer."))
+                })
+        })
+        .await;
+    assert!(edited.session.handoff.is_none());
     engine.stop().await;
 }

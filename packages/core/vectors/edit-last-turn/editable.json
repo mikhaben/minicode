@@ -571,6 +571,47 @@
   },
   {
     "input": {
+      "name": "a pending handoff",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "pi",
+        "model": "pi:m",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "providerTurnId": "pt",
+            "turn": {
+              "runId": "r",
+              "state": "settled"
+            },
+            "startedAt": 1000
+          },
+          {
+            "id": "a",
+            "role": "assistant",
+            "text": "Done."
+          }
+        ],
+        "handoff": {
+          "from": "pi",
+          "model": "pi:sonnet",
+          "reason": "fresh"
+        }
+      }
+    },
+    "output": {
+      "editable": false,
+      "block": "u"
+    }
+  },
+  {
+    "input": {
       "name": "no user turn",
       "session": {
         "id": "s",

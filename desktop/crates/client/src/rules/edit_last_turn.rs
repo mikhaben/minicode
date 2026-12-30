@@ -16,7 +16,11 @@ pub fn last_user_turn_block(blocks: &[Arc<Block>]) -> Option<&UserBlock> {
 }
 
 pub fn can_edit_last_turn(session: &Session) -> bool {
-    if session.inbox_ask.is_some() || session.busy || session.pending_question.is_some() {
+    if session.inbox_ask.is_some()
+        || session.busy
+        || session.pending_question.is_some()
+        || session.handoff.is_some()
+    {
         return false;
     }
     if session.editing_queued_message_id.is_some() || !session.queued_messages.is_empty() {

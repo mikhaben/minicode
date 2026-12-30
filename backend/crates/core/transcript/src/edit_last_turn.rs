@@ -23,7 +23,11 @@ pub fn prepare_edited_resend(session: &Session, by_turn_id: bool) -> Option<Edit
 }
 
 fn can_edit_last_turn(session: &Session, by_turn_id: bool) -> bool {
-    if session.busy || session.pending_question.is_some() || !session.queued_messages.is_empty() {
+    if session.busy
+        || session.pending_question.is_some()
+        || !session.queued_messages.is_empty()
+        || session.handoff.is_some()
+    {
         return false;
     }
     let Some(block) = last_user_turn(&session.blocks) else {

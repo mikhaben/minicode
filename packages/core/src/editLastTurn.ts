@@ -10,6 +10,7 @@ export type EditableSession = {
   busy?: boolean;
   inboxAsk?: unknown;
   pendingQuestion?: unknown;
+  handoff?: unknown;
   editingQueuedMessageId?: string | null;
   queuedMessages?: readonly unknown[];
 };
@@ -39,7 +40,7 @@ export function lastUserTurnBlock<B extends TurnBlock>(blocks: readonly B[]): B 
 
 /** Whether the last sent prompt can be edited and resent with `sessions.editLastTurn`. */
 export function canEditLastTurn(session: EditableSession, blocks: readonly TurnBlock[]): boolean {
-  if (session.inboxAsk || session.busy || session.pendingQuestion) return false;
+  if (session.inboxAsk || session.busy || session.pendingQuestion || session.handoff) return false;
   if (session.editingQueuedMessageId) return false;
   if ((session.queuedMessages?.length ?? 0) > 0) return false;
   if (!harnessSupportsEditLastTurn(session.harness)) return false;
