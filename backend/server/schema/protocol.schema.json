@@ -984,7 +984,7 @@
               "type": "null"
             }
           ],
-          "description": "The detached job whose result this message carries."
+          "description": "The job this message reports on: a detached job's result, or any job the user stopped."
         },
         "kind": {
           "$ref": "#/$defs/AgentMessageKind"
@@ -10219,6 +10219,51 @@
       ],
       "type": "object"
     },
+    "JobLogAppendParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "dataBase64": {
+          "description": "At most 256 KiB before encoding.",
+          "type": "string"
+        },
+        "jobId": {
+          "type": "string"
+        },
+        "offset": {
+          "description": "Bytes the caller has already had stored. Sending the same chunk again stores nothing twice.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "jobId",
+        "offset",
+        "dataBase64"
+      ],
+      "type": "object"
+    },
+    "JobLogAppendResult": {
+      "properties": {
+        "totalBytes": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "totalBytes"
+      ],
+      "type": "object"
+    },
     "JobLogChunk": {
       "description": "One chunk emitted on `jobs.log`.",
       "properties": {
@@ -10602,7 +10647,7 @@
       ]
     },
     "JobSender": {
-      "description": "A detached job as a result message it sent names it.",
+      "description": "A job as the message that reports on it names it.",
       "properties": {
         "jobId": {
           "type": "string"
@@ -28404,6 +28449,19 @@
       },
       "result": {
         "$ref": "#/$defs/JobsListResult"
+      }
+    },
+    "jobs.log.append": {
+      "attrs": {
+        "command": false,
+        "remote": false,
+        "webview": false
+      },
+      "params": {
+        "$ref": "#/$defs/JobLogAppendParams"
+      },
+      "result": {
+        "$ref": "#/$defs/JobLogAppendResult"
       }
     },
     "jobs.log.read": {
