@@ -468,7 +468,7 @@ fn mixed_sync_and_async_questions_collapse_independently_and_keep_composer_visib
     assert!(
         opened
             .cx
-            .debug_bounds("question-option-sticky-note:d1-approve")
+            .debug_bounds("question-option-sticky-note:d1-choice-0")
             .is_some(),
         "sibling question stays expanded independently"
     );
