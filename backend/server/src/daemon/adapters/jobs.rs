@@ -365,6 +365,9 @@ fn remote_result_body(notice: &JobResultNotice<'_>, machine: &str, outcome_text:
     body.push_str(&format!(
         " Inspect output with `minicode-cli jobs logs {job_id} --tail 40`."
     ));
+    if let Some(ssh) = notice.ssh_command {
+        body.push_str(&format!("\nTo look or fix on {machine}: `{ssh}`."));
+    }
     if !notice.missing_files.is_empty() {
         let capped = minicode_jobs::policy::cap_file_warnings(notice.missing_files);
         body.push_str("\nMissing collected files:\n");

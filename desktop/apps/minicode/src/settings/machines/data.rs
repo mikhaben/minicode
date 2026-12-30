@@ -47,22 +47,12 @@ impl MachinesPage {
                 let Some(row) = self.machines.iter().find(|row| &row.id == id) else {
                     return;
                 };
-                let id = MachineId(format!("settings-ssh:{}", row.id));
-                let env = row.environment_id.clone();
-                let bridged = self.local.machines.update(cx, |machines, cx| {
-                    machines.bridge(
-                        id.clone(),
-                        minicode_connection::machines::Bridge {
-                            via: self.local.id.clone(),
-                            env,
-                        },
-                        cx,
-                    )
-                });
-                let target = Machine {
-                    machines: self.local.machines.clone(),
-                    id,
-                };
+                let (target, bridged) = super::allow_agents::bridge_ssh(
+                    &self.local,
+                    &row.id,
+                    row.environment_id.clone(),
+                    cx,
+                );
                 match bridged {
                     Ok(()) => self.select_target(target, selected, cx),
                     Err(_) => self.show_target(target, selected, cx),

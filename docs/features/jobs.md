@@ -71,15 +71,15 @@ Minicode owns one job queue per machine. Local jobs run as leases under `minicod
 - Run `minicode-cli machines list` and then `minicode-cli machines status --name <machine>` first to confirm ready harnesses, active child count and limit, and free disk space.
 - Name in the brief what the child must verify on that machine, and take over its work with the exact Git command its outcome reports.
 
-## Setting up another Mac to run remote jobs and subagents
+## Setting up another machine to run remote jobs and subagents
 
-Prepare the other Mac before sending builds to it:
+These steps set up another Mac. A Linux server needs the project's build tools, SSH access with a key and the [Linux build tools](../../DEV.md#set-up-linux-machines) on this Mac. Prepare the machine before sending builds to it:
 
 1. **System and toolchain**: install a supported macOS release and matching Xcode version, open Xcode once to finish component setup, and install the project's build tools (Rust/Cargo, Node/pnpm, or whatever the project runs).
 2. **Remote Login with an SSH key**: enable System Settings → General → Sharing → Remote Login, and authorize an SSH key from this Mac (`~/.ssh/authorized_keys`). Agents cannot type a password for SSH.
 3. **Power and session**: keep a user account logged in on the other Mac, keep it on power with the lid open (or configured to stay awake on power), and leave at least 25 GiB of free disk space for the runner's reserve and warm workspaces.
 4. **Connect the machine**: in Minicode on this Mac, open **Settings → Connections** and choose **Add a machine** to connect over SSH.
-5. **Enable the two consents**:
+5. **Let agents use it**: when the setup finishes, the window asks "Let agents on this Mac use it?". **Yes** turns on **Accept jobs** and **Accept agents** there and allows every project this Mac has at that moment. **No**, or closing the window, changes nothing. To change it later, or to allow a project added afterwards:
    - Select the other machine in **Settings → Connections** and turn on **Accept jobs** (and set **Slots**, typically `1` on a 16 GiB Mac). For remote subagents, also turn on **Accept agents** and set the **Agent limit** (default `1`).
    - Install and sign in to each coding-agent harness on that machine yourself. Minicode copies no login, skill or setting; a remote child uses that machine's own environment.
    - Under **Allowed projects**, turn on each project that may send jobs to that machine. Allowing a project sends that repository's full committed Git history to the other machine's mirror (`<data>/jobs/repos/<key>.git`), whatever it contains.

@@ -443,6 +443,17 @@ pub(super) async fn follow_remote_job(
         for warning in &minicode_jobs::policy::cap_file_warnings(&result.file_warnings) {
             let _ = writeln!(io::stderr(), "minicode: missing collected file: {warning}");
         }
+        if let Some(ssh) = &result.ssh_command {
+            let machine = result
+                .job
+                .machine_name
+                .as_deref()
+                .unwrap_or("the other machine");
+            let _ = writeln!(
+                io::stderr(),
+                "minicode: failed on {machine}. To look or fix: {ssh}"
+            );
+        }
     }
 
     outcome_exit_code(&outcome, stop_signal)

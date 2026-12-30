@@ -28,11 +28,12 @@ function cargoPayload(args, { backend, output, targetDir, releaseRepo }) {
 
 export const BACKEND = fileURLToPath(new URL("../../backend", import.meta.url));
 
-export async function buildPayload({ backend, target, output, targetDir, run = cargoPayload }) {
+export async function buildPayload({ backend, target, output, targetDir, allAvailable = false, run = cargoPayload }) {
   for (const [name, value] of Object.entries({ backend, target, output, targetDir })) if (typeof value !== "string" || !value) throw new Error(`buildPayload requires explicit ${name}`);
   const options = { backend, output, targetDir, releaseRepo: releaseRepository(backend, undefined, { optional: true }) };
-  let code = await run(["--target", target], options);
-  if (code === 0) code = await run(["--check", "--target", target], options);
+  const selection = ["--target", target, ...(allAvailable ? ["--all-available"] : [])];
+  let code = await run(selection, options);
+  if (code === 0) code = await run(["--check", ...selection], options);
   if (code === 0) {
     if (target.startsWith("linux-")) await chmod(join(output, target, "minicode-host"), 0o755);
     const manifest = JSON.parse(readFileSync(join(output, "manifest.json"), "utf8"));

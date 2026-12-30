@@ -7,14 +7,11 @@ use minicode_native::settings::pair_device::PairDevice;
 use minicode_native::settings::ssh_prompts::SshQuestion;
 
 #[gpui::test]
-fn minicode_reuses_its_machine_services_and_rejects_invalid_pairing_before_io(
-    cx: &mut TestAppContext,
-) {
+fn minicode_reuses_its_machine_services_without_running_a_service_command(cx: &mut TestAppContext) {
     use minicode_connection::fake_service::FakeService;
-    use minicode_connection::machines::{MachineId, Machines};
+    use minicode_connection::machines::Machines;
     use minicode_connection::minicode_peer_store::{DeviceKey, MemorySecrets, PeerStore};
     use minicode_connection::peers::{PeerIdentity, PeerPorts};
-    use minicode_native::machine::Machine;
     use minicode_native::machine_services::start;
     let root = tempfile::tempdir().expect("isolated machine data");
     let runtime = minicode_connection::runtime().expect("connection runtime");
@@ -65,20 +62,6 @@ fn minicode_reuses_its_machine_services_and_rejects_invalid_pairing_before_io(
         .expect("reuse injected ports")
         .expect("existing machine");
     assert_eq!(reused.machines.entity_id(), machines.entity_id());
-    let target = Machine {
-        machines,
-        id: MachineId::local(),
-    };
-    let page = cx.new(|cx| minicode_native::settings::machines::MachinesPage::new(target, cx));
-    page.update(cx, |page, cx| {
-        page.link
-            .update(cx, |field, cx| field.set_text("not a pairing link", cx));
-        page.pair_peer(cx);
-    });
-    assert_eq!(
-        page.read_with(cx, |page, _| page.error.clone()).as_deref(),
-        Some("Enter a valid host pairing link")
-    );
     assert!(
         service
             .calls()

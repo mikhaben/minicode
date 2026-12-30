@@ -1,17 +1,16 @@
-use gpui::{AnyElement, Context, Focusable, IntoElement, div, prelude::*};
+use gpui::{AnyElement, Context, IntoElement, div, prelude::*};
 use minicode_connection::local::{IDENTITY_CHANGED, LocalAction};
 use minicode_connection::minicode_protocol::auth::{AuthDevicesRevoke, DeviceRevokeParams};
 use minicode_connection::minicode_protocol::remote::SetupPhase;
 use minicode_connection::minicode_protocol::remote::{
     MachineIdParams, MachinesDisconnect, MachinesRemove,
 };
-use minicode_ui::controls::{Segmented, SegmentedLook};
 use minicode_ui::modal::{Modal, Motion, Phase};
 use minicode_ui::orb::{Orb, OrbState, orb_family};
 use minicode_ui::step_dialog::{DialogLook, StepDialog};
 use minicode_ui::{Button, theme};
 
-use super::{MachinesPage, Removal, topology::AddKind};
+use super::{MachinesPage, Removal, topology::AddStep};
 use minicode_ui::type_scale::{PX_12, TypeScaled};
 
 const STEP_ORB: f32 = 14.;
@@ -107,19 +106,6 @@ impl MachinesPage {
         cx.notify();
     }
 
-    pub(super) fn check_link(&mut self, cx: &mut Context<Self>) {
-        match minicode_app_client::rules::pairing_link::parse_pairing_link(
-            self.link.read(cx).text(),
-        ) {
-            Ok(_) => {
-                self.adding = Some(AddKind::ConfirmLink);
-                self.error = None;
-            }
-            Err(error) => self.error = Some(error.to_string()),
-        }
-        cx.notify();
-    }
-
     pub(super) fn submit_field(
         &mut self,
         field: &gpui::Entity<minicode_ui::Field>,
@@ -134,11 +120,9 @@ impl MachinesPage {
             self.save_app_identity(cx);
         } else if self.editing_machine && *field == self.identity {
             self.rename(cx);
-        } else if self.adding == Some(AddKind::Link) && *field == self.link {
-            self.check_link(cx);
         } else if *field == self.battery_start || *field == self.battery_stop {
             self.save_battery_floors(cx);
-        } else if self.adding == Some(AddKind::Ssh)
+        } else if self.adding == Some(AddStep::Ssh)
             && self.setup_job.is_none()
             && [&self.target, &self.name, &self.port].contains(&field)
         {
@@ -149,14 +133,19 @@ impl MachinesPage {
     pub(super) fn render_dialogs(&self, cx: &Context<Self>) -> Vec<AnyElement> {
         let look = *theme(cx);
         let mut dialogs = Vec::new();
-        if let Some(kind) = self.adding {
-            let weak = cx.weak_entity();
+        if let Some(step) = &self.adding {
             let mut dialog = self.frame(
                 "add-machine-dialog",
                 if self.setup_job.is_some() {
                     format!("Setting up {}", self.name.read(cx).text().trim())
                         .trim_end()
                         .to_owned()
+                } else if let AddStep::AllowAgents { machine_id } = step {
+                    format!(
+                        "Let agents on {} use {}?",
+                        self.hub_name(),
+                        self.added_machine_name(machine_id, cx)
+                    )
                 } else {
                     "Add a machine".into()
                 },
@@ -229,70 +218,42 @@ impl MachinesPage {
                             .danger(true)
                             .on_click(cx.listener(|page, _, _, cx| page.cancel_setup(cx))),
                     );
-            } else if kind == AddKind::ConfirmLink {
-                let address = minicode_app_client::rules::pairing_link::parse_pairing_link(
-                    self.link.read(cx).text(),
-                )
-                .map(|link| link.base_url)
-                .unwrap_or_else(|error| error.to_string());
-                dialog = dialog.child(div().child("Address").child(address)).child(format!("{} gets full access to that machine’s backend. Only pair with machines you own.", self.hub_name())).back(Button::secondary("pair-link-back", "Back").disabled(self.busy).on_click(cx.listener(|page, _, _, cx| { page.adding = Some(AddKind::Link); cx.notify(); }))).next(Button::primary("confirm-pair-machine", if self.busy { "Pairing…" } else { "Pair" }).disabled(self.busy).on_click(cx.listener(|page, _, _, cx| page.pair_peer(cx))));
-            } else {
-                dialog = dialog.child(
-                    Segmented::new(
-                        "add-machine-kind",
-                        "Connect with",
-                        vec![
-                            (AddKind::Ssh, "SSH".into()),
-                            (AddKind::Link, "Pairing link".into()),
-                        ],
-                        kind,
-                        SegmentedLook::minicode(&look),
+            } else if let AddStep::AllowAgents { machine_id } = step {
+                let machine_id = machine_id.clone();
+                dialog = dialog
+                    .back(
+                        Button::secondary("refuse-agents", "No")
+                            .disabled(self.busy)
+                            .on_click(cx.listener(|page, _, _, cx| page.close_dialogs(cx))),
                     )
-                    .on_change(move |kind, window, cx| {
-                        let _ = weak.update(cx, |page, cx| {
-                            page.adding = Some(*kind);
-                            page.error = None;
-                            let field = if *kind == AddKind::Ssh {
-                                &page.target
-                            } else {
-                                &page.link
-                            };
-                            window.focus(&field.focus_handle(cx), cx);
-                            cx.notify();
-                        });
-                    }),
-                );
-                if kind == AddKind::Ssh {
-                    dialog = dialog
-                        .child(self.target.clone())
-                        .child(self.name.clone())
-                        .child(self.port.clone())
-                        .child(minicode_ui::Note::new(
-                            "ssh-setup-harness-note",
-                            minicode_ui::NoteTone::Plain,
-                            "Install and sign in to harnesses on that machine yourself. Minicode copies no login, skill or setting; a remote child uses that machine's own.",
-                        ))
-                        .children(
-                            self.setup_state
-                                .as_ref()
-                                .map(|state| div().child(state.message.clone())),
-                        )
-                        .back(self.cancel_button("cancel-add-machine", cx))
-                        .next(
-                            Button::primary("setup-ssh-machine", "Set up")
-                                .disabled(self.busy)
-                                .on_click(cx.listener(|page, _, _, cx| page.add(cx))),
-                        );
-                } else {
-                    dialog = dialog
-                        .child(self.link.clone())
-                        .back(self.cancel_button("cancel-add-machine", cx))
-                        .next(
-                            Button::primary("check-pairing-link", "Continue")
-                                .disabled(self.busy)
-                                .on_click(cx.listener(|page, _, _, cx| page.check_link(cx))),
-                        );
-                }
+                    .next(
+                        Button::primary("allow-agents", "Yes")
+                            .loading(self.busy)
+                            .on_click(cx.listener(move |page, _, _, cx| {
+                                page.allow_agents(machine_id.clone(), cx)
+                            })),
+                    );
+            } else {
+                dialog = dialog
+                    .child(self.target.clone())
+                    .child(self.name.clone())
+                    .child(self.port.clone())
+                    .child(minicode_ui::Note::new(
+                        "ssh-setup-harness-note",
+                        minicode_ui::NoteTone::Plain,
+                        "Install and sign in to harnesses on that machine yourself. Minicode copies no login, skill or setting; a remote child uses that machine's own.",
+                    ))
+                    .children(
+                        self.setup_state
+                            .as_ref()
+                            .map(|state| div().child(state.message.clone())),
+                    )
+                    .back(self.cancel_button("cancel-add-machine", cx))
+                    .next(
+                        Button::primary("setup-ssh-machine", "Set up")
+                            .disabled(self.busy)
+                            .on_click(cx.listener(|page, _, _, cx| page.add(cx))),
+                    );
             }
             dialogs.push(
                 dialog

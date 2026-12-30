@@ -570,6 +570,9 @@ pub struct JobGetResult {
     pub files_dir: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub file_warnings: Vec<String>,
+    /// How to reach the machine that ran the job, when the job failed there.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ssh_command: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

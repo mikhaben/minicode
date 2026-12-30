@@ -1,3 +1,4 @@
+mod allow_agents;
 mod capture;
 mod capture_data;
 #[cfg(test)]
@@ -43,7 +44,6 @@ pub struct MachinesPage {
     local: Target,
     services: Option<crate::machine_services::MachineServices>,
     captured: Option<capture_data::Captured>,
-    pub link: Entity<Field>,
     detail: Target,
     description: Option<BackendDescription>,
     descriptions:
@@ -69,7 +69,7 @@ pub struct MachinesPage {
     gpu_samples: Vec<f64>,
     detail_feeds: Vec<Task<()>>,
     selected: topology::Selected,
-    adding: Option<topology::AddKind>,
+    adding: Option<topology::AddStep>,
     editing_machine: bool,
     editing_app: bool,
     hub_anchor: AnchorSlot,
@@ -146,7 +146,6 @@ impl MachinesPage {
         let icon = field("Machine icon");
         let device_name = field("Device name");
         let device_icon = field("Device icon");
-        let link = field("Pairing link");
         let battery_start = field("Start %");
         let battery_stop = field("Stop %");
         let services = cx
@@ -160,7 +159,6 @@ impl MachinesPage {
             local,
             services,
             captured: None,
-            link,
             detail,
             description: None,
             descriptions: Default::default(),
@@ -227,7 +225,6 @@ impl MachinesPage {
             &page.target,
             &page.name,
             &page.port,
-            &page.link,
             &page.identity,
             &page.device_name,
             &page.battery_start,
@@ -344,11 +341,6 @@ impl MachinesPage {
                 if page.error.is_none() {
                     page.editing_device = None;
                     page.editing_machine = false;
-                    if M::NAME == "ssh.setup.run" {
-                        page.adding = None;
-                        page.setup_job = None;
-                        page.setup_feed = None;
-                    }
                     if M::NAME == "backend.identity.set" {
                         page.select_target(page.detail.clone(), page.selected.clone(), cx);
                     }
@@ -378,18 +370,15 @@ impl MachinesPage {
             return;
         }
         let name = self.name.read(cx).text().trim().to_owned();
-        let job_id = uuid::Uuid::new_v4().to_string();
-        self.setup_state = None;
-        self.run::<SshSetupRun>(
+        self.run_setup(
             SshSetupRunParams {
-                job_id: job_id.clone(),
+                job_id: uuid::Uuid::new_v4().to_string(),
                 target,
                 port,
                 name: (!name.is_empty()).then_some(name),
             },
             cx,
         );
-        self.follow_setup(job_id, cx);
     }
 
     fn rename(&mut self, cx: &mut Context<Self>) {

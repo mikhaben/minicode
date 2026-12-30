@@ -4098,6 +4098,10 @@ export type JobGetResult = {
   "fileWarnings"?: (string)[];
   "filesDir"?: (string | null);
   "job": Job;
+  /**
+   * How to reach the machine that ran the job, when the job failed there.
+   */
+  "sshCommand"?: (string | null);
 };
 
 export type JobLogAppendParams = {

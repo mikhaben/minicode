@@ -10212,6 +10212,13 @@
         },
         "job": {
           "$ref": "#/$defs/Job"
+        },
+        "sshCommand": {
+          "description": "How to reach the machine that ran the job, when the job failed there.",
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
