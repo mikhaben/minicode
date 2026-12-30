@@ -174,32 +174,12 @@ impl AgentService {
         steer: bool,
     ) -> Result<Option<Value>, AgentFailure> {
         let caller = Self::caller_of(grant);
-        self.check_tree(&grant.session_id).await?;
         let command = format!("send:{}:{request_id}", grant.session_id);
         let sent = remote
             .send(&caller, id, &command, body, steer)
             .await
             .map_err(from_backend)?;
-        self.stop_if_paused(remote, grant, id, request_id).await?;
         Ok(sent)
-    }
-
-    pub(crate) async fn stop_if_paused(
-        &self,
-        remote: &Arc<dyn AgentRemoteChildren>,
-        grant: &TurnGrant,
-        id: &str,
-        request_id: &str,
-    ) -> Result<(), AgentFailure> {
-        let Err(paused) = self.check_tree(&grant.session_id).await else {
-            return Ok(());
-        };
-        let command = format!("paused:{}:{request_id}", grant.session_id);
-        remote
-            .stop(&Self::caller_of(grant), id, &command)
-            .await
-            .map_err(from_backend)?;
-        Err(paused)
     }
 
     pub(super) async fn draft(

@@ -5,6 +5,15 @@ use rusqlite::{Connection, OptionalExtension, Row, params};
 use super::{RemoteAgentsStore, store_err};
 
 #[derive(Debug, Clone)]
+pub struct SendOpRecord {
+    pub op: String,
+    pub accepted: bool,
+    pub run_id: Option<String>,
+    pub session_id: Option<String>,
+    pub steered: bool,
+}
+
+#[derive(Debug, Clone)]
 pub struct CheckoutRecord {
     pub workspace_key: String,
     pub slot: u32,
@@ -292,16 +301,26 @@ impl RemoteAgentsStore {
         &self,
         child_id: &str,
         command_id: &str,
-    ) -> Result<Option<String>, BackendError> {
+    ) -> Result<Option<SendOpRecord>, BackendError> {
         let cid = child_id.to_owned();
         let cmd = command_id.to_owned();
         self.store
             .read(move |conn| {
                 Ok(conn
                     .prepare_cached(
-                        "SELECT op FROM remote_agent_send_ops WHERE child_id = ?1 AND command_id = ?2",
+                        "SELECT op, accepted, run_id, session_id, steered
+                         FROM remote_agent_send_ops
+                         WHERE child_id = ?1 AND command_id = ?2",
                     )?
-                    .query_row(params![cid, cmd], |row| row.get(0))
+                    .query_row(params![cid, cmd], |row| {
+                        Ok(SendOpRecord {
+                            op: row.get(0)?,
+                            accepted: row.get::<_, i64>(1)? != 0,
+                            run_id: row.get(2)?,
+                            session_id: row.get(3)?,
+                            steered: row.get::<_, i64>(4)? != 0,
+                        })
+                    })
                     .optional()?)
             })
             .await
@@ -313,18 +332,86 @@ impl RemoteAgentsStore {
         child_id: &str,
         command_id: &str,
         op: &str,
+        session_id: Option<&str>,
         now: i64,
     ) -> Result<(), BackendError> {
         let cid = child_id.to_owned();
         let cmd = command_id.to_owned();
         let op = op.to_owned();
+        let sid = session_id.map(str::to_owned);
         self.store
             .write(move |tx| {
                 tx.execute(
-                    "INSERT INTO remote_agent_send_ops (child_id, command_id, op, created_at)
-                     VALUES (?1, ?2, ?3, ?4)
-                     ON CONFLICT(child_id, command_id) DO UPDATE SET op = excluded.op",
-                    params![cid, cmd, op, now],
+                    "INSERT INTO remote_agent_send_ops (
+                        child_id, command_id, op, accepted, run_id, session_id, steered, created_at
+                     ) VALUES (?1, ?2, ?3, 0, NULL, ?4, 0, ?5)
+                     ON CONFLICT(child_id, command_id) DO UPDATE SET
+                        op = excluded.op,
+                        session_id = COALESCE(excluded.session_id, remote_agent_send_ops.session_id)",
+                    params![cid, cmd, op, sid, now],
+                )?;
+                Ok(())
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "records accepted send/prepare op with its resolved run_id and session_id"
+    )]
+    pub async fn mark_send_op_accepted(
+        &self,
+        child_id: &str,
+        command_id: &str,
+        op: &str,
+        run_id: Option<&str>,
+        session_id: &str,
+        steered: bool,
+        now: i64,
+    ) -> Result<(), BackendError> {
+        let cid = child_id.to_owned();
+        let cmd = command_id.to_owned();
+        let op = op.to_owned();
+        let rid = run_id.map(str::to_owned);
+        let sid = session_id.to_owned();
+        self.store
+            .write(move |tx| {
+                tx.execute(
+                    "INSERT INTO remote_agent_send_ops (
+                        child_id, command_id, op, accepted, run_id, session_id, steered, created_at
+                     ) VALUES (?1, ?2, ?3, 1, ?4, ?5, ?6, ?7)
+                     ON CONFLICT(child_id, command_id) DO UPDATE SET
+                        op = excluded.op,
+                        accepted = 1,
+                        run_id = COALESCE(excluded.run_id, remote_agent_send_ops.run_id),
+                        session_id = excluded.session_id,
+                        steered = excluded.steered",
+                    params![cid, cmd, op, rid, sid, i64::from(steered), now],
+                )?;
+                Ok(())
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn record_cancelled_send_op(
+        &self,
+        child_id: &str,
+        command_id: &str,
+        session_id: Option<&str>,
+        now: i64,
+    ) -> Result<(), BackendError> {
+        let cid = child_id.to_owned();
+        let cmd = command_id.to_owned();
+        let sid = session_id.map(str::to_owned);
+        self.store
+            .write(move |tx| {
+                tx.execute(
+                    "INSERT OR IGNORE INTO remote_agent_send_ops (
+                        child_id, command_id, op, accepted, run_id, session_id, steered, created_at
+                     ) VALUES (?1, ?2, 'cancelled', 0, NULL, ?3, 0, ?4)",
+                    params![cid, cmd, sid, now],
                 )?;
                 Ok(())
             })
@@ -342,7 +429,8 @@ impl RemoteAgentsStore {
         self.store
             .write(move |tx| {
                 tx.execute(
-                    "DELETE FROM remote_agent_send_ops WHERE child_id = ?1 AND command_id = ?2",
+                    "DELETE FROM remote_agent_send_ops
+                     WHERE child_id = ?1 AND command_id = ?2 AND accepted = 0",
                     params![cid, cmd],
                 )?;
                 Ok(())

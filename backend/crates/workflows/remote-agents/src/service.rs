@@ -22,7 +22,7 @@ use tokio::sync::{Mutex, Notify, watch};
 use tokio_util::sync::CancellationToken;
 
 use crate::checkouts::CheckoutManager;
-use crate::store::{RemoteAgentsStore, RemoteOutcomeWriter};
+use crate::store::{RemoteAgentsStore, RemoteOutcomeWriter, RemoteTreePauseCheck};
 
 pub trait ProjectMachineAccess: Send + Sync {
     fn is_machine_allowed<'a>(
@@ -46,6 +46,7 @@ pub struct RemoteAgentsDeps {
     pub awake: Arc<dyn AwakeKeeper>,
     pub project_access: Arc<dyn ProjectMachineAccess>,
     pub outcomes: Arc<dyn RemoteOutcomeWriter>,
+    pub pause_check: Arc<dyn RemoteTreePauseCheck>,
     pub links_notify: watch::Sender<u64>,
 }
 
@@ -87,6 +88,7 @@ pub struct RemoteAgentsService {
     pub(crate) awake: Arc<dyn AwakeKeeper>,
     pub(crate) project_access: Arc<dyn ProjectMachineAccess>,
     pub(crate) outcomes: Arc<dyn RemoteOutcomeWriter>,
+    pub(crate) pause_check: Arc<dyn RemoteTreePauseCheck>,
     pub(crate) links_notify: watch::Sender<u64>,
     pub(crate) prepare_lock: Arc<Mutex<()>>,
     pub(crate) live: Arc<Mutex<LiveState>>,
@@ -110,6 +112,7 @@ impl RemoteAgentsService {
             awake: deps.awake,
             project_access: deps.project_access,
             outcomes: deps.outcomes,
+            pause_check: deps.pause_check,
             links_notify: deps.links_notify,
             prepare_lock: Arc::new(Mutex::new(())),
             live: Arc::new(Mutex::new(LiveState::new())),

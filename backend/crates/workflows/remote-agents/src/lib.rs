@@ -27,9 +27,10 @@ use tokio_util::sync::CancellationToken;
 pub use origin::{StartRemoteChildReply, StartRemoteChildRequest};
 pub use service::{ProjectMachineAccess, RemoteAgentsDeps, RemoteAgentsService};
 pub use store::{
-    CheckoutRecord, LinkRecord, RemoteAgentsStore, RemoteOutcomeWriter, has_link_conn,
-    has_unreturned_checkout_for_sessions, has_working_child_conn, live_child_count_conn,
-    mark_children_archiving_for_parents, stop_children_for_parents, watching_for_conn,
+    CheckoutRecord, LinkRecord, RemoteAgentsStore, RemoteOutcomeWriter, RemoteTreePauseCheck,
+    has_link_conn, has_unreturned_checkout_for_sessions, has_working_child_conn,
+    live_child_count_conn, mark_children_archiving_for_parents, stop_children_for_parents,
+    watching_for_conn,
 };
 
 pub const WORK_REMOTE_AGENTS: WorkKind = WorkKind::new("remote-agents");

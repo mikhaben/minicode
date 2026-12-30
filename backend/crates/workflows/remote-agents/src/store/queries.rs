@@ -107,25 +107,22 @@ pub fn stop_children_for_parents(
     for parent_id in parent_ids {
         let children = tx
             .prepare_cached(
-                "SELECT child_id, current_turn FROM remote_agent_links l
+                "SELECT child_id FROM remote_agent_links l
                  WHERE parent_session_id = ?1
                    AND (state IN ('preparing', 'running', 'waiting_for_user')
                      OR (state NOT IN ('archiving', 'archived') AND EXISTS (
                        SELECT 1 FROM remote_agent_outbox o
-                       WHERE o.child_id = l.child_id AND o.kind = 'send' AND o.state = 'pending')))
+                       WHERE o.child_id = l.child_id
+                         AND o.kind = 'send'
+                         AND o.state IN ('pending', 'sending'))))
                  ORDER BY created_at ASC, child_id ASC",
             )?
-            .query_map([parent_id], |row| Ok((row.get(0)?, row.get(1)?)))?
-            .collect::<rusqlite::Result<Vec<(String, Option<String>)>>>()?;
-        for (child_id, target_turn) in children {
-            store_stop(
-                tx,
-                &child_id,
-                &format!("{command}:{child_id}"),
-                target_turn.as_deref(),
-                now,
-            )?;
-            stopped.push((parent_id.clone(), child_id));
+            .query_map([parent_id], |row| row.get(0))?
+            .collect::<rusqlite::Result<Vec<String>>>()?;
+        for child_id in children {
+            if store_stop(tx, &child_id, &format!("{command}:{child_id}"), now)? {
+                stopped.push((parent_id.clone(), child_id));
+            }
         }
     }
     Ok(stopped)
@@ -135,20 +132,104 @@ pub(super) fn store_stop(
     tx: &Transaction<'_>,
     child_id: &str,
     command_id: &str,
-    target_turn: Option<&str>,
     now: i64,
-) -> rusqlite::Result<()> {
+) -> rusqlite::Result<bool> {
+    let link: Option<(String, String, Option<String>)> = tx
+        .prepare_cached(
+            "SELECT state, prepare_state, current_turn
+             FROM remote_agent_links WHERE child_id = ?1",
+        )?
+        .query_row([child_id], |row| {
+            Ok((row.get(0)?, row.get(1)?, row.get(2)?))
+        })
+        .ok();
+    let Some((state, prepare_state, current_turn)) = link else {
+        return Ok(false);
+    };
     tx.execute(
         "UPDATE remote_agent_outbox
          SET state = 'cancelled', updated_at = ?2
          WHERE child_id = ?1 AND kind = 'send' AND state = 'pending'",
         params![child_id, now],
     )?;
-    tx.execute(
-        "INSERT OR IGNORE INTO remote_agent_outbox (
-            child_id, kind, command_id, payload, steer, target_turn, state, created_at, updated_at
-        ) VALUES (?1, 'stop', ?2, NULL, 0, ?3, 'pending', ?4, ?4)",
-        params![child_id, command_id, target_turn, now],
-    )?;
-    Ok(())
+
+    let in_flight: Vec<(i64, String)> = tx
+        .prepare_cached(
+            "SELECT seq, command_id FROM remote_agent_outbox
+             WHERE child_id = ?1 AND kind = 'send' AND state = 'sending'
+             ORDER BY seq ASC",
+        )?
+        .query_map([child_id], |row| Ok((row.get(0)?, row.get(1)?)))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+
+    let mut targeted_active_work = false;
+    if state == "preparing" {
+        targeted_active_work = true;
+        if prepare_state == "pending" || prepare_state == "cancelled" {
+            tx.execute(
+                "UPDATE remote_agent_links
+                 SET prepare_state = 'cancelled', prepare_stop_requested = 1, updated_at = ?2
+                 WHERE child_id = ?1 AND state = 'preparing' AND prepare_state = 'pending'",
+                params![child_id, now],
+            )?;
+        } else {
+            tx.execute(
+                "UPDATE remote_agent_links
+                 SET prepare_stop_requested = 1, updated_at = ?2
+                 WHERE child_id = ?1 AND state = 'preparing'",
+                params![child_id, now],
+            )?;
+            let target_cmd = format!("remote-send:{child_id}:0");
+            tx.execute(
+                "INSERT OR IGNORE INTO remote_agent_outbox (
+                    child_id, kind, command_id, payload, steer, target_turn,
+                    target_command_id, state, created_at, updated_at
+                ) VALUES (?1, 'stop', ?2, NULL, 0, NULL, ?3, 'pending', ?4, ?4)",
+                params![child_id, format!("{command_id}:prepare"), target_cmd, now],
+            )?;
+        }
+    }
+
+    for (seq, send_cmd) in &in_flight {
+        targeted_active_work = true;
+        tx.execute(
+            "INSERT OR IGNORE INTO remote_agent_outbox (
+                child_id, kind, command_id, payload, steer, target_turn,
+                target_command_id, state, created_at, updated_at
+            ) VALUES (?1, 'stop', ?2, NULL, 0, NULL, ?3, 'pending', ?4, ?4)",
+            params![child_id, format!("{command_id}:send:{seq}"), send_cmd, now],
+        )?;
+    }
+
+    if matches!(state.as_str(), "running" | "waiting_for_user") {
+        targeted_active_work = true;
+        if let Some(turn) = current_turn.as_deref() {
+            tx.execute(
+                "INSERT OR IGNORE INTO remote_agent_outbox (
+                    child_id, kind, command_id, payload, steer, target_turn,
+                    target_command_id, state, created_at, updated_at
+                ) VALUES (?1, 'stop', ?2, NULL, 0, ?3, NULL, 'pending', ?4, ?4)",
+                params![child_id, command_id, turn, now],
+            )?;
+        } else if in_flight.is_empty() {
+            let latest_accepted: Option<String> = tx
+                .prepare_cached(
+                    "SELECT command_id FROM remote_agent_outbox
+                     WHERE child_id = ?1 AND kind = 'send' AND state = 'accepted'
+                     ORDER BY seq DESC LIMIT 1",
+                )?
+                .query_row([child_id], |row| row.get(0))
+                .ok();
+            let target_cmd = latest_accepted.unwrap_or_else(|| format!("remote-send:{child_id}:0"));
+            tx.execute(
+                "INSERT OR IGNORE INTO remote_agent_outbox (
+                    child_id, kind, command_id, payload, steer, target_turn,
+                    target_command_id, state, created_at, updated_at
+                ) VALUES (?1, 'stop', ?2, NULL, 0, NULL, ?3, 'pending', ?4, ?4)",
+                params![child_id, command_id, target_cmd, now],
+            )?;
+        }
+    }
+
+    Ok(targeted_active_work)
 }

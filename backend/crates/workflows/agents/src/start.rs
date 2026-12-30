@@ -548,7 +548,7 @@ impl AgentService {
         caller: &HostSession,
         input: &Map<String, Value>,
         body: &str,
-        (request_id, attached): (&str, bool),
+        (_request_id, attached): (&str, bool),
     ) -> Result<Value, AgentFailure> {
         const ALLOWED_REMOTE_FIELDS: [&str; 7] = [
             "on",
@@ -643,9 +643,6 @@ impl AgentService {
             })
             .await
             .map_err(from_backend)?;
-        let child = reply["sessionId"].as_str().unwrap_or_default();
-        self.stop_if_paused(remote, grant, child, request_id)
-            .await?;
         Ok(reply)
     }
 

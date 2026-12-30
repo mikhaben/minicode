@@ -87,6 +87,7 @@ impl AgentService {
                     .with_data(json!({ "reason": "remote_child_passive_unsupported" })));
                 }
                 if force {
+                    self.check_tree(&grant.session_id).await?;
                     let stop_cmd = format!("stop:{}:{request}", grant.session_id);
                     let _ = remote
                         .stop(&caller, id, &stop_cmd)

@@ -62,8 +62,10 @@ impl RemoteAgentsService {
                     json!(RemoteAgentTurnStopParams {
                         app: Some(link.app),
                         child_id: link.child_id.clone(),
-                        session_id: String::new(),
+                        session_id: None,
+                        command_id: format!("archive-stop:{}:prepare", link.child_id),
                         target_turn: None,
+                        target_command_id: Some(format!("remote-send:{}:0", link.child_id)),
                     }),
                 )
                 .await;
@@ -210,6 +212,14 @@ impl RemoteAgentsService {
             if host.status == SessionStatus::Running || turn_running {
                 if !stop_sent {
                     stop_sent = true;
+                    let (target_turn, target_command_id, suffix) = match &anchor {
+                        Some((turn_id, _)) => (Some(turn_id.clone()), None, turn_id.clone()),
+                        None => (
+                            None,
+                            Some(format!("remote-send:{}:0", link.child_id)),
+                            "0".to_owned(),
+                        ),
+                    };
                     let _ = self
                         .remote
                         .call(
@@ -219,8 +229,10 @@ impl RemoteAgentsService {
                             json!(RemoteAgentTurnStopParams {
                                 app: Some(link.app),
                                 child_id: link.child_id.clone(),
-                                session_id: remote_sid.to_owned(),
-                                target_turn: None,
+                                session_id: Some(remote_sid.to_owned()),
+                                command_id: format!("archive-stop:{}:{suffix}", link.child_id),
+                                target_turn,
+                                target_command_id,
                             }),
                         )
                         .await;

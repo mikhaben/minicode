@@ -271,9 +271,13 @@ pub struct RemoteAgentTurnStopParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub app: Option<AppId>,
     pub child_id: String,
-    pub session_id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub session_id: Option<String>,
+    pub command_id: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target_turn: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_command_id: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

@@ -25,7 +25,7 @@ use crate::remote::gateway::until_connected;
 use crate::support::daemon::Daemon;
 use crate::support::fake::Fake;
 
-async fn settle_monitor_ticks(ms: u64) {
+pub(super) async fn settle_monitor_ticks(ms: u64) {
     tokio::time::sleep(Duration::from_millis(ms)).await;
 }
 

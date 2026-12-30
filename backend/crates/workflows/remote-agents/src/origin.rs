@@ -1,5 +1,6 @@
 mod archive;
 pub(crate) mod follow;
+mod outbox;
 mod prepare;
 mod return_flow;
 
@@ -246,10 +247,16 @@ impl RemoteAgentsService {
             last_seen_at: Some(now),
             archive_force: false,
             archive_caller_is_user: false,
+            prepare_state: "pending".to_owned(),
+            prepare_stop_requested: false,
             created_at: now,
             updated_at: now,
         };
-        if let Err(error) = self.store.insert_link(link).await {
+        if let Err(error) = self
+            .store
+            .insert_link_checked(link, Arc::clone(&self.pause_check))
+            .await
+        {
             remove_origin_start_ref(&self.git, &repo_common_dir, &child_id).await;
             return Err(error);
         }
@@ -309,45 +316,17 @@ impl RemoteAgentsService {
         let link = self
             .require_visible_link(app, caller_session_id, operator_mode, child_id)
             .await?;
-        if matches!(
-            link.state,
-            RemoteChildState::Archived | RemoteChildState::Archiving
-        ) {
-            return Err(
-                BackendError::new(ErrorCode::Conflict, "remote child is archived")
-                    .with_reason("session_archived"),
-            );
-        }
-        if link.machine_removed {
-            let why = link
-                .last_error
-                .as_deref()
-                .unwrap_or("remote machine was removed from settings");
-            return Err(BackendError::new(ErrorCode::Conflict, why.to_owned())
-                .with_reason("unknown_environment"));
-        }
-        if link.session_deleted {
-            let why = link
-                .last_error
-                .as_deref()
-                .unwrap_or("remote session was deleted on the remote machine");
-            return Err(BackendError::new(ErrorCode::Conflict, why.to_owned())
-                .with_reason("session_not_found"));
-        }
-        if link.remote_session_id.is_none() && link.state == RemoteChildState::Failed {
-            let why = link
-                .last_error
-                .as_deref()
-                .unwrap_or("remote child failed to start");
-            return Err(BackendError::new(
-                ErrorCode::Conflict,
-                format!("remote child never started: {why}"),
-            )
-            .with_reason("start_failed"));
-        }
         let now = self.clock.now_ms();
         self.store
-            .enqueue_send(child_id, command_id, prompt, steer, now)
+            .enqueue_send_checked(
+                Arc::clone(&self.pause_check),
+                caller_session_id,
+                child_id,
+                command_id,
+                prompt,
+                steer,
+                now,
+            )
             .await?;
         self.spawn_or_wake_driver(child_id.to_owned()).await;
         Ok(json!({
@@ -371,10 +350,7 @@ impl RemoteAgentsService {
             .require_visible_link(app, caller_session_id, operator_mode, child_id)
             .await?;
         let now = self.clock.now_ms();
-        let target_turn = link.current_turn.clone();
-        self.store
-            .enqueue_stop(child_id, command_id, target_turn, now)
-            .await?;
+        let _ = self.store.enqueue_stop(child_id, command_id, now).await?;
         self.spawn_or_wake_driver(child_id.to_owned()).await;
         Ok(json!({
             "sessionId": child_id,
@@ -579,12 +555,11 @@ impl RemoteAgentsService {
                 }
                 if link.state != RemoteChildState::Idle
                     || link.offline
-                    || !self
+                    || self
                         .store
-                        .pending_outbox(&link.child_id)
+                        .has_actionable_outbox(&link.child_id)
                         .await
-                        .unwrap_or_default()
-                        .is_empty()
+                        .unwrap_or(false)
                 {
                     self.spawn_or_wake_driver(link.child_id).await;
                 }

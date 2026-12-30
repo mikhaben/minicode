@@ -1,6 +1,7 @@
 use std::fs::{self, File};
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64;
@@ -12,19 +13,101 @@ use minicode_protocol::jobs::TransferPartMeta;
 use minicode_protocol::remote_agents::{
     RemoteAgentPrepareParams, RemoteAgentPrepareResult, RemoteAgentSourceHaveParams,
     RemoteAgentSourceHaveResult, RemoteAgentSourcePutParams, RemoteAgentSourcePutResult,
+    RemoteAgentTurnStopParams, RemoteAgentTurnStopResult, RemoteAgentsTurnStop,
 };
+use minicode_protocol::sessions::{Actor, AgentMessage, AgentMessageKind, AgentMessageStatus};
 use serde_json::json;
 
 use super::{DriverStepError, follow, is_link_failure, is_machine_removed, test_pause};
-use crate::changes::short_id;
+use crate::changes::{remove_origin_start_ref, short_id};
 use crate::service::RemoteAgentsService;
 use crate::store::LinkRecord;
 
 impl RemoteAgentsService {
+    async fn finish_prepare_stopped(
+        &self,
+        link: &LinkRecord,
+    ) -> Result<follow::DriverProgress, DriverStepError> {
+        let now = self.clock.now_ms();
+        let msg = AgentMessage {
+            version: 1,
+            kind: AgentMessageKind::Outcome,
+            from: link.child_id.clone(),
+            to: link.parent_session_id.clone(),
+            origin: Some(Actor::daemon()),
+            status: Some(AgentMessageStatus::Stopped),
+            delivery_id: Some(format!("remote:{}:prepare-stopped", link.child_id)),
+            body: format!(
+                "Remote child `{}` on {} was stopped before starting.",
+                link.title, link.machine_name
+            ),
+            ..AgentMessage::default()
+        };
+        self.store
+            .mark_prepare_stopped_with_writer(
+                Arc::clone(&self.outcomes),
+                link.child_id.clone(),
+                link.parent_session_id.clone(),
+                msg,
+                now,
+            )
+            .await?;
+        remove_origin_start_ref(&self.git, Path::new(&link.repo_common_dir), &link.child_id).await;
+        let staging = self.checkouts.upload_dir(&link.child_id);
+        let _ = tokio::task::spawn_blocking(move || fs::remove_dir_all(staging)).await;
+        self.publish_links(link.app).await;
+        self.sessions.reports_ready().await;
+        Ok(follow::DriverProgress::Done)
+    }
+
     pub(super) async fn step_prepare_child(
         &self,
         link: &LinkRecord,
     ) -> Result<follow::DriverProgress, DriverStepError> {
+        if link.prepare_state == "cancelled" {
+            return self.finish_prepare_stopped(link).await;
+        }
+        if link.prepare_state == "sending" && link.prepare_stop_requested {
+            let target_cmd = format!("remote-send:{}:0", link.child_id);
+            let res = self
+                .remote
+                .call(
+                    &link.remote_env,
+                    link.app,
+                    RemoteAgentsTurnStop::NAME,
+                    json!(RemoteAgentTurnStopParams {
+                        app: Some(link.app),
+                        child_id: link.child_id.clone(),
+                        session_id: None,
+                        command_id: format!("prepare-stop:{}", link.child_id),
+                        target_turn: None,
+                        target_command_id: Some(target_cmd.clone()),
+                    }),
+                )
+                .await
+                .map_err(classify_error)?;
+            let reply: RemoteAgentTurnStopResult = serde_json::from_value(res).map_err(|e| {
+                DriverStepError::Fatal(BackendError::new(
+                    ErrorCode::Internal,
+                    format!("cannot decode remoteAgents.turn.stop: {e}"),
+                ))
+            })?;
+            if reply.session_id.is_empty() {
+                return self.finish_prepare_stopped(link).await;
+            }
+            let now = self.clock.now_ms();
+            self.store
+                .set_remote_started(&link.child_id, &reply.session_id, now)
+                .await?;
+            self.store
+                .mark_prepare_stops_sent(&link.child_id, &target_cmd, now)
+                .await?;
+            let staging = self.checkouts.upload_dir(&link.child_id);
+            let _ = tokio::task::spawn_blocking(move || fs::remove_dir_all(staging)).await;
+            self.publish_links(link.app).await;
+            return Ok(follow::DriverProgress::Continue);
+        }
+
         let have_val = self
             .remote
             .call(
@@ -70,15 +153,29 @@ impl RemoteAgentsService {
         }
         test_pause("remote_agents.origin.after_upload").await;
 
+        if link.prepare_state == "pending" {
+            let now = self.clock.now_ms();
+            if !self.store.claim_prepare(&link.child_id, now).await? {
+                return Ok(follow::DriverProgress::Continue);
+            }
+        }
+
         let prep = match self.call_runner_prepare(link).await {
             Ok(prep) => prep,
+            Err(error) if error.reason.as_deref() == Some("prepare_cancelled") => {
+                return self.finish_prepare_stopped(link).await;
+            }
             Err(error) if skipped_bundle && error.reason.as_deref() == Some("missing_commit") => {
                 if let (Some(path), Some(meta)) = self.build_start_bundle(link, &[]).await? {
                     self.upload_child_bundle(link, &path, &meta).await?;
                 }
-                self.call_runner_prepare(link)
-                    .await
-                    .map_err(classify_error)?
+                match self.call_runner_prepare(link).await {
+                    Ok(prep) => prep,
+                    Err(error) if error.reason.as_deref() == Some("prepare_cancelled") => {
+                        return self.finish_prepare_stopped(link).await;
+                    }
+                    Err(error) => return Err(classify_error(error)),
+                }
             }
             Err(error) => return Err(classify_error(error)),
         };

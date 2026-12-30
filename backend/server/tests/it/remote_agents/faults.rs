@@ -10,8 +10,8 @@ use minicode_protocol::sessions::{
 use serde_json::json;
 
 use super::{
-    enable_remote_agents, find_remote_checkout, reached_daemon, release_daemon, run_agent_cli_json,
-    wait_for_link, wait_for_link_state,
+    enable_remote_agents, find_remote_checkout, reached_daemon, rearm_daemon, release_daemon,
+    run_agent_cli_json, wait_for_link, wait_for_link_state,
 };
 use crate::flow::agents::{HELD_TURNS, release};
 use crate::flow::{Follower, command, idle};
@@ -43,7 +43,7 @@ async fn lost_answers_for_prepare_send_steer_and_snapshot_recover_without_duplic
     runner_opts.env.push((
         "MINICODE_TEST_PAUSE".to_owned(),
         format!(
-            "{},{},remote_agents.runner.after_prepare,remote_agents.runner.after_send,remote_agents.runner.after_snapshot",
+            "{},{},remote_agents.runner.after_prepare,remote_agents.runner.after_send,remote_agents.runner.after_send_replay,remote_agents.runner.after_snapshot",
             HELD_TURNS[0], HELD_TURNS[1]
         ),
     ));
@@ -133,6 +133,8 @@ async fn lost_answers_for_prepare_send_steer_and_snapshot_recover_without_duplic
         .await
         .unwrap();
     until_connected(&origin_cli).await;
+    reached_daemon(&runner, "remote_agents.runner.after_send_replay").await;
+    release_daemon(&runner, "remote_agents.runner.after_send_replay");
 
     let wt = find_remote_checkout(&runner);
     fs::write(wt.join("after-lost.txt"), "ok\n").unwrap();
@@ -160,6 +162,8 @@ async fn lost_answers_for_prepare_send_steer_and_snapshot_recover_without_duplic
     .await;
     assert!(settled.return_branch.is_some());
 
+    rearm_daemon(&runner, "remote_agents.runner.after_send");
+    rearm_daemon(&runner, "remote_agents.runner.after_send_replay");
     let (ok_send2, _, stderr_send2) = run_agent_cli_json(
         &flow,
         &env,
@@ -188,14 +192,14 @@ async fn lost_answers_for_prepare_send_steer_and_snapshot_recover_without_duplic
         .await
         .unwrap();
     until_connected(&origin_cli).await;
-    reached_daemon(&runner, "remote_agents.runner.after_send").await;
+    reached_daemon(&runner, "remote_agents.runner.after_send_replay").await;
     let retried = Follower::new(&runner_cli, settled.remote_session_id.as_ref().unwrap()).await;
     assert_eq!(
         times_accepted(&retried.value, "turn 2 after idle"),
         1,
         "the retried send must be recognised while the first one still runs"
     );
-    release_daemon(&runner, "remote_agents.runner.after_send");
+    release_daemon(&runner, "remote_agents.runner.after_send_replay");
     release_daemon(&runner, HELD_TURNS[1]);
 
     reached_daemon(&runner, "remote_agents.runner.after_snapshot").await;

@@ -9,8 +9,8 @@ use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_protocol::agent::WatchedSession;
 use minicode_protocol::sessions::AgentMessage;
 use minicode_remote_agents::{
-    ProjectMachineAccess, RemoteAgentsService, RemoteOutcomeWriter, StartRemoteChildRequest,
-    has_link_conn, has_working_child_conn, live_child_count_conn,
+    ProjectMachineAccess, RemoteAgentsService, RemoteOutcomeWriter, RemoteTreePauseCheck,
+    StartRemoteChildRequest, has_link_conn, has_working_child_conn, live_child_count_conn,
     mark_children_archiving_for_parents, stop_children_for_parents, watching_for_conn,
 };
 use minicode_sessions::agents::AgentMode;
@@ -89,6 +89,14 @@ impl RemoteOutcomeWriter for DaemonRemoteOutcomeWriter {
             turn_id,
             message,
         )
+    }
+}
+
+pub(crate) struct DaemonRemoteTreePauseCheck;
+
+impl RemoteTreePauseCheck for DaemonRemoteTreePauseCheck {
+    fn is_tree_paused(&self, tx: &Transaction<'_>, session_id: &str) -> rusqlite::Result<bool> {
+        minicode_agents::ledger::tree_paused_tx(tx, session_id)
     }
 }
 

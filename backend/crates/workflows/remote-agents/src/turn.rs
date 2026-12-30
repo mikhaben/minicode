@@ -1,5 +1,71 @@
-use minicode_protocol::sessions::{Block, Session, TurnState, UserBlock};
+use minicode_protocol::sessions::{
+    Block, HostSession, Session, SessionStatus, TurnState, UserBlock,
+};
 use minicode_sessions::api::{fallback_continue_id, queued_turn_anchor};
+
+pub(crate) fn resolve_running_run_id(host: &HostSession, target_anchor: &str) -> Option<String> {
+    if host.status != SessionStatus::Running {
+        return None;
+    }
+    let live_run_id = host.run_id.as_deref()?;
+    let (end_anchor, end_state) = follow_turn_chain(&host.session, target_anchor);
+    if end_state != TurnState::Running {
+        return None;
+    }
+    let block_run_id = host
+        .session
+        .blocks
+        .iter()
+        .find_map(|block| match &**block {
+            Block::User(user) if user.id == end_anchor => {
+                user.turn.as_ref().map(|t| t.run_id.as_str())
+            }
+            _ => None,
+        })?;
+    (block_run_id == live_run_id).then(|| live_run_id.to_owned())
+}
+
+pub(crate) fn resolve_running_run_id_by_run(
+    host: &HostSession,
+    target_run_id: &str,
+) -> Option<String> {
+    if host.status != SessionStatus::Running {
+        return None;
+    }
+    if host.run_id.as_deref() == Some(target_run_id) {
+        return Some(target_run_id.to_owned());
+    }
+    let start_anchor = host
+        .session
+        .blocks
+        .iter()
+        .find_map(|block| match &**block {
+            Block::User(user)
+                if user
+                    .turn
+                    .as_ref()
+                    .is_some_and(|t| t.run_id == target_run_id) =>
+            {
+                Some(user.id.as_str())
+            }
+            _ => None,
+        })?;
+    resolve_running_run_id(host, start_anchor)
+}
+
+pub(crate) fn find_turn_run_id(host: &HostSession, anchor_id: &str) -> Option<String> {
+    host.session
+        .blocks
+        .iter()
+        .rev()
+        .find_map(|block| match &**block {
+            Block::User(user) if user.id == anchor_id => {
+                user.turn.as_ref().map(|t| t.run_id.clone())
+            }
+            _ => None,
+        })
+        .or_else(|| host.run_id.clone())
+}
 
 pub(crate) fn latest_turn_anchor(session: &Session) -> Option<(String, TurnState)> {
     let start = session
@@ -77,18 +143,6 @@ fn follow_turn_chain(session: &Session, start_anchor: &str) -> (String, TurnStat
     }
 }
 
-pub(crate) fn target_reaches_anchor(
-    session: &Session,
-    target_turn: &str,
-    current_anchor: &str,
-) -> bool {
-    if target_turn == current_anchor {
-        return true;
-    }
-    let (end_anchor, _) = follow_turn_chain(session, target_turn);
-    end_anchor == current_anchor
-}
-
 pub(crate) fn is_terminal_turn(state: TurnState) -> bool {
     matches!(
         state,
@@ -108,7 +162,7 @@ mod tests {
     use minicode_sessions::api::queued_turn_anchor;
     use serde_json::json;
 
-    use super::{latest_turn_anchor, target_reaches_anchor};
+    use super::{latest_turn_anchor, resolve_running_run_id};
 
     fn test_session(id: &str) -> Session {
         serde_json::from_value(json!({
@@ -187,7 +241,29 @@ mod tests {
             latest_turn_anchor(&session),
             Some((continued.clone(), TurnState::Running))
         );
-        assert!(target_reaches_anchor(&session, "turn-1", &continued));
-        assert!(!target_reaches_anchor(&session, "other-turn", &continued));
+        let mut live: minicode_protocol::sessions::HostSession = serde_json::from_value(json!({
+            "projectId": "p1",
+            "app": "minicode",
+            "revision": 1,
+            "status": "running",
+            "runId": "r2",
+            "createdAt": 1,
+            "updatedAt": 1,
+            "session": session,
+        }))
+        .unwrap();
+        live.session.blocks.push(user_block(
+            &continued,
+            Some(LatestTurn {
+                run_id: "r2".to_owned(),
+                state: TurnState::Running,
+                ..LatestTurn::default()
+            }),
+        ));
+        assert_eq!(
+            resolve_running_run_id(&live, "turn-1").as_deref(),
+            Some("r2")
+        );
+        assert_eq!(resolve_running_run_id(&live, "other-turn"), None);
     }
 }

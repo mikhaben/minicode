@@ -1,8 +1,10 @@
 mod checkouts;
+mod outbox;
 mod outcomes;
 mod queries;
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_platform::store::{Store, StoreError};
@@ -11,7 +13,7 @@ use minicode_protocol::sessions::{AgentMessage, RuntimeMode};
 use minicode_protocol::{AppId, HarnessId};
 use rusqlite::{OptionalExtension, Row, Transaction, params};
 
-pub use checkouts::{CheckoutRecord, has_unreturned_checkout_for_sessions};
+pub use checkouts::{CheckoutRecord, SendOpRecord, has_unreturned_checkout_for_sessions};
 pub use queries::{
     has_link_conn, has_working_child_conn, live_child_count_conn,
     mark_children_archiving_for_parents, stop_children_for_parents, watching_for_conn,
@@ -27,6 +29,10 @@ pub trait RemoteOutcomeWriter: Send + Sync {
         turn_id: &str,
         message: &AgentMessage,
     ) -> rusqlite::Result<bool>;
+}
+
+pub trait RemoteTreePauseCheck: Send + Sync {
+    fn is_tree_paused(&self, tx: &Transaction<'_>, session_id: &str) -> rusqlite::Result<bool>;
 }
 
 #[derive(Debug, Clone)]
@@ -69,6 +75,8 @@ pub struct LinkRecord {
     pub last_seen_at: Option<i64>,
     pub archive_force: bool,
     pub archive_caller_is_user: bool,
+    pub prepare_state: String,
+    pub prepare_stop_requested: bool,
     pub created_at: i64,
     pub updated_at: i64,
 }
@@ -143,6 +151,7 @@ pub struct OutboxItem {
     pub payload: Option<String>,
     pub steer: bool,
     pub target_turn: Option<String>,
+    pub target_command_id: Option<String>,
     pub state: String,
     pub created_at: i64,
 }
@@ -191,15 +200,23 @@ impl RemoteAgentsStore {
         &self.store
     }
 
-    pub async fn insert_link(&self, link: LinkRecord) -> Result<(), BackendError> {
+    pub async fn insert_link_checked(
+        &self,
+        link: LinkRecord,
+        pause_check: Arc<dyn RemoteTreePauseCheck>,
+    ) -> Result<(), BackendError> {
         let settings_json =
             serde_json::to_string(&link.model_settings).unwrap_or_else(|_| "{}".to_owned());
         let runtime_mode = serde_json::to_value(link.runtime_mode)
             .ok()
             .and_then(|v| v.as_str().map(str::to_owned))
             .unwrap_or_else(|| "full-access".to_owned());
-        self.store
+        let admitted = self
+            .store
             .write(move |tx| {
+                if pause_check.is_tree_paused(tx, &link.parent_session_id)? {
+                    return Ok(false);
+                }
                 tx.execute(
                     "INSERT INTO remote_agent_links (
                         child_id, app, parent_session_id, origin_env, remote_env, machine_name,
@@ -210,7 +227,8 @@ impl RemoteAgentsStore {
                         last_observed_turn, last_returned_commit, return_branch,
                         return_branch_tip, pending_branch_name, state, offline,
                         kept_on_remote, machine_removed, session_deleted, last_error,
-                        last_seen_at, archive_force, archive_caller_is_user, created_at, updated_at
+                        last_seen_at, archive_force, archive_caller_is_user,
+                        prepare_state, prepare_stop_requested, created_at, updated_at
                     ) VALUES (
                         ?1, ?2, ?3, ?4, ?5, ?6,
                         ?7, ?8, ?9, ?10,
@@ -220,7 +238,8 @@ impl RemoteAgentsStore {
                         ?25, ?26, ?27,
                         ?28, ?29, ?30, ?31,
                         ?32, ?33, ?34, ?35,
-                        ?36, ?37, ?38, ?39, ?40
+                        ?36, ?37, ?38,
+                        ?39, ?40, ?41, ?42
                     )",
                     params![
                         link.child_id,
@@ -261,11 +280,40 @@ impl RemoteAgentsStore {
                         link.last_seen_at,
                         i64::from(link.archive_force),
                         i64::from(link.archive_caller_is_user),
+                        link.prepare_state,
+                        i64::from(link.prepare_stop_requested),
                         link.created_at,
                         link.updated_at,
                     ],
                 )?;
-                Ok(())
+                Ok(true)
+            })
+            .await
+            .map_err(store_err)?;
+        if !admitted {
+            return Err(BackendError::new(
+                ErrorCode::Busy,
+                "The user must resume the paused tree before assigning work",
+            )
+            .with_reason("tree_paused"));
+        }
+        Ok(())
+    }
+
+    pub async fn claim_prepare(&self, child_id: &str, now: i64) -> Result<bool, BackendError> {
+        let id = child_id.to_owned();
+        self.store
+            .write(move |tx| {
+                let changed = tx.execute(
+                    "UPDATE remote_agent_links
+                     SET prepare_state = 'sending', updated_at = ?2
+                     WHERE child_id = ?1
+                       AND state = 'preparing'
+                       AND prepare_state = 'pending'
+                       AND prepare_stop_requested = 0",
+                    params![id, now],
+                )?;
+                Ok(changed > 0)
             })
             .await
             .map_err(store_err)
@@ -383,6 +431,8 @@ impl RemoteAgentsStore {
                 tx.execute(
                     "UPDATE remote_agent_links
                      SET remote_session_id = ?2,
+                         prepare_state = 'started',
+                         prepare_stop_requested = 0,
                          state = CASE WHEN state = 'preparing' THEN 'running' ELSE state END,
                          offline = 0,
                          last_seen_at = ?3,
@@ -666,98 +716,6 @@ impl RemoteAgentsStore {
             .map_err(store_err)
     }
 
-    pub async fn enqueue_send(
-        &self,
-        child_id: &str,
-        command_id: &str,
-        prompt: &str,
-        steer: bool,
-        now: i64,
-    ) -> Result<(), BackendError> {
-        let cid = child_id.to_owned();
-        let cmd = command_id.to_owned();
-        let text = prompt.to_owned();
-        self.store
-            .write(move |tx| {
-                tx.execute(
-                    "INSERT OR IGNORE INTO remote_agent_outbox (
-                        child_id, kind, command_id, payload, steer, target_turn, state, created_at, updated_at
-                    ) VALUES (?1, 'send', ?2, ?3, ?4, NULL, 'pending', ?5, ?5)",
-                    params![cid, cmd, text, i64::from(steer), now],
-                )?;
-                Ok(())
-            })
-            .await
-            .map_err(store_err)
-    }
-
-    pub async fn enqueue_stop(
-        &self,
-        child_id: &str,
-        command_id: &str,
-        target_turn: Option<String>,
-        now: i64,
-    ) -> Result<(), BackendError> {
-        let cid = child_id.to_owned();
-        let cmd = command_id.to_owned();
-        self.store
-            .write(move |tx| {
-                queries::store_stop(tx, &cid, &cmd, target_turn.as_deref(), now)?;
-                Ok(())
-            })
-            .await
-            .map_err(store_err)
-    }
-
-    pub async fn pending_outbox(&self, child_id: &str) -> Result<Vec<OutboxItem>, BackendError> {
-        let cid = child_id.to_owned();
-        self.store
-            .read(move |conn| {
-                let mut stmt = conn.prepare_cached(
-                    "SELECT seq, child_id, kind, command_id, payload, steer, target_turn, state, created_at
-                     FROM remote_agent_outbox
-                     WHERE child_id = ?1 AND state = 'pending'
-                     ORDER BY seq ASC",
-                )?;
-                let mut out = Vec::new();
-                let mut iter = stmt.query([cid])?;
-                while let Some(row) = iter.next()? {
-                    out.push(OutboxItem {
-                        seq: row.get(0)?,
-                        child_id: row.get(1)?,
-                        kind: OutboxKind::parse(&row.get::<_, String>(2)?),
-                        command_id: row.get(3)?,
-                        payload: row.get(4)?,
-                        steer: row.get::<_, i64>(5)? != 0,
-                        target_turn: row.get(6)?,
-                        state: row.get(7)?,
-                        created_at: row.get(8)?,
-                    });
-                }
-                Ok(out)
-            })
-            .await
-            .map_err(store_err)
-    }
-
-    pub async fn mark_outbox_state(
-        &self,
-        seq: i64,
-        state: &'static str,
-        now: i64,
-    ) -> Result<(), BackendError> {
-        self.store
-            .write(move |tx| {
-                tx.execute(
-                    "UPDATE remote_agent_outbox SET state = ?2, updated_at = ?3 WHERE seq = ?1",
-                    params![seq, state, now],
-                )?;
-                Ok(())
-            })
-            .await
-            .map_err(store_err)
-    }
-
     pub async fn request_archive(
         &self,
         child_id: &str,
@@ -797,7 +755,8 @@ const LINK_SELECT: &str = "SELECT
     start_commit, dirty_start, bundle_path, bundle_bytes, bundle_sha256,
     current_turn, last_observed_turn, last_returned_commit, return_branch, return_branch_tip,
     pending_branch_name, state, offline, kept_on_remote, machine_removed, session_deleted,
-    last_error, last_seen_at, archive_force, archive_caller_is_user, created_at, updated_at
+    last_error, last_seen_at, archive_force, archive_caller_is_user,
+    prepare_state, prepare_stop_requested, created_at, updated_at
     FROM remote_agent_links";
 
 fn decode_link(row: &Row<'_>) -> rusqlite::Result<LinkRecord> {
@@ -859,8 +818,10 @@ fn decode_link(row: &Row<'_>) -> rusqlite::Result<LinkRecord> {
         last_seen_at: row.get(35)?,
         archive_force: row.get::<_, i64>(36)? != 0,
         archive_caller_is_user: row.get::<_, i64>(37)? != 0,
-        created_at: row.get(38)?,
-        updated_at: row.get(39)?,
+        prepare_state: row.get(38)?,
+        prepare_stop_requested: row.get::<_, i64>(39)? != 0,
+        created_at: row.get(40)?,
+        updated_at: row.get(41)?,
     })
 }
 

@@ -4,9 +4,8 @@ use std::time::Duration;
 use futures::StreamExt;
 use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_protocol::remote_agents::{
-    RemoteAgentSnapshotParams, RemoteAgentSnapshotResult, RemoteAgentTurnSendParams,
-    RemoteAgentTurnStopParams, RemoteAgentsSnapshot, RemoteAgentsTurnSend, RemoteAgentsTurnStop,
-    RemoteChildState, RemoteSnapshotStatus,
+    RemoteAgentSnapshotParams, RemoteAgentSnapshotResult, RemoteAgentsSnapshot, RemoteChildState,
+    RemoteSnapshotStatus,
 };
 use minicode_protocol::sessions::{
     Actor, AgentMessage, AgentMessageKind, AgentMessageStatus, Block, HostSession, SessionStatus,
@@ -17,21 +16,17 @@ use minicode_transcript::session::session_needs_input;
 use serde_json::json;
 use tokio::sync::Notify;
 
+use super::outbox::OutboxFlush;
 use super::{DriverStepError, is_link_failure, is_machine_removed};
 use crate::changes::format_takeover_section;
 use crate::service::RemoteAgentsService;
-use crate::store::{LinkRecord, OutboxKind};
+use crate::store::LinkRecord;
 use crate::turn::{is_terminal_turn, latest_turn_anchor};
 
 pub(super) enum DriverProgress {
     Continue,
     Wait,
     Done,
-}
-
-enum OutboxFlush {
-    Ok,
-    SnapshotPending,
 }
 
 pub(super) enum CollectOutcome {
@@ -436,146 +431,6 @@ impl RemoteAgentsService {
                 Ok(())
             }
         }
-    }
-
-    async fn flush_outbox(
-        &self,
-        link: &LinkRecord,
-        remote_sid: &str,
-        allow_send: bool,
-    ) -> Result<OutboxFlush, DriverStepError> {
-        let items = self.store.pending_outbox(&link.child_id).await?;
-        for item in items {
-            let now = self.clock.now_ms();
-            match item.kind {
-                OutboxKind::Stop => {
-                    let res = self
-                        .remote
-                        .call(
-                            &link.remote_env,
-                            link.app,
-                            RemoteAgentsTurnStop::NAME,
-                            json!(RemoteAgentTurnStopParams {
-                                app: Some(link.app),
-                                child_id: link.child_id.clone(),
-                                session_id: remote_sid.to_owned(),
-                                target_turn: item.target_turn.clone(),
-                            }),
-                        )
-                        .await;
-                    match res {
-                        Ok(_) => {
-                            self.store.mark_outbox_state(item.seq, "sent", now).await?;
-                        }
-                        Err(error) if is_machine_removed(&error) => {
-                            return Err(DriverStepError::MachineRemoved(error));
-                        }
-                        Err(error) if error.code == ErrorCode::NotFound => {
-                            self.store
-                                .mark_outbox_state(item.seq, "cancelled", now)
-                                .await?;
-                        }
-                        Err(error) => return Err(DriverStepError::Transient(error)),
-                    }
-                }
-                OutboxKind::Send => {
-                    if !allow_send {
-                        break;
-                    }
-                    let text = item.payload.unwrap_or_default();
-                    let res = self
-                        .remote
-                        .call(
-                            &link.remote_env,
-                            link.app,
-                            RemoteAgentsTurnSend::NAME,
-                            json!(RemoteAgentTurnSendParams {
-                                app: Some(link.app),
-                                child_id: link.child_id.clone(),
-                                session_id: remote_sid.to_owned(),
-                                text,
-                                command_id: item.command_id.clone(),
-                                steer: item.steer,
-                            }),
-                        )
-                        .await;
-                    match res {
-                        Ok(_) => {
-                            self.store.mark_outbox_state(item.seq, "sent", now).await?;
-                            let _ = self
-                                .store
-                                .update_link_state(
-                                    &link.child_id,
-                                    RemoteChildState::Running,
-                                    Some(now),
-                                    None,
-                                    now,
-                                )
-                                .await;
-                            let _ = self.store.set_offline(&link.child_id, false, now).await;
-                            self.publish_links(link.app).await;
-                        }
-                        Err(error) if is_machine_removed(&error) => {
-                            return Err(DriverStepError::MachineRemoved(error));
-                        }
-                        Err(error) if error.reason.as_deref() == Some("snapshot_pending") => {
-                            return Ok(OutboxFlush::SnapshotPending);
-                        }
-                        Err(error)
-                            if !item.steer
-                                && (error.code == ErrorCode::Busy
-                                    || matches!(
-                                        error.reason.as_deref(),
-                                        Some("session_running" | "snapshot_in_progress")
-                                    )) =>
-                        {
-                            break;
-                        }
-                        Err(error)
-                            if matches!(
-                                error.code,
-                                ErrorCode::Forbidden
-                                    | ErrorCode::Conflict
-                                    | ErrorCode::BadRequest
-                                    | ErrorCode::NotFound
-                            ) =>
-                        {
-                            let delivery_id =
-                                format!("remote:{}:send-refused:{}", link.child_id, item.seq);
-                            let msg = AgentMessage {
-                                version: 1,
-                                kind: AgentMessageKind::Outcome,
-                                from: link.child_id.clone(),
-                                to: link.parent_session_id.clone(),
-                                origin: Some(Actor::daemon()),
-                                status: Some(AgentMessageStatus::Failed),
-                                delivery_id: Some(delivery_id.clone()),
-                                body: format!(
-                                    "Follow-up message to `{}` on {} was refused: {}",
-                                    link.title, link.machine_name, error.message
-                                ),
-                                ..AgentMessage::default()
-                            };
-                            self.store
-                                .cancel_outbox_with_writer(
-                                    Arc::clone(&self.outcomes),
-                                    item.seq,
-                                    link.child_id.clone(),
-                                    link.parent_session_id.clone(),
-                                    format!("send-refused-{}", item.seq),
-                                    delivery_id,
-                                    msg,
-                                    now,
-                                )
-                                .await?;
-                            self.sessions.reports_ready().await;
-                        }
-                        Err(error) => return Err(DriverStepError::Transient(error)),
-                    }
-                }
-            }
-        }
-        Ok(OutboxFlush::Ok)
     }
 
     async fn handle_runner_session_deleted(

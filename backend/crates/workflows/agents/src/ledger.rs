@@ -15,6 +15,10 @@ use minicode_sessions::ports::{
     ActionFact, AgentLedger, ClaimedReport, Deletion, NoticeChange, PendingReport,
 };
 
+pub fn tree_paused_tx(tx: &Transaction<'_>, session_id: &str) -> rusqlite::Result<bool> {
+    AgentStore::new(tx).tree_paused(session_id)
+}
+
 pub fn enqueue_remote_outcome(
     tx: &Transaction<'_>,
     delivery_id: &str,

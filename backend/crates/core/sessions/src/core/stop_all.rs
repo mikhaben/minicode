@@ -61,14 +61,17 @@ impl SessionCore {
     ) -> Result<CommandReceipt, SessionError> {
         let root = params.session_id;
         self.check_owner(&root, ctx.owner).await?;
-        let StopPlan {
-            below,
-            mut members,
-            root_revision,
-            remote,
-        } = match self.stop_attempt(&ctx.command_id, &signature).await? {
+        let (
+            StopPlan {
+                below,
+                mut members,
+                root_revision,
+                remote,
+            },
+            replayed,
+        ) = match self.stop_attempt(&ctx.command_id, &signature).await? {
             Some(StopAttempt::Finished(receipt)) => return receipt.ok_or(SessionError::StaleRun),
-            Some(StopAttempt::Pending(plan)) => plan,
+            Some(StopAttempt::Pending(plan)) => (plan, true),
             None => {
                 let below = self.attached_below(&root).await?;
                 let mut members = Vec::new();
@@ -104,13 +107,43 @@ impl SessionCore {
                 let agents = self.agents.clone();
                 let mut tree = below.clone();
                 tree.push(root.clone());
-                SessionStore::write(&self.store, move |tx| {
+                let tree_set: HashSet<String> = tree.iter().cloned().collect();
+                let mut parent_map = HashMap::new();
+                for id in &tree {
+                    if let Some(parent) = self
+                        .parent_of(id)
+                        .filter(|parent| tree_set.contains(*parent))
+                    {
+                        parent_map.insert(id.clone(), parent.to_owned());
+                    }
+                }
+                let root_id = root.clone();
+                let (plan, committed_holds) = SessionStore::write(&self.store, move |tx| {
                     let remote = match &agents {
                         Some(agents) => {
                             agents.stop_remote(tx, &tree, &format!("stop:{}", command_id.0))?
                         }
                         None => Vec::new(),
                     };
+                    let mut remote_held = std::collections::BTreeSet::new();
+                    for (parent, _) in &remote {
+                        remote_held.insert(parent.clone());
+                        let mut at = parent.clone();
+                        while at != root_id {
+                            let Some(next) = parent_map.get(&at) else {
+                                break;
+                            };
+                            at = next.clone();
+                            remote_held.insert(at.clone());
+                        }
+                    }
+                    let mut committed_holds = Vec::with_capacity(remote_held.len());
+                    for id in remote_held {
+                        let mut hold = read_hold(tx, &id)?.unwrap_or_default();
+                        hold.root.clone_from(&root_id);
+                        hold.write(tx, &id)?;
+                        committed_holds.push((id, hold));
+                    }
                     let pending = StopAttempt::Pending(StopPlan {
                         below,
                         members,
@@ -119,11 +152,21 @@ impl SessionCore {
                     });
                     receipts::record(tx, &command_id, &signed, &pending, now)?;
                     match pending {
-                        StopAttempt::Pending(plan) => Ok(plan),
+                        StopAttempt::Pending(plan) => Ok((plan, committed_holds)),
                         StopAttempt::Finished(_) => unreachable!(),
                     }
                 })
-                .await?
+                .await?;
+                for (id, hold) in committed_holds {
+                    self.held_reports.insert(id, hold);
+                }
+                if minicode_kernel::testing::pause_armed("sessions.stop_all.after_pending") {
+                    let _ = tokio::task::spawn_blocking(|| {
+                        minicode_kernel::testing::pause("sessions.stop_all.after_pending")
+                    })
+                    .await;
+                }
+                (plan, false)
             }
         };
         self.announce_remote_stops(&remote);
@@ -224,11 +267,20 @@ impl SessionCore {
         let tree: HashSet<&str> = std::iter::once(root.as_str())
             .chain(below.iter().map(String::as_str))
             .collect();
-        let mut held: Vec<String> = remote.iter().map(|(parent, _)| parent.clone()).collect();
-        for member in stopped_here
-            .iter()
-            .chain(remote.iter().map(|(parent, _)| parent))
-        {
+        let mut held: Vec<String> = if replayed {
+            Vec::new()
+        } else {
+            remote.iter().map(|(parent, _)| parent.clone()).collect()
+        };
+        let extra_members: Vec<&String> = if replayed {
+            stopped_here.iter().collect()
+        } else {
+            stopped_here
+                .iter()
+                .chain(remote.iter().map(|(parent, _)| parent))
+                .collect()
+        };
+        for member in extra_members {
             let mut at = member.clone();
             while at != root {
                 let Some(parent) = self.parent_of(&at).filter(|parent| tree.contains(parent))
@@ -275,7 +327,9 @@ impl SessionCore {
                 });
             changed.push(id);
         }
-        self.save_holds(changed).await;
+        if let Err(error) = self.save_holds(changed).await {
+            failure.get_or_insert(error);
+        }
         if let Some(error) = failure {
             return Err(error);
         }
@@ -343,7 +397,15 @@ impl SessionCore {
             && !hold.users
         {
             hold.paused = true;
-            self.save_holds(vec![watcher.to_owned()]).await;
+            if let Err(error) = self.save_holds(vec![watcher.to_owned()]).await {
+                tracing::warn!(
+                    error_kind = %error.cause(),
+                    event = "sessions.stop_hold",
+                    subsystem = "sessions",
+                    outcome = "error",
+                    "cannot save a Stop all hold: {error}"
+                );
+            }
         }
     }
 
@@ -368,9 +430,9 @@ impl SessionCore {
         }
     }
 
-    async fn save_holds(&mut self, ids: Vec<String>) {
+    async fn save_holds(&mut self, ids: Vec<String>) -> Result<(), SessionError> {
         if ids.is_empty() {
-            return;
+            return Ok(());
         }
         let holds: Vec<(String, Option<String>)> = ids
             .into_iter()
@@ -382,22 +444,14 @@ impl SessionCore {
                 (id, hold)
             })
             .collect();
-        let saved = SessionStore::write(&self.store, move |tx| {
+        SessionStore::write(&self.store, move |tx| {
             for (id, hold) in &holds {
                 write_hold(tx, id, hold.as_deref())?;
             }
             Ok(())
         })
-        .await;
-        if let Err(error) = saved {
-            tracing::warn!(
-                error_kind = %error.cause(),
-                event = "sessions.stop_hold",
-                subsystem = "sessions",
-                outcome = "error",
-                "cannot save a Stop all hold: {error}"
-            );
-        }
+        .await?;
+        Ok(())
     }
 
     pub(super) async fn drain_released_stops(&mut self) {

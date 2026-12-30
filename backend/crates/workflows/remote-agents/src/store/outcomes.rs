@@ -198,11 +198,52 @@ impl RemoteAgentsStore {
             .map_err(store_err)
     }
 
+    pub async fn mark_prepare_stopped_with_writer(
+        &self,
+        writer: Arc<dyn RemoteOutcomeWriter>,
+        child_id: String,
+        parent_id: String,
+        message: AgentMessage,
+        now: i64,
+    ) -> Result<bool, BackendError> {
+        let delivery_id = format!("remote:{child_id}:prepare-stopped");
+        self.store
+            .write(move |tx| {
+                let inserted = writer.enqueue_remote_outcome(
+                    tx,
+                    &delivery_id,
+                    &parent_id,
+                    &child_id,
+                    "prepare-stopped",
+                    &message,
+                )?;
+                tx.execute(
+                    "UPDATE remote_agent_links
+                     SET prepare_state = 'cancelled',
+                         prepare_stop_requested = 0,
+                         current_turn = NULL,
+                         state = CASE WHEN state IN ('archiving', 'archived') THEN state ELSE 'stopped' END,
+                         updated_at = ?2
+                     WHERE child_id = ?1",
+                    params![child_id, now],
+                )?;
+                tx.execute(
+                    "UPDATE remote_agent_outbox
+                     SET state = 'cancelled', updated_at = ?2
+                     WHERE child_id = ?1 AND state IN ('pending', 'sending')",
+                    params![child_id, now],
+                )?;
+                Ok(inserted)
+            })
+            .await
+            .map_err(store_err)
+    }
+
     #[allow(
         clippy::too_many_arguments,
-        reason = "atomic outbox cancel marks row cancelled and enqueues parent refusal notice"
+        reason = "atomic send refusal marks outbox refused and enqueues parent refusal notice"
     )]
-    pub async fn cancel_outbox_with_writer(
+    pub async fn mark_send_refused_with_writer(
         &self,
         writer: Arc<dyn RemoteOutcomeWriter>,
         seq: i64,
@@ -224,8 +265,20 @@ impl RemoteAgentsStore {
                     &message,
                 )?;
                 tx.execute(
-                    "UPDATE remote_agent_outbox SET state = 'cancelled', updated_at = ?2 WHERE seq = ?1",
+                    "UPDATE remote_agent_outbox
+                     SET state = 'refused', updated_at = ?2
+                     WHERE seq = ?1 AND state IN ('pending', 'sending')",
                     params![seq, now],
+                )?;
+                tx.execute(
+                    "UPDATE remote_agent_links
+                     SET state = CASE
+                             WHEN state = 'running' AND current_turn IS NULL THEN 'idle'
+                             ELSE state
+                         END,
+                         updated_at = ?2
+                     WHERE child_id = ?1",
+                    params![child_id, now],
                 )?;
                 Ok(inserted)
             })

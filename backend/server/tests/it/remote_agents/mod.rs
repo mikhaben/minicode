@@ -1,4 +1,5 @@
 mod changes;
+mod durable_stop_send;
 mod edge_cases;
 mod faults;
 mod follow;
@@ -26,6 +27,12 @@ pub(super) fn release_daemon(daemon: &Daemon, point: &str) {
     let pause = daemon.sandbox().root().join("pause");
     let _ = fs::create_dir_all(&pause);
     fs::write(pause.join(format!("{point}.release")), b"").unwrap();
+}
+
+pub(super) fn rearm_daemon(daemon: &Daemon, point: &str) {
+    let pause = daemon.sandbox().root().join("pause");
+    let _ = fs::remove_file(pause.join(format!("{point}.reached")));
+    let _ = fs::remove_file(pause.join(format!("{point}.release")));
 }
 
 pub(super) async fn reached_daemon(daemon: &Daemon, point: &str) {

@@ -444,6 +444,21 @@ impl RemoteAgentsService {
             .await?;
 
         let _prepare_guard = self.prepare_lock.lock().await;
+        let existing_op = self
+            .store
+            .get_send_op(&params.child_id, &params.send_command_id)
+            .await?;
+        if let Some(op) = &existing_op
+            && op.op == "cancelled"
+        {
+            let rm_dir = self.checkouts.upload_dir(&params.child_id);
+            let _ = tokio::task::spawn_blocking(move || fs::remove_dir_all(rm_dir)).await;
+            return Err(BackendError::new(
+                ErrorCode::Conflict,
+                "remote child preparation was cancelled before starting",
+            )
+            .with_reason("prepare_cancelled"));
+        }
         if self.store.has_tombstone(&params.child_id).await? {
             let rm_dir = self.checkouts.upload_dir(&params.child_id);
             let _ = tokio::task::spawn_blocking(move || fs::remove_dir_all(rm_dir)).await;
@@ -453,9 +468,6 @@ impl RemoteAgentsService {
             )
             .with_reason("child_archived"));
         }
-        let _active = self
-            .check_runner_limit(limit, Some(&params.child_id))
-            .await?;
 
         let existing = self.store.checkout_by_child(&params.child_id).await?;
         if let Some(ref rec) = existing {
@@ -475,6 +487,17 @@ impl RemoteAgentsService {
                             .to_string(),
                     )
                     .await?;
+                if existing_op.as_ref().is_some_and(|op| op.accepted) {
+                    return Ok(RemoteAgentPrepareResult {
+                        session_id,
+                        project_id: project.id,
+                        worktree_cwd: rec.worktree_path.clone(),
+                        branch_name: rec.branch_name.clone(),
+                    });
+                }
+                let _active = self
+                    .check_runner_limit(limit, Some(&params.child_id))
+                    .await?;
                 let send_ctx =
                     CommandContext::system(CommandId(params.send_command_id.clone()), app);
                 let _ = self
@@ -483,6 +506,22 @@ impl RemoteAgentsService {
                         SessionsSend::NAME,
                         json!({ "sessionId": session_id, "text": params.prompt }),
                         send_ctx,
+                    )
+                    .await?;
+                let run_id = self
+                    .sessions
+                    .session(app, &SessionId(session_id.clone()))
+                    .await?
+                    .and_then(|live| crate::turn::find_turn_run_id(&live, &params.send_command_id));
+                self.store
+                    .mark_send_op_accepted(
+                        &params.child_id,
+                        &params.send_command_id,
+                        "prepare",
+                        run_id.as_deref(),
+                        &session_id,
+                        false,
+                        self.clock.now_ms(),
                     )
                     .await?;
                 self.sync_runner_guards().await;
@@ -494,6 +533,9 @@ impl RemoteAgentsService {
                 });
             }
         }
+        let _active = self
+            .check_runner_limit(limit, Some(&params.child_id))
+            .await?;
 
         let bundle_path = self
             .checkouts
@@ -606,12 +648,28 @@ impl RemoteAgentsService {
                 .await;
         }
 
-        let send_ctx = CommandContext::system(CommandId(params.send_command_id), app);
+        let send_ctx = CommandContext::system(CommandId(params.send_command_id.clone()), app);
         self.sessions
             .command(
                 SessionsSend::NAME,
                 json!({ "sessionId": session_id, "text": params.prompt }),
                 send_ctx,
+            )
+            .await?;
+        let run_id = self
+            .sessions
+            .session(app, &SessionId(session_id.clone()))
+            .await?
+            .and_then(|live| crate::turn::find_turn_run_id(&live, &params.send_command_id));
+        self.store
+            .mark_send_op_accepted(
+                &params.child_id,
+                &params.send_command_id,
+                "prepare",
+                run_id.as_deref(),
+                &session_id,
+                false,
+                self.clock.now_ms(),
             )
             .await?;
 

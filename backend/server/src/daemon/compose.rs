@@ -696,6 +696,7 @@ pub(crate) async fn modules(deps: &Deps) -> Result<Composed, BackendError> {
             ),
         ),
         outcomes: Arc::new(super::adapters::remote_agents::DaemonRemoteOutcomeWriter),
+        pause_check: Arc::new(super::adapters::remote_agents::DaemonRemoteTreePauseCheck),
         links_notify: links_tx,
     }));
     let remote_agents_module = RemoteAgentsModule::new(Arc::clone(&remote_agents_service));
