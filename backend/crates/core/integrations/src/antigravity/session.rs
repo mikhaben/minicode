@@ -40,6 +40,7 @@ use minicode_protocol::sessions::RequestId;
 
 const SETUP_TIMEOUT: Duration = Duration::from_secs(90);
 const PROMPT_ACK_TIMEOUT: Duration = Duration::from_secs(300);
+const CLOSE_TIMEOUT: Duration = Duration::from_millis(500);
 
 const NAME: &str = "Antigravity ACP server";
 const COMPACT_COMMAND: &str = "/compact";
@@ -546,6 +547,24 @@ impl HarnessSession for AcpSession {
     }
 
     async fn close(&self) -> ExitReceipt {
+        let close_session = if self.shared.exit.borrow().is_some() {
+            None
+        } else {
+            let can_close = lock(&self.shared.capabilities).close;
+            can_close
+                .then(|| self.shared.core().session.clone())
+                .flatten()
+        };
+        if let Some(session_id) = close_session {
+            let _ = self
+                .shared
+                .request(
+                    "session/close",
+                    json!({"sessionId": session_id}),
+                    CLOSE_TIMEOUT,
+                )
+                .await;
+        }
         self.shared.stop.cancel();
         driver::wait_exit(&self.shared.exit).await
     }

@@ -2,16 +2,14 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
-use minicode_harness::api::{
-    McpConfig, McpPlace, SkillRoot, project_skill_roots, user_agents_skill_root,
-};
+use minicode_harness::api::{McpConfig, McpPlace, SkillRoot, user_agents_skill_root};
 use minicode_harness::shared::mcp::{push_json_servers, read_json};
 use minicode_kernel::error::BackendError;
 use minicode_protocol::context::{McpConnection, SkillScope};
 
 const GEMINI: &str = ".gemini";
 const USER_SKILLS: [&str; 3] = ["config/skills", "antigravity-cli/skills", "skills"];
-const WORKSPACE_SKILLS: &str = ".agents/skills";
+const WORKSPACE_SKILLS: [&str; 3] = [".agents/skills", ".gemini/skills", ".agent/skills"];
 const USER_MCP: &str = "config/mcp_config.json";
 const WORKSPACE_MCP: &str = ".agents/mcp_config.json";
 
@@ -24,7 +22,12 @@ pub(super) fn skill_roots(folders: &[PathBuf], home: Option<&Path>) -> Vec<Skill
     } else {
         &folders[..folders.len().min(1)]
     };
-    let mut roots = project_skill_roots(workspace, WORKSPACE_SKILLS);
+    let mut roots = Vec::new();
+    for folder in workspace {
+        for dir in WORKSPACE_SKILLS {
+            roots.push(SkillRoot::new(folder.join(dir), SkillScope::Project));
+        }
+    }
     if let Some(home) = home {
         roots.extend(
             USER_SKILLS
@@ -80,13 +83,24 @@ mod tests {
                 .map(|root| root.root)
                 .collect()
         };
-        assert_eq!(roots(&folders), [folders[0].join(".agents/skills")]);
+        assert_eq!(
+            roots(&folders),
+            [
+                folders[0].join(".agents/skills"),
+                folders[0].join(".gemini/skills"),
+                folders[0].join(".agent/skills"),
+            ]
+        );
         std::fs::create_dir_all(folders[1].join(".git")).expect("repository");
         assert_eq!(
             roots(&folders),
             [
                 folders[0].join(".agents/skills"),
-                folders[1].join(".agents/skills")
+                folders[0].join(".gemini/skills"),
+                folders[0].join(".agent/skills"),
+                folders[1].join(".agents/skills"),
+                folders[1].join(".gemini/skills"),
+                folders[1].join(".agent/skills"),
             ]
         );
         assert!(roots(&[]).is_empty());
@@ -149,6 +163,8 @@ mod tests {
             paths,
             [
                 ("/w/app/.agents/skills".to_owned(), SkillScope::Project),
+                ("/w/app/.gemini/skills".to_owned(), SkillScope::Project),
+                ("/w/app/.agent/skills".to_owned(), SkillScope::Project),
                 ("/h/.gemini/config/skills".to_owned(), SkillScope::User),
                 (
                     "/h/.gemini/antigravity-cli/skills".to_owned(),

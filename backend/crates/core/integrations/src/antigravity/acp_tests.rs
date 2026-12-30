@@ -196,6 +196,7 @@ fn capabilities_are_read_from_initialize() {
         caps,
         AgentCapabilities {
             resume: true,
+            close: true,
             load: true,
             image: true,
             system_prompt_append: true,
