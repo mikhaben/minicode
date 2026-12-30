@@ -1,5 +1,7 @@
 use std::fs::{self, File};
 use std::io::{BufRead, BufReader, Read};
+use std::os::fd::OwnedFd;
+use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 
@@ -77,24 +79,70 @@ async fn a_piped_local_job_keeps_its_streams_and_exit_code_and_its_output_is_in_
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn streams_sharing_one_file_keep_their_order_and_are_complete_when_the_cli_exits() {
+async fn a_redirected_file_reaches_the_command_itself_and_is_not_recorded() {
     let daemon = Daemon::start(DaemonOptions::default());
     let client = daemon.connect().await;
-    let path = daemon.sandbox().root().join("shared.log");
-    let shared = File::create(&path).unwrap();
+    let path = daemon.sandbox().root().join("redirected.log");
+    let file = File::create(&path).unwrap();
 
-    let script = "i=0; while [ $i -lt 3000 ]; do echo out-$i; echo err-$i >&2; i=$((i+1)); done";
-    let status = run_job(&daemon, "shared", script)
-        .stdout(shared.try_clone().unwrap())
-        .stderr(shared)
+    let script = "echo to-out; echo to-err >&2; \
+                  printf tail | /bin/dd bs=1 seek=4 conv=notrunc 2>/dev/null";
+    let status = run_job(&daemon, "redirected", script)
+        .stdout(file.try_clone().unwrap())
+        .stderr(file)
         .status()
         .unwrap();
+    assert_eq!(status.code(), Some(0), "the command could not seek");
+    assert_eq!(fs::read(&path).unwrap(), b"to-out\nto-err\n\0\0\0\0tail");
+    assert_eq!(log_of(&client, "redirected").await.total_bytes, 0);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn only_the_piped_stream_is_recorded_when_the_other_is_a_socket() {
+    let daemon = Daemon::start(DaemonOptions::default());
+    let client = daemon.connect().await;
+    let (mut caller, socket) = UnixStream::pair().unwrap();
+
+    let out = run_job(&daemon, "mixed", "echo to-socket; echo to-pipe >&2")
+        .stdout(OwnedFd::from(socket))
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(0));
+    assert_eq!(out.stderr, b"to-pipe\n");
+    let mut seen = String::new();
+    caller.read_to_string(&mut seen).unwrap();
+    assert_eq!(seen, "to-socket\n");
+
+    let log = log_of(&client, "mixed").await;
+    assert_eq!(log.total_bytes, 8);
+    assert_eq!(log.text.trim_end(), "to-pipe");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn streams_sharing_one_pipe_keep_their_order_for_the_caller_and_in_the_log() {
+    let daemon = Daemon::start(DaemonOptions::default());
+    let client = daemon.connect().await;
+    let (mut caller, shared) = std::io::pipe().unwrap();
+
+    let script = "i=0; while [ $i -lt 3000 ]; do echo out-$i; echo err-$i >&2; i=$((i+1)); done";
+    let mut child = run_job(&daemon, "shared", script)
+        .stdout(shared.try_clone().unwrap())
+        .stderr(shared)
+        .spawn()
+        .unwrap();
+    let (seen, status) = tokio::task::spawn_blocking(move || {
+        let mut seen = String::new();
+        caller.read_to_string(&mut seen).unwrap();
+        (seen, child.wait().unwrap())
+    })
+    .await
+    .unwrap();
     assert_eq!(status.code(), Some(0));
 
     let expected: String = (0..3000).map(|i| format!("out-{i}\nerr-{i}\n")).collect();
     assert!(
-        fs::read_to_string(&path).unwrap() == expected,
-        "the caller's file differs from what the command wrote"
+        seen == expected,
+        "the caller's output differs from what the command wrote"
     );
     let log = log_of(&client, "shared").await;
     assert_eq!(log.total_bytes, expected.len() as u64);
