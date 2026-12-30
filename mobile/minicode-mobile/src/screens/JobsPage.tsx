@@ -2,19 +2,19 @@ import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode 
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { createJobsFeed, type JobsFeed, type JobsFeedState } from '@minicode/client';
+import { createJobsFeed, type JobsFeed, type JobsFeedState } from '@minicode/client/jobs';
+import { formatRelative } from '@minicode/core';
 import {
   canDiscardCheckout,
   canStopJob,
   capLogText,
   classifyJob,
-  formatRelative,
   isDiscardingCheckout,
   jobStateLabel,
   localJobOutputNotice,
   machineSlotsSummary,
   remoteChildStateLabel,
-} from '@minicode/core';
+} from '@minicode/core/jobs';
 import { host } from '@minicode/host';
 import type {
   Job,

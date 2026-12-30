@@ -18,5 +18,3 @@ export { appendCpuSample, createMachinePanel, pushDeviceIdentity, MACHINE_HISTOR
 export type { CpuSample, IdentityFailure, IdentityTarget, MachinePanel, MachinePanelState } from "./machines";
 export { createPushOverview, reconcilePush, unregisterPush } from "./pushTokens";
 export type { PushFailure, PushMachine, PushOverview, PushReconciler, PushTarget, PushWant } from "./pushTokens";
-export { createJobsFeed } from "./jobs";
-export type { JobsFeed, JobsFeedState } from "./jobs";

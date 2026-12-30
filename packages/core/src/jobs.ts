@@ -6,7 +6,7 @@ import type {
   RemoteChildState,
 } from "@minicode/protocol";
 
-export const JOB_LOG_MAX_BYTES = 4 * 1024 * 1024;
+const JOB_LOG_MAX_BYTES = 4 * 1024 * 1024;
 
 export type JobDisplayState =
   | { kind: "waiting"; position?: number }
@@ -21,7 +21,7 @@ export type JobDisplayState =
   | { kind: "not_started"; message: string }
   | { kind: "lost"; message: string };
 
-export function stopByLabel(by: JobStopBy): string {
+function stopByLabel(by: JobStopBy): string {
   switch (by) {
     case "user":
       return "by user";
