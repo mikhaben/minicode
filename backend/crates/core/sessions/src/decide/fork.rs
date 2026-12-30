@@ -16,13 +16,11 @@ use minicode_transcript::turns::since_reset;
 use minicode_transcript::worktrees::has_sent_message;
 
 use super::{
-    CommandContext, CoreState, ForkFingerprint, ForkSource, SessionState, configure,
-    fields_changed, is_draft, loaded,
+    CommandContext, CoreState, ForkFingerprint, ForkSource, SessionState, configure, is_draft,
+    loaded,
 };
 use crate::command::{ForkRefusal, ForkSession, SESSION_TITLE_CHARS};
-use crate::effects::Effect;
 use crate::errors::SessionError;
-use minicode_transcript::apply::ChangedBlocks;
 
 const FORK_SUFFIX: &str = " (fork)";
 
@@ -49,21 +47,18 @@ pub(crate) fn fork_fingerprint(blocks: &[Arc<Block>]) -> ForkFingerprint {
     }
 }
 
+pub(crate) struct AdmittedFork {
+    pub next: HostSession,
+    pub blobs: Vec<BlobId>,
+    pub source: Option<ForkSource>,
+}
+
 pub(crate) fn admit_fork(
     state: &CoreState,
     fork: &ForkSession,
     ctx: &CommandContext,
     now: i64,
-) -> Result<
-    (
-        HostSession,
-        ChangedBlocks,
-        Vec<Effect>,
-        Vec<BlobId>,
-        Option<ForkSource>,
-    ),
-    SessionError,
-> {
+) -> Result<AdmittedFork, SessionError> {
     let current = loaded(state, &fork.params.session_id)?;
     let source = &current.value;
     if source.app != AppId::MINICODE {
@@ -102,7 +97,7 @@ pub(crate) fn admit_fork(
     }
     let (blocks, blobs) = copy_blocks(&source.session.blocks);
     let title = forked_title(state, &source.session);
-    let (handoff, fork_source) = continuation(current, &blocks);
+    let (handoff, from) = continuation(current, &blocks);
     let next = HostSession {
         project_id: source.project_id.clone(),
         app: source.app,
@@ -160,13 +155,11 @@ pub(crate) fn admit_fork(
             blocks,
         },
     };
-    Ok((
+    Ok(AdmittedFork {
         next,
-        fields_changed(),
-        vec![Effect::Publish],
         blobs,
-        fork_source,
-    ))
+        source: from,
+    })
 }
 
 fn has_native_interaction(session: &Session) -> bool {

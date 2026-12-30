@@ -13,7 +13,7 @@ import type { ThemeTokens } from '@minicode/theme';
 import type { Accepted, WriteMethod } from '../data/commands';
 
 const labels: Record<WriteMethod, string> = {
-  'sessions.create': 'Session creation', 'sessions.send': 'Message', 'sessions.steer': 'Steer message', 'sessions.queue': 'Queued message',
+  'sessions.create': 'Session creation', 'sessions.fork': 'Fork chat', 'sessions.send': 'Message', 'sessions.steer': 'Steer message', 'sessions.queue': 'Queued message',
   'sessions.queue.remove': 'Queue removal', 'sessions.queue.resume': 'Queue resume', 'sessions.queue.move': 'Queue reorder',
   'sessions.queue.steer': 'Steer message', 'sessions.queue.forceSteer': 'Force steer', 'sessions.queue.update': 'Queued message edit', 'sessions.queue.hold': 'Queued message hold', 'sessions.queue.release': 'Queued message release',
   'sessions.editLastTurn': 'Edit', 'sessions.configure': 'Session settings',

@@ -21,10 +21,10 @@ pub(crate) fn admit(
         ParsedCommand::Create(create) => admit_create(state, create, ctx, now)?,
         ParsedCommand::SelectWorktree(select) => admit_select(state, select, now)?,
         ParsedCommand::Fork(fork) => {
-            let (next, changed, effects, blobs, source) = admit_fork(state, fork, ctx, now)?;
-            fork_blobs = blobs;
-            fork_source = source;
-            (next, changed, effects)
+            let forked = admit_fork(state, fork, ctx, now)?;
+            fork_blobs = forked.blobs;
+            fork_source = forked.source;
+            (forked.next, fields_changed(), vec![Effect::Publish])
         }
         ParsedCommand::Cancel(cancel) => {
             let current = match &cancel.run_id {
