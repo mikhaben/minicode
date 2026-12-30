@@ -75,8 +75,18 @@ export function runningSummary(running: RunningWork | null): string | null {
 }
 
 const COMMAND_LABEL: Partial<Record<string, string>> = {
-  "sessions.create": "New session", "sessions.send": "Message", "sessions.steer": "Steer message", "sessions.queue": "Queued message",
+  "sessions.create": "New session", "sessions.fork": "Fork chat", "sessions.send": "Message", "sessions.steer": "Steer message", "sessions.queue": "Queued message",
   "sessions.editLastTurn": "Edited message", "sessions.configure": "Model change", "sessions.cancel": "Stop",
 };
 /** How an unsent command reads: what it was, else its method. */
 export const commandLabel = (method: string) => COMMAND_LABEL[method] ?? method;
+
+const FORK_REFUSAL: Partial<Record<string, string>> = {
+  session_running: "Wait for the current turn to finish before forking this chat.",
+  session_needs_input: "Respond to the pending approval or question before forking this chat.",
+  session_sending: "Wait for the message in its Undo window to send before forking this chat.",
+  session_empty: "Send a message before forking this chat.",
+  fork_unsupported: "Forking chats is not supported in this app.",
+  ask_session: "Ask sessions cannot be forked.",
+};
+export const forkRefusalMessage = (reason?: string) => (reason ? FORK_REFUSAL[reason] : undefined);

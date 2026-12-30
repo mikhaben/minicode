@@ -3,7 +3,7 @@ import type { MockContext, MockDomain } from "./state";
 import { advanceSessionList, chatForm, publishSession, sessionMascot, sessionSummary } from "./domains/sessions";
 import { publishPins } from "./domains/pins";
 import { recordCheckpointEdit } from "./domains/checkpoints";
-import { bindSessionBlobs } from "./domains/blobs";
+import { bindSessionBlobs, releaseSessionBlobs } from "./domains/blobs";
 import { checkLimit, HostError } from "../errors";
 import { usageDomain } from "./domains/usage";
 import { refreshWatching } from "./domains/agents";
@@ -504,6 +504,79 @@ export const turnMethods = {
     session.session.handoff = undefined;
     return receipt(saveSession(ctx, session), commandId!);
   },
+  "sessions.fork": (ctx, { sessionId, app }, { commandId }) => {
+    const owner = appOf(ctx, { app });
+    const source = getSession(ctx, sessionId);
+    if ((source.app ?? "minicode") !== owner) ctx.fail("not_found", "session_not_found", `Unknown session ${sessionId}`);
+    if (owner !== "minicode") ctx.fail("unsupported", "fork_unsupported", "Forking chats is not supported in this app");
+    if (source.session.inboxAsk) ctx.fail("bad_request", "ask_session", "Ask sessions cannot be forked");
+    const known = blocks(source);
+    const needsInput = !!source.session.pendingQuestion
+      || known.some((block) => (block.role === "approval" && !block.decided) || (block.role === "tool" && !!block.approval && !block.approval.decided));
+    if (source.status === "running" || source.session.busy || ctx.slice("turns").has(sessionId)) {
+      ctx.fail("busy", "session_running", "Wait for the current turn to finish before forking this chat");
+    }
+    if (needsInput) {
+      ctx.fail("busy", "session_needs_input", "Respond to the pending approval or question before forking this chat");
+    }
+    if (source.session.sending?.some((message) => !message.refused)) {
+      ctx.fail("busy", "session_sending", "Wait for the message in its Undo window to send before forking this chat");
+    }
+    if (!known.some((block) => block.role === "user" && !block.draft)) {
+      ctx.fail("bad_request", "session_empty", "Send a message before forking this chat");
+    }
+    const id = crypto.randomUUID(), now = ctx.scheduler.now();
+    const copiedBlocks = (source.session.blocks ?? [])
+      .filter((block) => !(isKnownBlock(block) && block.role === "user" && block.draft))
+      .map((block) => {
+        if (!isKnownBlock(block)) return structuredClone(block);
+        if (block.role === "tool") return { ...structuredClone(block), background: false, streaming: false };
+        if (block.role === "assistant" || block.role === "reasoning") return { ...structuredClone(block), streaming: false };
+        if (block.role === "tasks") {
+          const next = structuredClone(block);
+          delete next.providerSessionId;
+          return next;
+        }
+        return structuredClone(block);
+      });
+    const blobIds = new Set<string>();
+    for (const block of copiedBlocks) {
+      if (!isKnownBlock(block)) continue;
+      if (block.role === "user") for (const file of block.attachments ?? []) if (file.blobId) blobIds.add(file.blobId);
+      if (block.role === "image" && block.image?.blobId) blobIds.add(block.image.blobId);
+    }
+    if (blobIds.size) bindSessionBlobs(ctx, [...blobIds], id);
+    const title = `${source.session.title} (fork)`.slice(0, 200);
+    const lastTurnModel = [...known].reverse().find((block): block is Extract<KnownBlock, { role: "user" }> => block.role === "user" && !block.draft && !!block.turnModel)?.turnModel;
+    const fork: HostSession = {
+      app: source.app,
+      projectId: source.projectId,
+      revision: 0,
+      status: "idle",
+      ...(source.session.parentSessionId ? { agentMode: "orchestrate" } : source.agentMode ? { agentMode: source.agentMode } : {}),
+      ...(source.objectives?.length ? { objectives: structuredClone(source.objectives) } : {}),
+      createdAt: now,
+      updatedAt: now,
+      seenAt: now,
+      session: {
+        id,
+        harness: source.session.harness,
+        model: source.session.model,
+        modelSettings: structuredClone(source.session.modelSettings ?? {}),
+        runtimeMode: source.session.runtimeMode,
+        title,
+        cwd: source.session.cwd,
+        ...(source.session.branch ? { branch: source.session.branch } : {}),
+        ...(source.session.worktreeCwd ? { worktreeCwd: source.session.worktreeCwd } : {}),
+        ...(source.session.worktreeRemoved ? { worktreeRemoved: true } : {}),
+        ...(source.session.fallbackDisabled ? { fallbackDisabled: true } : {}),
+        ...(source.session.fallbackModels?.length ? { fallbackModels: structuredClone(source.session.fallbackModels) } : {}),
+        ...(lastTurnModel ? { handoff: { from: lastTurnModel.harness, model: lastTurnModel.id, reason: "fresh" } } : {}),
+        blocks: copiedBlocks,
+      },
+    };
+    return receipt(saveSession(ctx, fork), commandId!);
+  },
   "sessions.configure": (ctx, params, { commandId }) => {
     const session = getSession(ctx, params.sessionId);
     const nextHarness = params.harness ?? session.session.harness; harness(ctx, nextHarness);
@@ -827,6 +900,7 @@ export const turnMethods = {
       ctx.slice("agents").baselines.delete(id);
       const turn = ctx.slice("turns").get(id); if (turn) finish(ctx, id, "stopped");
       ctx.slice("sessions").delete(id); ctx.slice("sessionHistory").delete(id);
+      releaseSessionBlobs(ctx, id);
       if (ctx.slice("pins").delete(id)) publishPins(ctx, project);
       ctx.slice("usageResumes").get(id)?.(); ctx.slice("usageResumes").delete(id); ctx.slice("usageLookups").delete(id);
       ctx.slice("usageSpent").delete(id);

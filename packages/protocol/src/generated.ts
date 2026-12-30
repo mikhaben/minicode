@@ -6528,6 +6528,14 @@ export type SessionFolder = {
   "sort": number;
 };
 
+export type SessionForkParams = {
+  /**
+   * The app the call acts for; absent, the connection's own (D323).
+   */
+  "app"?: (string | null);
+  "sessionId": string;
+};
+
 /**
  * The conversation a session's previous harness held (D243).
  */
@@ -10320,6 +10328,7 @@ export interface Defs {
   SessionDraftParams: SessionDraftParams;
   SessionEditLastTurnParams: SessionEditLastTurnParams;
   SessionFolder: SessionFolder;
+  SessionForkParams: SessionForkParams;
   SessionHandoff: SessionHandoff;
   SessionKeepQuestionOpenParams: SessionKeepQuestionOpenParams;
   SessionMarkSeenParams: SessionMarkSeenParams;
@@ -10672,6 +10681,7 @@ export interface Methods {
   "sessions.delete": { params: SessionDeleteParams; result: SessionDeleteResult; };
   "sessions.draft": { params: SessionDraftParams; result: CommandReceipt; };
   "sessions.editLastTurn": { params: SessionEditLastTurnParams; result: CommandReceipt; };
+  "sessions.fork": { params: SessionForkParams; result: CommandReceipt; };
   "sessions.history": { params: SessionsHistoryParams; result: SessionsHistoryResult; };
   "sessions.keepQuestionOpen": { params: SessionKeepQuestionOpenParams; result: CommandReceipt; };
   "sessions.list": { params: SessionsListParams; result: (HostSessionSummary)[]; };
@@ -11593,6 +11603,11 @@ export const METHOD_ATTRS = {
     "webview": true
   },
   "sessions.editLastTurn": {
+    "command": true,
+    "remote": true,
+    "webview": true
+  },
+  "sessions.fork": {
     "command": true,
     "remote": true,
     "webview": true

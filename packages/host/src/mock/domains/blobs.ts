@@ -62,6 +62,14 @@ export function bindSessionBlobs(ctx: MockContext, ids: readonly (string | null 
     if (!blob.owners.includes(owner)) blob.owners.push(owner);
   }
 }
+export function releaseSessionBlobs(ctx: MockContext, sessionId: string) {
+  const owner = "session:" + sessionId;
+  for (const [id, blob] of Object.entries(ctx.slice("blobs"))) {
+    if (!blob.owners?.includes(owner)) continue;
+    blob.owners = blob.owners.filter(value => value !== owner);
+    if (!blob.owners.length) delete ctx.slice("blobs")[id];
+  }
+}
 export function releaseNoteBlobs(ctx: MockContext, noteId: string) {
   let released = false;
   for (const [id, blob] of Object.entries(ctx.slice("blobs"))) {

@@ -8,7 +8,7 @@ export const CLIENT_WRITES = [
   "sessions.editLastTurn", "sessions.configure", "sessions.compact", "sessions.approve", "sessions.answer", "sessions.cancel",
   "sessions.usageLimit.update", "sessions.keepQuestionOpen", "sessions.removeDraft", "sessions.update", "sessions.delete", "sessions.setAgentMode",
   "sessions.addObjective", "sessions.updateObjective", "sessions.removeObjective", "automations.runNow",
-  "sessions.selectWorktree", "sessions.undoSend", "sessions.draft",
+  "sessions.selectWorktree", "sessions.undoSend", "sessions.draft", "sessions.fork",
   "sessions.nativeAgents.stop", "sessions.nativeAgents.message", "sessions.nativeAgents.approve", "sessions.nativeAgents.answer",
 ] as const satisfies readonly CommandMethodName[];
 export type ClientWrite = typeof CLIENT_WRITES[number];
