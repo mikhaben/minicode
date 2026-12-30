@@ -672,7 +672,8 @@ fn capture_feed_questions_and_compact_cards() {
                        box_size: Option<(f32, f32)>,
                        collapse_indices: &[usize],
                        open_tasks: bool,
-                       expand_resolved: bool| {
+                       expand_resolved: bool,
+                       with_native: bool| {
         let runtime = minicode_connection::runtime().expect("capture runtime");
         let mut capture = Capture::new(minicode_ui::IconAssets);
         let appearance_cfg = minicode_theme::Appearance {
@@ -731,7 +732,7 @@ fn capture_feed_questions_and_compact_cards() {
         let view = view_slot.borrow_mut().take().expect("capture session view");
         capture.app().update(|cx| {
             view.update(cx, |view, cx| {
-                view.step(feed_snapshot(true, true), cx);
+                view.step(feed_snapshot(with_native, true), cx);
                 view.pins
                     .update(cx, |pins, cx| pins.apply(sample_notes(), cx));
             });
@@ -767,6 +768,7 @@ fn capture_feed_questions_and_compact_cards() {
         &[],
         true,
         false,
+        true,
     );
     render_case(
         "feed-normal-mixed-compact.png",
@@ -774,6 +776,7 @@ fn capture_feed_questions_and_compact_cards() {
         None,
         &[0, 1],
         false,
+        true,
         true,
     );
     render_case(
@@ -783,12 +786,23 @@ fn capture_feed_questions_and_compact_cards() {
         &[1],
         false,
         false,
+        true,
     );
     render_case(
         "feed-lighter-compact-and-expanded.png",
         24,
         None,
         &[0],
+        false,
+        false,
+        true,
+    );
+    render_case(
+        "feed-async-buttons.png",
+        minicode_theme::DEFAULT_APPEARANCE.lightness,
+        Some((520., 440.)),
+        &[],
+        false,
         false,
         false,
     );

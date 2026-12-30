@@ -8,7 +8,7 @@ use minicode_connection::minicode_protocol::sessions::{TaskStatus, TasksBlock};
 use minicode_theme::Theme;
 use minicode_ui::a11y::Named;
 use minicode_ui::glass_pill::{glass_pill, glass_pill_button};
-use minicode_ui::orb::{Inks, OrbMotion};
+use minicode_ui::orb::Inks;
 use minicode_ui::popover::{Align, Anchor, Popover, PopoverOptions, Side};
 use minicode_ui::text::tabular_nums;
 use minicode_ui::theme::theme;
