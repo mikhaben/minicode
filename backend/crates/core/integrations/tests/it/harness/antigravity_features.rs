@@ -392,13 +392,13 @@ async fn prompt_and_steer_neutralize_minicode_text_while_keeping_user_slash_comm
     ];
     let scenario = lab.path("cmd-neutralize.jsonl");
     std::fs::write(&scenario, steps.join("\n") + "\n").expect("scenario");
-    let attachment = lab.path("my /plan.txt");
+    let attachment = lab.path("my /plan");
     std::fs::create_dir_all(attachment.parent().expect("parent")).expect("dir");
     std::fs::write(&attachment, "hello").expect("attachment");
 
     let mut run = open_run(OpenRequest {
         instructions: Some(
-            "Write to /tmp or /custom and never run /plan or /compact automatically.".into(),
+            "Write to /tmp, /Volumes, /plan.txt or /custom and never run /plan, /plan. or /compact automatically.".into(),
         ),
         ..lab.request_at("cmd-neutralize", &scenario, mode(RuntimeMode::Supervised))
     })
@@ -429,7 +429,7 @@ async fn prompt_and_steer_neutralize_minicode_text_while_keeping_user_slash_comm
         )
         .into(),
         attachments: vec![TurnAttachment {
-            name: "my /plan.txt".into(),
+            name: "my /plan".into(),
             mime_type: "text/plain".into(),
             kind: AttachmentKind::File,
             path: attachment,
@@ -488,15 +488,16 @@ async fn prompt_and_steer_neutralize_minicode_text_while_keeping_user_slash_comm
         .collect::<Vec<_>>()
         .join("\n<<<BLOCK>>>\n");
     assert!(
-        turn_text
-            .contains("Write to /tmp or /custom and never run \u{2060}/plan or \u{2060}/compact"),
+        turn_text.contains(
+            "Write to /tmp, /Volumes, /plan.txt or /custom and never run \u{2060}/plan, \u{2060}/plan. or \u{2060}/compact"
+        ),
         "{turn_text}"
     );
     assert!(
         turn_text.contains("\u{2060}/schedule rules for /tmp."),
         "{turn_text}"
     );
-    assert!(turn_text.contains("\\/plan.txt"), "{turn_text}");
+    assert!(turn_text.contains("\\/plan\""), "{turn_text}");
     assert!(
         turn_text.contains("Write to /tmp and \u{2060}/plan old"),
         "{turn_text}"
@@ -886,5 +887,70 @@ async fn full_access_leaves_auto_on_warm_switch_and_on_resume() {
             f["method"] == "session/set_config_option" && f["params"]["value"] == "default"
         }),
         "resuming an auto session in FullAccess must switch back to default: {resume_frames:#?}"
+    );
+}
+
+#[tokio::test]
+async fn new_session_reuses_harness_last_commands_before_its_own_update_arrives() {
+    let lab = new_lab();
+    let harness = antigravity::harness();
+    let discovered = harness
+        .commands()
+        .expect("antigravity lists commands")
+        .discover(CatalogContext {
+            binary: fake_exe(),
+            env: lab.env(&scenario_path("52-commands"), &lab.log("reuse-probe")),
+            cwd: lab.path("work"),
+            guard: guard(),
+            state_dir: lab.path("state"),
+        })
+        .await
+        .expect("discover");
+    assert!(!discovered.is_empty());
+
+    let caps = json!({"loadSession": true, "sessionCapabilities": {"resume": {}}});
+    let steps = [
+        json!({"expect_args_contain": ["acp"]}).to_string(),
+        json!({"expect_stdin": {"jsonrpc": "2.0", "method": "initialize", "params": {"protocolVersion": 1}}}).to_string(),
+        init_frame(caps),
+        json!({"expect_stdin": {"method": "session/new", "params": {"mcpServers": []}}}).to_string(),
+        json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": modes_result("agy_early", "default", &["default"])}}).to_string(),
+        json!({"expect_stdin": {"method": "session/prompt", "params": {"sessionId": "agy_early"}}}).to_string(),
+        json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": {"stopReason": "end_turn"}}}).to_string(),
+    ];
+    let scenario = lab.path("reuse-early.jsonl");
+    std::fs::write(&scenario, steps.join("\n") + "\n").expect("scenario");
+    let opened = harness
+        .open(OpenRequest {
+            instructions: Some("Keep /custom and /goal.txt, neutralize /goal.".into()),
+            ..lab.request_at("reuse-early", &scenario, mode(RuntimeMode::Supervised))
+        })
+        .await
+        .expect("open");
+    assert_eq!(
+        tokio::time::timeout(
+            TIMEOUT,
+            opened
+                .session
+                .submit(prompt("Hi", mode(RuntimeMode::Supervised)))
+        )
+        .await
+        .expect("submit"),
+        Admission::Accepted
+    );
+    tokio::time::timeout(TIMEOUT, opened.session.close())
+        .await
+        .expect("close");
+    let sent = lab
+        .stdin("reuse-early")
+        .into_iter()
+        .find(|frame| frame["method"] == "session/prompt")
+        .expect("prompt");
+    let first_block = sent["params"]["prompt"][0]["text"]
+        .as_str()
+        .expect("instructions text");
+    assert!(
+        first_block.contains("Keep /custom and /goal.txt, neutralize \u{2060}/goal."),
+        "must reuse harness's last-seen command list before available_commands_update: {first_block}"
     );
 }

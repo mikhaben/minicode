@@ -12,7 +12,7 @@ use tokio::time::Instant;
 use tokio_util::sync::{CancellationToken, DropGuard};
 
 use super::acp::{self, AgentCapabilities, Selector, SessionConfig};
-use super::commands;
+use super::commands::{self, LastCommands};
 use super::core::{Admitting, BUSY, Core, PermissionReply, TurnState};
 use super::gates::{self, GateTracker};
 use super::images::ImageTracker;
@@ -49,6 +49,7 @@ pub(crate) const UNENFORCEABLE: &str = "access_mode_unenforceable";
 pub(super) async fn open(
     req: OpenRequest,
     poisoned: PoisonedConversations,
+    last_commands: LastCommands,
 ) -> Result<OpenedSession, HarnessError> {
     let mut env = req.env.clone();
     if let Some(grant) = &req.grant {
@@ -101,6 +102,7 @@ pub(super) async fn open(
         }),
         objectives: Mutex::new(Objectives::seeded(req.objectives_delivered.clone())),
         commands: Mutex::new(HashMap::new()),
+        last_commands,
         images: ImageTracker::new(&launch.env, req.media.clone(), req.session_id.clone()),
         configuring: Mutex::new(HashMap::new()),
         env: launch.env,
@@ -302,6 +304,7 @@ pub(super) struct Shared {
     running: Mutex<Running>,
     objectives: Mutex<Objectives>,
     commands: Mutex<HashMap<String, HashSet<String>>>,
+    last_commands: LastCommands,
     images: ImageTracker,
     pub(super) configuring: Mutex<HashMap<u64, Configuring>>,
     pub(super) env: EnvMap,
@@ -631,7 +634,10 @@ impl AcpSession {
     }
 
     fn known_commands(&self, session: &str) -> Option<HashSet<String>> {
-        lock(&self.shared.commands).get(session).cloned()
+        lock(&self.shared.commands)
+            .get(session)
+            .cloned()
+            .or_else(|| self.shared.last_commands.snapshot())
     }
 
     fn prompt(
@@ -864,10 +870,9 @@ impl Codec for AcpCodec {
                         && acp::str_field(update, "sessionUpdate")
                             == Some("available_commands_update")
                     {
-                        lock(&shared.commands).insert(
-                            session_id.to_owned(),
-                            commands::parse_raw_command_names(update),
-                        );
+                        let names = commands::parse_raw_command_names(update);
+                        shared.last_commands.remember(&names);
+                        lock(&shared.commands).insert(session_id.to_owned(), names);
                     }
                     let stopped = {
                         let mut core = shared.core();

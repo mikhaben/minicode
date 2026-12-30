@@ -99,6 +99,7 @@ async fn forced_exit_drains_two_slow_edits_past_five_seconds_before_settlement()
         }),
         objectives: Mutex::new(Objectives::seeded(None)),
         commands: Mutex::new(HashMap::new()),
+        last_commands: LastCommands::default(),
         images: ImageTracker::new(
             &EnvMap::default(),
             None,
