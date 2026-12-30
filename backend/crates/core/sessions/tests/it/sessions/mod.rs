@@ -396,7 +396,6 @@ pub(super) async fn start_with(
     clock: Clock,
     wiring: Wiring,
 ) -> Started {
-    use minicode_runtime::Module;
     let fence = WorkFence::open(fixture.store.clone()).await.unwrap();
     let clients = Clients::new();
     let settings = wiring.settings.unwrap_or_else(|| fixture.settings());

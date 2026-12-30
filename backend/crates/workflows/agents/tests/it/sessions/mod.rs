@@ -460,6 +460,7 @@ pub(super) fn ctx(id: &str) -> CommandContext {
     }
 }
 
+#[allow(dead_code)]
 pub(super) struct Engine {
     pub(super) fixture: Fixture,
     pub(super) fence: WorkFence,
