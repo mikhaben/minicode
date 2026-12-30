@@ -719,7 +719,7 @@ behavior = [
   "minicode-native workspace::flow::mock::workspace_selection::a_refused_removed_worktree_choice_keeps_its_picker_open_for_retry",
   "minicode-native workspace::flow::mock::the_changes_column_opens_commits_and_mounts_each_review_tabs_diff",
   "minicode-source-control::branch_picker typing_a_new_name_creates_it_and_picking_a_row_checks_it_out",
-  "minicode-native::history the_graph_loads_the_daemons_history_and_opens_a_commit",
+  "minicode-source-control::history the_graph_loads_the_daemons_history_and_opens_a_commit",
   "minicode-native workspace::flow::mock::reopen::worktree_reservations_are_followed_on_local_and_remote_machines",
   "minicode-native workspace::flow::mock::reopen::a_worktree_hold_refuses_a_new_file_and_release_allows_it",
   "minicode-source-control branch_picker::tests::revalidation_failure_keeps_the_last_branch_listing",
