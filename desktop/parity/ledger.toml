@@ -4495,13 +4495,15 @@ notes = ["The selected machine's project catalog owns one session-list watch per
 id = "minicode-jobs"
 app = "minicode"
 area = "Jobs: queue, remote output, stop and remote subagents"
-source = "native-only:desktop/apps/minicode/src/jobs/view.rs"
+source = "2480398f687a780d56f9f025c1c43c9c87454e66:apps/minicode-pc/src/app/App.tsx"
 state_ids = []
 behavior = [
   "minicode-native jobs::tests::every_job_display_state_classifies_accurately_and_offline_never_reads_finished",
-  "minicode-native jobs::tests::log_buffer_enforces_four_mib_byte_budget",
-  "minicode-native jobs::tests::jobs_view_renders_and_sends_stop_without_confirmation",
+  "minicode-native jobs::tests::log_buffer_matches_exact_tail_past_200_lines_and_4_mib_without_double_counting_gaps",
+  "minicode-native jobs::tests::jobs_view_clicks_real_stop_and_discard_buttons_and_hides_stop_on_ended",
+  "minicode-native jobs::tests::finished_job_dropped_from_active_reloads_history_and_never_reappears_as_running",
+  "minicode-native jobs::device::tests::device_preview_renders_screenshot_error_closes_and_stops_polling_when_hidden",
 ]
 native = "wip"
 phase = 3
-notes = ["Native Jobs view subscribing to jobs.active, jobs.log, machines and remoteAgents.active with a 4 MiB byte-bounded log buffer, direct Stop without confirmation, chat jobs strip and two-step Discard changes on remote checkouts."]
+notes = ["Native Jobs view subscribing to jobs.active, jobs.log, machines and remoteAgents.active with a 4 MiB byte-bounded log buffer, direct Stop without confirmation, chat jobs strip, simulator preview and two-step Discard changes on remote checkouts."]
