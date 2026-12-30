@@ -409,15 +409,17 @@ impl Harness for ScriptedHarness {
             }
             _ => None,
         };
-        let continuity = match (&req.resume, lost) {
-            (None, _) => Continuity::FirstStart,
-            (Some(_), None) => Continuity::Resumed,
-            (Some(ResumeRef(lost)), Some(_)) if req.resume_required => {
+        let continuity = match (&req.resume, &req.fork_from, lost) {
+            (None, None, _) => Continuity::FirstStart,
+            (Some(_), _, None) | (None, Some(_), None) => Continuity::Resumed,
+            (Some(ResumeRef(lost)), _, Some(_)) if req.resume_required => {
                 return Err(HarnessError::ConversationLost {
                     message: format!("the scripted harness has no conversation {lost} to resume"),
                 });
             }
-            (Some(_), Some(reason)) => Continuity::Fresh { reason },
+            (Some(_), _, Some(reason)) | (None, Some(_), Some(reason)) => {
+                Continuity::Fresh { reason }
+            }
         };
         let resume = match (&req.resume, continuity) {
             (Some(resume), Continuity::Resumed) => resume.clone(),

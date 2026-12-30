@@ -16,6 +16,7 @@ fn request() -> OpenRequest {
         account: None,
         grant: None,
         resume: None,
+        fork_from: None,
         resume_empty: false,
         new_session_id: Some("native-1".into()),
         resume_required: false,

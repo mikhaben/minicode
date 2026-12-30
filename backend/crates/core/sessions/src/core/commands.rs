@@ -120,6 +120,7 @@ impl SessionCore {
         self.check_safe_input_command(&command).await?;
         self.check_selection(&mut command).await?;
         self.check_reset(&mut command);
+        self.check_fork(&mut command);
         let queued_text = match &mut command {
             ParsedCommand::Send(send) => Some((&send.session_id, &mut send.text)),
             ParsedCommand::Steer(steer) => Some((&steer.session_id, &mut steer.text)),
@@ -210,6 +211,7 @@ impl SessionCore {
         boxed(|| self.run_effects(&session_id, signals)).await?;
         let clear_unknown_reset_auto_guard =
             ctx.user_origin && matches!(&command, ParsedCommand::UsageLimitUpdate(_));
+        let clear_fork_source = matches!(&command, ParsedCommand::Reset(_));
         let releases = self.pause_releases(&command, &ctx, &outcome);
         let committed = boxed(|| {
             self.commit(
@@ -217,6 +219,7 @@ impl SessionCore {
                 signature,
                 &outcome,
                 clear_unknown_reset_auto_guard,
+                clear_fork_source,
                 releases.clone(),
             )
         })
@@ -253,6 +256,16 @@ impl SessionCore {
             || state.value.session.provider_session_id != outcome.next.session.provider_session_id
         {
             state.objectives_delivered = None;
+        }
+        if outcome.fork_source.is_some() {
+            state.fork_source = outcome.fork_source;
+        } else if clear_fork_source
+            || state.value.session.harness != outcome.next.session.harness
+            || outcome.next.session.provider_session_id.is_some()
+            || outcome.next.session.handoff.is_some()
+            || outcome.next.session.worktree_removed
+        {
+            state.fork_source = None;
         }
         state.saved = outcome.next.clone();
         if individual_stop
@@ -425,6 +438,7 @@ impl SessionCore {
         signature: String,
         outcome: &decide::AdmitOutcome,
         clear_unknown_reset_auto_guard: bool,
+        clear_fork_source: bool,
         releases: pause_tree::Releases,
     ) -> Result<Committed, SessionError> {
         let previous = self
@@ -437,6 +451,7 @@ impl SessionCore {
         let receipt = outcome.receipt.clone();
         let checks_reservation = outcome.checks_reservation;
         let uploads = outcome.uploads.clone();
+        let fork_source = outcome.fork_source.clone();
         let requeue = outcome.effects.iter().find_map(|effect| match effect {
             Effect::StartRun { requeue, .. } => Some(requeue.clone()),
             _ => None,
@@ -509,6 +524,11 @@ impl SessionCore {
                 &SaveEvent::Changed,
                 agents.as_deref(),
             )?;
+            if let Some(source) = &fork_source {
+                SessionStore::set_fork_source(tx, &next.session.id, Some(source))?;
+            } else if clear_fork_source {
+                SessionStore::set_fork_source(tx, &next.session.id, None)?;
+            }
             pause_tree::save_releases(tx, &releases)?;
             if clear_unknown_reset_auto_guard && crate::store::keeps_unknown_reset_auto_guard(&next)
             {
@@ -611,6 +631,21 @@ impl SessionCore {
             Some("waiting for its subagents to wake it")
         } else {
             None
+        };
+    }
+
+    fn check_fork(&self, command: &mut ParsedCommand) {
+        let ParsedCommand::Fork(fork) = command else {
+            return;
+        };
+        let id = fork.params.session_id.as_str();
+        let Some(state) = self.state.sessions.get(id) else {
+            return;
+        };
+        fork.refusal = if self.wake_held(id) {
+            Some(crate::command::ForkRefusal::Running)
+        } else {
+            decide::state_refusal(state)
         };
     }
 }

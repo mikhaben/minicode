@@ -34,8 +34,10 @@ use minicode_protocol::sessions::{
     SessionAddObjectiveParams, SessionRemoveObjectiveParams, SessionUpdateObjectiveParams,
     SessionsAddObjective, SessionsRemoveObjective, SessionsUpdateObjective,
 };
+use minicode_protocol::sessions::{
+    SessionForkParams, SessionResetParams, SessionsFork, SessionsReset,
+};
 use minicode_protocol::sessions::{SessionQueueMoveParams, SessionsQueueMove};
-use minicode_protocol::sessions::{SessionResetParams, SessionsReset};
 use minicode_protocol::sessions::{
     SessionsAnswer, SessionsApprove, SessionsCancel, SessionsCompact, SessionsConfigure,
     SessionsCreate, SessionsDraft, SessionsEditLastTurn, SessionsKeepQuestionOpen, SessionsQueue,
@@ -113,6 +115,7 @@ pub enum ParsedCommand {
     UndoSend(SessionUndoSendParams),
     SelectWorktree(Box<SelectWorktree>),
     Reset(ResetSession),
+    Fork(ForkSession),
     SetAgentMode(SessionSetAgentModeParams),
     AddObjective(SessionAddObjectiveParams),
     UpdateObjective(SessionUpdateObjectiveParams),
@@ -137,6 +140,21 @@ pub struct ResetSession {
     pub params: SessionResetParams,
     #[serde(skip)]
     pub busy: Option<&'static str>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ForkRefusal {
+    Running,
+    NeedsInput,
+    Sending,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct ForkSession {
+    #[serde(flatten)]
+    pub params: SessionForkParams,
+    #[serde(skip)]
+    pub refusal: Option<ForkRefusal>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -189,6 +207,7 @@ impl ParsedCommand {
             ParsedCommand::UndoSend(_) => SessionsUndoSend::NAME,
             ParsedCommand::SelectWorktree(_) => SessionsSelectWorktree::NAME,
             ParsedCommand::Reset(_) => SessionsReset::NAME,
+            ParsedCommand::Fork(_) => SessionsFork::NAME,
             ParsedCommand::SetAgentMode(_) => SessionsSetAgentMode::NAME,
             ParsedCommand::AddObjective(_) => SessionsAddObjective::NAME,
             ParsedCommand::UpdateObjective(_) => SessionsUpdateObjective::NAME,
@@ -227,6 +246,7 @@ impl ParsedCommand {
             ParsedCommand::UndoSend(undo) => &undo.session_id,
             ParsedCommand::SelectWorktree(select) => &select.params.session_id,
             ParsedCommand::Reset(reset) => &reset.params.session_id,
+            ParsedCommand::Fork(fork) => &fork.params.session_id,
             ParsedCommand::SetAgentMode(set) => &set.session_id,
             ParsedCommand::AddObjective(add) => &add.session_id,
             ParsedCommand::UpdateObjective(update) => &update.session_id,
@@ -275,6 +295,7 @@ impl ParsedCommand {
             | ParsedCommand::UsageLimitUpdate(_)
             | ParsedCommand::SelectWorktree(_)
             | ParsedCommand::Reset(_)
+            | ParsedCommand::Fork(_)
             | ParsedCommand::SetAgentMode(_)
             | ParsedCommand::AddObjective(_)
             | ParsedCommand::UpdateObjective(_)
@@ -392,6 +413,10 @@ pub fn parse_command(method: &str, params: Value) -> Result<ParsedCommand, Sessi
         SessionsReset::NAME => ParsedCommand::Reset(ResetSession {
             params: decode(method, params)?,
             busy: None,
+        }),
+        SessionsFork::NAME => ParsedCommand::Fork(ForkSession {
+            params: decode(method, params)?,
+            refusal: None,
         }),
         SessionsSetAgentMode::NAME => ParsedCommand::SetAgentMode(decode(method, params)?),
         SessionsAddObjective::NAME => ParsedCommand::AddObjective(decode(method, params)?),

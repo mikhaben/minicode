@@ -31,6 +31,9 @@ mod edits;
 #[path = "antigravity_edits_stop.rs"]
 mod edits_stop;
 
+#[path = "antigravity_fork.rs"]
+mod fork;
+
 pub(super) const TIMEOUT: Duration = Duration::from_secs(20);
 
 pub(super) const MODEL: &str = "gemini-3.5-pro";

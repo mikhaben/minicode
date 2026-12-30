@@ -15,9 +15,17 @@ pub(crate) fn admit(
         return sending::hold(state, cmd, ctx, undo_ms, now);
     }
     let command_id = ctx.command_id.0.as_str();
+    let mut fork_blobs = Vec::new();
+    let mut fork_source = None;
     let (next, changed, mut effects) = match cmd {
         ParsedCommand::Create(create) => admit_create(state, create, ctx, now)?,
         ParsedCommand::SelectWorktree(select) => admit_select(state, select, now)?,
+        ParsedCommand::Fork(fork) => {
+            let (next, changed, effects, blobs, source) = admit_fork(state, fork, ctx, now)?;
+            fork_blobs = blobs;
+            fork_source = source;
+            (next, changed, effects)
+        }
         ParsedCommand::Cancel(cancel) => {
             let current = match &cancel.run_id {
                 Some(run_id) => running(state, &cancel.session_id, run_id)?,
@@ -72,7 +80,7 @@ pub(crate) fn admit(
         session_id: next.session.id.clone(),
         revision: next.revision,
     };
-    let checks_reservation = matches!(cmd, ParsedCommand::Create(_))
+    let checks_reservation = matches!(cmd, ParsedCommand::Create(_) | ParsedCommand::Fork(_))
         || matches!(cmd, ParsedCommand::SelectWorktree(select)
             if select.params.session_id != next.session.id)
         || effects.iter().any(|effect| {
@@ -81,12 +89,13 @@ pub(crate) fn admit(
                 Effect::StartRun { .. } | Effect::Steer(_) | Effect::SafeInput { .. }
             )
         });
-    let uploads = cmd
+    let mut uploads = cmd
         .attachments()
         .iter()
         .filter_map(|file| file.blob_id.as_deref())
         .map(|blob| BlobId::parse(blob).map_err(|_| SessionError::AttachmentNotFound(blob.into())))
-        .collect::<Result<_, _>>()?;
+        .collect::<Result<Vec<_>, _>>()?;
+    uploads.extend(fork_blobs);
     Ok(AdmitOutcome {
         next,
         changed,
@@ -94,6 +103,7 @@ pub(crate) fn admit(
         effects,
         checks_reservation,
         uploads,
+        fork_source,
         facts,
     })
 }
@@ -394,12 +404,13 @@ fn admit_to(
         ParsedCommand::Steer(params) => steer::admit(state, next, params, ctx),
         ParsedCommand::UndoSend(undo) => sending::undo(&current.value, next, undo),
         ParsedCommand::Reset(reset) => admit_reset(next, reset, ctx),
-        ParsedCommand::Create(_) | ParsedCommand::Cancel(_) | ParsedCommand::SelectWorktree(_) => {
-            Err(SessionError::InvalidCommand(format!(
-                "{} is admitted on its own path",
-                command.method()
-            )))
-        }
+        ParsedCommand::Create(_)
+        | ParsedCommand::Cancel(_)
+        | ParsedCommand::SelectWorktree(_)
+        | ParsedCommand::Fork(_) => Err(SessionError::InvalidCommand(format!(
+            "{} is admitted on its own path",
+            command.method()
+        ))),
     }
 }
 

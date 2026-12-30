@@ -417,6 +417,7 @@ pub struct OpenRequest {
     pub account: Option<AccountBinding>,
     pub grant: Option<AgentGrant>,
     pub resume: Option<ResumeRef>,
+    pub fork_from: Option<ResumeRef>,
     pub resume_empty: bool,
     pub new_session_id: Option<String>,
     pub resume_required: bool,

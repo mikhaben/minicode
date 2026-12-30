@@ -204,6 +204,7 @@ pub const METHODS: &[(&str, Class)] = &[
     ("sessions.delete", Class::Takes(Record::Session)),
     ("sessions.draft", Class::Takes(Record::Session)),
     ("sessions.editLastTurn", Class::Takes(Record::Session)),
+    ("sessions.fork", Class::Takes(Record::Session)),
     ("sessions.history", Class::Takes(Record::Session)),
     ("sessions.keepQuestionOpen", Class::Takes(Record::Session)),
     ("sessions.list", Class::ListsOwn),

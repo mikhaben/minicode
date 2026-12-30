@@ -1798,3 +1798,8 @@ task = "session-notes"
 rust = "sessionNotes.changed"
 kind = "topic"
 task = "session-notes"
+
+[[new]]
+rust = "sessions.fork"
+kind = "method"
+task = "fork-chat"

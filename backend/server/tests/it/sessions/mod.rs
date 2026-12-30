@@ -13,6 +13,7 @@ mod continuity;
 mod discard;
 mod engine;
 mod env;
+mod fork;
 mod golden;
 mod handover;
 mod held_banner;

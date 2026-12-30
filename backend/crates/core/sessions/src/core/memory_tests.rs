@@ -191,6 +191,7 @@ impl TestLauncher {
             }),
             grant: None,
             resume,
+            fork_from: None,
             resume_empty: false,
             new_session_id: None,
             resume_required: false,

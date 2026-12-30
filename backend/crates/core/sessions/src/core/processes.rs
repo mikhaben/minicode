@@ -73,7 +73,62 @@ impl SessionCore {
             }
             None => (None, None),
         };
-        self.open(session, run_id, config, after, after_park);
+        let fork_from = self.resolve_fork_source(&session.id).await;
+        self.open(session, run_id, config, fork_from, after, after_park);
+    }
+
+    async fn resolve_fork_source(&mut self, session_id: &str) -> Option<ResumeRef> {
+        let source = {
+            let state = self.state.sessions.get(session_id)?;
+            let source = state.fork_source.clone()?;
+            let session = &state.value.session;
+            if session.harness != source.harness
+                || session.provider_session_id.is_some()
+                || session.handoff.is_some()
+                || session.worktree_removed
+            {
+                if let Some(state) = self.state.sessions.get_mut(session_id) {
+                    state.fork_source = None;
+                }
+                return None;
+            }
+            source
+        };
+        let orig_id = source.session_id.clone();
+        let in_memory_busy = self.wake_held(&orig_id)
+            || self.state.sessions.get(&orig_id).is_some_and(|orig| {
+                orig.run.is_some()
+                    || orig.value.status == SessionStatus::Running
+                    || orig.value.session.busy
+            });
+        if in_memory_busy {
+            if let Some(state) = self.state.sessions.get_mut(session_id) {
+                state.fork_source = None;
+            }
+            return None;
+        }
+        let orig = match self.state.sessions.get(&orig_id) {
+            Some(orig) if !self.history_shed(&orig_id) => Some(orig.value.clone()),
+            _ => SessionStore::read(&self.store, move |conn| SessionStore::find(conn, &orig_id))
+                .await
+                .ok()
+                .flatten(),
+        };
+        let valid = orig.is_some_and(|orig| {
+            orig.status != SessionStatus::Running
+                && !orig.session.busy
+                && orig.session.harness == source.harness
+                && orig.session.provider_session_id.as_deref() == Some(source.conversation.as_str())
+                && decide::fork_fingerprint(&orig.session.blocks) == source.fingerprint
+        });
+        if valid {
+            Some(ResumeRef(source.conversation))
+        } else {
+            if let Some(state) = self.state.sessions.get_mut(session_id) {
+                state.fork_source = None;
+            }
+            None
+        }
     }
 
     fn open(
@@ -81,6 +136,7 @@ impl SessionCore {
         session: Session,
         run_id: String,
         config: TurnConfig,
+        fork_from: Option<ResumeRef>,
         after: Option<CancellationToken>,
         after_park: Option<CancellationToken>,
     ) {
@@ -149,6 +205,7 @@ impl SessionCore {
             resume_required,
             session,
             resume,
+            fork_from,
             rotation_target,
             config,
             instructions,

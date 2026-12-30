@@ -15205,6 +15205,29 @@
       ],
       "type": "object"
     },
+    "SessionForkParams": {
+      "properties": {
+        "app": {
+          "description": "The app the call acts for; absent, the connection's own (D323).",
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sessionId": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "sessionId"
+      ],
+      "type": "object"
+    },
     "SessionHandoff": {
       "description": "The conversation a session's previous harness held (D243).",
       "properties": {
@@ -25182,6 +25205,19 @@
       },
       "params": {
         "$ref": "#/$defs/SessionEditLastTurnParams"
+      },
+      "result": {
+        "$ref": "#/$defs/CommandReceipt"
+      }
+    },
+    "sessions.fork": {
+      "attrs": {
+        "command": true,
+        "remote": true,
+        "webview": true
+      },
+      "params": {
+        "$ref": "#/$defs/SessionForkParams"
       },
       "result": {
         "$ref": "#/$defs/CommandReceipt"

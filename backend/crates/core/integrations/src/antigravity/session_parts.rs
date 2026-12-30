@@ -16,6 +16,7 @@ use minicode_harness::shared::jsonrpc::RpcError;
 use minicode_kernel::lock;
 
 pub(super) const SETUP_TIMEOUT: Duration = Duration::from_secs(90);
+pub(super) const CLOSE_TIMEOUT: Duration = Duration::from_millis(500);
 pub(super) const NAME: &str = "Antigravity ACP server";
 
 const MAX_POISONED_CONVERSATIONS: usize = 256;
@@ -77,6 +78,87 @@ pub(super) async fn new_session(
 pub(super) enum Reopen {
     Missing(String),
     Failed(HarnessError),
+}
+
+pub(super) enum Fork {
+    Fallback,
+    Failed(HarnessError),
+}
+
+fn forked_id(result: &Value, source: &str) -> Option<String> {
+    acp::str_field(result, "sessionId")
+        .filter(|id| !id.trim().is_empty() && *id != source)
+        .map(str::to_owned)
+}
+
+fn is_auth_rpc_error(error: &RpcError) -> bool {
+    matches!(
+        error,
+        RpcError::Remote {
+            code,
+            message,
+            data,
+            ..
+        } if *code == Some(acp::AUTH_REQUIRED)
+            || is_auth_failure(message)
+            || error_detail(data.as_deref()).is_some_and(is_auth_failure)
+    )
+}
+
+pub(super) async fn fork_session(
+    shared: &Shared,
+    capabilities: &AgentCapabilities,
+    params: &Value,
+    id: &str,
+) -> Result<(String, Value), Fork> {
+    if !capabilities.fork || shared.is_poisoned(id) {
+        return Err(Fork::Fallback);
+    }
+    let mut fork_params = params.clone();
+    fork_params["sessionId"] = Value::from(id);
+    match shared
+        .request("session/fork", fork_params.clone(), SETUP_TIMEOUT)
+        .await
+    {
+        Ok(result) => {
+            return forked_id(&result, id)
+                .map(|session| (session, result))
+                .ok_or(Fork::Fallback);
+        }
+        Err(error) if is_auth_rpc_error(&error) => return Err(Fork::Failed(setup_error(error))),
+        Err(error @ RpcError::Closed { .. }) => return Err(Fork::Failed(setup_error(error))),
+        Err(_) => {}
+    }
+    if !capabilities.resume {
+        return Err(Fork::Fallback);
+    }
+    if let Err(error) = shared
+        .request("session/resume", fork_params.clone(), SETUP_TIMEOUT)
+        .await
+    {
+        return if is_auth_rpc_error(&error) || matches!(error, RpcError::Closed { .. }) {
+            Err(Fork::Failed(setup_error(error)))
+        } else {
+            Err(Fork::Fallback)
+        };
+    }
+    let outcome = shared
+        .request("session/fork", fork_params, SETUP_TIMEOUT)
+        .await;
+    if capabilities.close {
+        let _ = shared
+            .request("session/close", json!({"sessionId": id}), CLOSE_TIMEOUT)
+            .await;
+    }
+    match outcome {
+        Ok(result) => forked_id(&result, id)
+            .map(|session| (session, result))
+            .ok_or(Fork::Fallback),
+        Err(error) if is_auth_rpc_error(&error) || matches!(error, RpcError::Closed { .. }) => {
+            Err(Fork::Failed(setup_error(error)))
+        }
+        Err(_) => Err(Fork::Fallback),
+    }
 }
 
 pub(super) async fn reopen(

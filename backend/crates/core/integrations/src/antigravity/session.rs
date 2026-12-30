@@ -18,8 +18,8 @@ use super::managed::{self, Login};
 use super::policy::enforceable;
 use super::session_config::{Configuring, admissible, apply_config, apply_reply};
 use super::session_parts::{
-    NAME, PoisonedConversations, Reopen, SETUP_TIMEOUT, attachment_block, authenticate_with_key,
-    new_session, reopen, separated_prefix, setup_error, text,
+    CLOSE_TIMEOUT, Fork, NAME, PoisonedConversations, Reopen, SETUP_TIMEOUT, attachment_block,
+    authenticate_with_key, fork_session, new_session, reopen, separated_prefix, setup_error, text,
 };
 use minicode_harness::api::{
     Admission, Continuity, ControlOutcome, ExitReceipt, FreshReason, HarnessError, HarnessSession,
@@ -39,7 +39,6 @@ use minicode_platform::process::{CommandSpec, ExitInfo};
 use minicode_protocol::sessions::RequestId;
 
 const PROMPT_ACK_TIMEOUT: Duration = Duration::from_secs(300);
-const CLOSE_TIMEOUT: Duration = Duration::from_millis(500);
 
 const COMPACT_COMMAND: &str = "/compact";
 const NOTHING_TO_COMPACT: &str = "Antigravity has no conversation to compact yet";
@@ -184,12 +183,26 @@ async fn setup(shared: &Arc<Shared>, req: &OpenRequest) -> Result<Continuity, Ha
         new_params["_meta"] = json!({"antigravity": {"systemPrompt": {"append": text}}});
     }
     let mut notice = None;
-    let (session, result, continuity) = match &req.resume {
-        None => {
+    let (session, result, continuity) = match (&req.resume, &req.fork_from) {
+        (None, None) => {
             let (session, result) = new_session(shared, &new_params).await?;
             (session, result, Continuity::FirstStart)
         }
-        Some(resume) => match reopen(shared, &capabilities, &params, &resume.0).await {
+        (None, Some(source)) => match fork_session(shared, &capabilities, &params, &source.0).await
+        {
+            Ok((session, result)) => (session, result, Continuity::Resumed),
+            Err(Fork::Failed(error)) => return Err(error),
+            Err(Fork::Fallback) => {
+                let (session, result) = new_session(shared, &new_params).await?;
+                let reason = if capabilities.fork {
+                    FreshReason::ConversationMissing
+                } else {
+                    FreshReason::ResumeFailed
+                };
+                (session, result, Continuity::Fresh { reason })
+            }
+        },
+        (Some(resume), _) => match reopen(shared, &capabilities, &params, &resume.0).await {
             Ok(result) => (resume.0.clone(), result, Continuity::Resumed),
             Err(Reopen::Failed(error)) => return Err(error),
             Err(Reopen::Missing(reason)) => {

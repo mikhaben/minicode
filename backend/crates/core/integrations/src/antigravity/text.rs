@@ -50,6 +50,7 @@ async fn run_once(
         account: req.account,
         grant: None,
         resume: None,
+        fork_from: None,
         resume_empty: false,
         new_session_id: None,
         resume_required: false,

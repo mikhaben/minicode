@@ -479,6 +479,34 @@ pub struct SessionResetParams {
     pub app: Option<AppId>,
 }
 
+/// `sessions.fork`: creates a new top-level session carrying a copy of this session's
+/// conversation, model, settings, runtime mode, instructions and working copy, titled
+/// `<title> (fork)`. The original stays untouched, and attachments and generated images survive
+/// deletion of either chat. Fails `unsupported` with reason `fork_unsupported` for apps that do
+/// not support forking, `forbidden` with `user_only` for agent callers, `bad_request` with
+/// `session_empty` for an empty chat or `ask_session` for an Ask session, `busy` with
+/// `session_running`, `session_needs_input` or `session_sending` while a turn runs, an approval
+/// or question waits, or a message sits in its Undo window, and `not_found` for an unknown
+/// session.
+pub struct SessionsFork;
+
+impl Method for SessionsFork {
+    const NAME: &'static str = "sessions.fork";
+    const ATTRS: Attrs = Attrs::COMMAND;
+    type Params = SessionForkParams;
+    type Result = CommandReceipt;
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct SessionForkParams {
+    #[schemars(length(min = 1, max = 128))]
+    pub session_id: String,
+    /// The app the call acts for; absent, the connection's own (D323).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<AppId>,
+}
+
 /// `sessions.undoSend` (D276): takes back a message in its Undo window (`Session.sending`)
 /// before it goes, or clears one the machine refused. Nothing else of the session changes, its
 /// `updatedAt` included. Fails `conflict` with reason `already_sent` once the window ended and the

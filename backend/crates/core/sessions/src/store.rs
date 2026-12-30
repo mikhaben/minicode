@@ -76,6 +76,8 @@ struct StoredSessionBody<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     resume_account: Option<crate::run::ConversationAccount>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    fork_source: Option<crate::decide::ForkSource>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     unarchived_at: Option<i64>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     auto_archive_kept: bool,

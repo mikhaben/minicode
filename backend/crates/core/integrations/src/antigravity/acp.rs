@@ -46,6 +46,7 @@ pub(crate) fn initialize_params_with_terminal_auth() -> Value {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct AgentCapabilities {
     pub resume: bool,
+    pub fork: bool,
     pub close: bool,
     pub load: bool,
     pub image: bool,
@@ -62,6 +63,7 @@ pub(crate) fn capabilities(initialized: &Value) -> AgentCapabilities {
     };
     AgentCapabilities {
         resume: offered(sessions, "resume"),
+        fork: offered(sessions, "fork"),
         close: offered(sessions, "close"),
         load: agent
             .and_then(|agent| agent.get("loadSession"))

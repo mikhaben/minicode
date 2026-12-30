@@ -141,6 +141,7 @@ fn params(method: &str, ids: &Ids) -> Value {
         | "commands.list"
         | "sessions.cancel"
         | "sessions.compact"
+        | "sessions.fork"
         | "sessions.queue.resume"
         | "sessions.reset"
         | "sessionNotes.list"

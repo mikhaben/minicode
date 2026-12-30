@@ -108,6 +108,9 @@ pub(super) fn validate(command: &ParsedCommand) -> Result<(), SessionError> {
         ParsedCommand::Reset(reset) => {
             id(&reset.params.session_id, "session id", "session_id_chars")?;
         }
+        ParsedCommand::Fork(fork) => {
+            id(&fork.params.session_id, "session id", "session_id_chars")?;
+        }
         ParsedCommand::UndoSend(undo) => {
             id(&undo.session_id, "session id", "session_id_chars")?;
             id(&undo.message_id, "sending message id", "message_id_chars")?;

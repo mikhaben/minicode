@@ -65,12 +65,14 @@ use minicode_transcript::worktrees::{fresh_session, has_sent_message, session_in
 
 mod actions;
 mod admission;
+pub(crate) mod fork;
 mod settlement;
 mod signals;
 mod turns;
 
 pub(crate) use self::actions::*;
 pub(crate) use self::admission::*;
+pub(crate) use self::fork::{admit_fork, fork_fingerprint, state_refusal};
 pub(crate) use self::settlement::*;
 pub(crate) use self::signals::*;
 pub(crate) use self::turns::*;
@@ -156,11 +158,30 @@ pub(crate) struct CoreState {
     pub refused_account: Option<String>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct ForkFingerprint {
+    pub turns: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_turn_id: Option<String>,
+    pub resets: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct ForkSource {
+    pub session_id: String,
+    pub harness: HarnessId,
+    pub conversation: String,
+    pub fingerprint: ForkFingerprint,
+}
+
 #[derive(Debug, Clone)]
 pub(crate) struct SessionState {
     pub value: HostSession,
     pub objectives_delivered: Option<String>,
     pub resume_account: Option<crate::run::ConversationAccount>,
+    pub fork_source: Option<ForkSource>,
     pub resume_carried_to: Option<String>,
     pub unknown_reset_auto_guard: bool,
     pub saved: HostSession,
@@ -182,6 +203,7 @@ impl SessionState {
             value,
             objectives_delivered: None,
             resume_account: None,
+            fork_source: None,
             resume_carried_to: None,
             unknown_reset_auto_guard: false,
             pending: ChangedBlocks::default(),
@@ -249,6 +271,7 @@ pub(crate) struct AdmitOutcome {
     pub effects: Vec<Effect>,
     pub checks_reservation: bool,
     pub uploads: Vec<BlobId>,
+    pub fork_source: Option<ForkSource>,
     pub facts: Vec<ActionFact>,
 }
 

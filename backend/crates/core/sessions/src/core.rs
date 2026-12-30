@@ -753,24 +753,31 @@ impl SessionCore {
             return Ok(());
         }
         let key = id.to_owned();
-        let (value, objectives_delivered, rotation, resume_account, unknown_reset_auto_guard) =
-            SessionStore::read(&self.store, move |conn| {
-                let value = SessionStore::find(conn, &key)?;
-                let unknown_reset_auto_guard = value
-                    .as_ref()
-                    .filter(|value| crate::store::keeps_unknown_reset_auto_guard(value))
-                    .map(|_| SessionStore::unknown_reset_auto_guard(conn, &key))
-                    .transpose()?
-                    .unwrap_or(false);
-                Ok((
-                    value,
-                    SessionStore::objectives_delivered(conn, &key)?,
-                    rotation::read_continuation(conn, &key)?,
-                    SessionStore::resume_account(conn, &key)?,
-                    unknown_reset_auto_guard,
-                ))
-            })
-            .await?;
+        let (
+            value,
+            objectives_delivered,
+            rotation,
+            resume_account,
+            fork_source,
+            unknown_reset_auto_guard,
+        ) = SessionStore::read(&self.store, move |conn| {
+            let value = SessionStore::find(conn, &key)?;
+            let unknown_reset_auto_guard = value
+                .as_ref()
+                .filter(|value| crate::store::keeps_unknown_reset_auto_guard(value))
+                .map(|_| SessionStore::unknown_reset_auto_guard(conn, &key))
+                .transpose()?
+                .unwrap_or(false);
+            Ok((
+                value,
+                SessionStore::objectives_delivered(conn, &key)?,
+                rotation::read_continuation(conn, &key)?,
+                SessionStore::resume_account(conn, &key)?,
+                SessionStore::fork_source(conn, &key)?,
+                unknown_reset_auto_guard,
+            ))
+        })
+        .await?;
         let value = value.ok_or_else(|| SessionError::SessionNotFound(id.to_owned()))?;
         if testing::test_mode() {
             FULL_LOADS.fetch_add(1, Ordering::Relaxed);
@@ -781,6 +788,7 @@ impl SessionCore {
         let mut loaded = SessionState::saved(value);
         loaded.objectives_delivered = objectives_delivered;
         loaded.resume_account = resume_account;
+        loaded.fork_source = fork_source;
         loaded.unknown_reset_auto_guard = unknown_reset_auto_guard;
         self.state.sessions.insert(id.to_owned(), loaded);
         Ok(())

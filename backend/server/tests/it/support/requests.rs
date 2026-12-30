@@ -24,6 +24,7 @@ pub fn open_request(
         account: None,
         grant: None,
         resume: None,
+        fork_from: None,
         resume_empty: false,
         new_session_id: None,
         resume_required: false,

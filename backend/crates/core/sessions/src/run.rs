@@ -43,6 +43,7 @@ pub(crate) struct Opening {
     pub resume_required: bool,
     pub session: Session,
     pub resume: Option<ResumeRef>,
+    pub fork_from: Option<ResumeRef>,
     pub rotation_target: Option<ResumeAccount>,
     pub config: TurnConfig,
     pub instructions: Option<String>,
@@ -69,6 +70,7 @@ pub(crate) fn open(launcher: Arc<dyn SessionLauncher>, opening: Opening, outbox:
             resume_required,
             session,
             resume,
+            fork_from,
             rotation_target,
             config,
             instructions,
@@ -96,6 +98,7 @@ pub(crate) fn open(launcher: Arc<dyn SessionLauncher>, opening: Opening, outbox:
             resume_required,
             resume_empty: resume.is_some() && unwritten,
             resume,
+            fork_from,
             rotation_target,
             config,
             instructions,
@@ -180,6 +183,7 @@ struct Launch {
     expected_stamp: Option<String>,
     resume_required: bool,
     resume: Option<ResumeRef>,
+    fork_from: Option<ResumeRef>,
     rotation_target: Option<ResumeAccount>,
     resume_empty: bool,
     config: TurnConfig,
@@ -260,6 +264,11 @@ async fn start(
         request.resume_required = false;
     }
     request.resume_required |= launch.resume_required;
+    request.fork_from = if request.resume.is_none() {
+        launch.fork_from
+    } else {
+        None
+    };
     request.config = launch.config;
     request.instructions = launch.instructions;
     request.objectives_delivered = launch.objectives_delivered;

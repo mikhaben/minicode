@@ -34,6 +34,9 @@ impl SessionCore {
             self.park(session_id);
             return;
         }
+        if let Some(state) = self.state.sessions.get_mut(session_id) {
+            state.fork_source = None;
+        }
         if continuity != Continuity::Resumed
             && decide::conversation_lost(&mut self.state, session_id)
         {

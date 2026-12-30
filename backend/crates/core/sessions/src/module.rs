@@ -28,13 +28,13 @@ use minicode_protocol::sessions::{
     AgentModeReceipt, CommandReceipt, HostSession, ModelsList, SessionQueueEntryParams,
     SessionTopic, SessionsAddObjective, SessionsAnswer, SessionsApprove, SessionsCancel,
     SessionsCompact, SessionsConfigure, SessionsCreate, SessionsDelete, SessionsDraft,
-    SessionsEditLastTurn, SessionsKeepQuestionOpen, SessionsListTopic, SessionsMarkSeen,
-    SessionsNativeAgentsAnswer, SessionsNativeAgentsApprove, SessionsNativeAgentsMessage,
-    SessionsNativeAgentsStop, SessionsQueue, SessionsQueueForceSteer, SessionsQueueHold,
-    SessionsQueueRelease, SessionsQueueRemove, SessionsQueueResume, SessionsQueueSteer,
-    SessionsQueueUpdate, SessionsRemoveDraft, SessionsRemoveObjective, SessionsReset,
-    SessionsSelectWorktree, SessionsSend, SessionsSetAgentMode, SessionsSteer, SessionsUndoSend,
-    SessionsUpdate, SessionsUpdateObjective, SessionsUsageLimitUpdate,
+    SessionsEditLastTurn, SessionsFork, SessionsKeepQuestionOpen, SessionsListTopic,
+    SessionsMarkSeen, SessionsNativeAgentsAnswer, SessionsNativeAgentsApprove,
+    SessionsNativeAgentsMessage, SessionsNativeAgentsStop, SessionsQueue, SessionsQueueForceSteer,
+    SessionsQueueHold, SessionsQueueRelease, SessionsQueueRemove, SessionsQueueResume,
+    SessionsQueueSteer, SessionsQueueUpdate, SessionsRemoveDraft, SessionsRemoveObjective,
+    SessionsReset, SessionsSelectWorktree, SessionsSend, SessionsSetAgentMode, SessionsSteer,
+    SessionsUndoSend, SessionsUpdate, SessionsUpdateObjective, SessionsUsageLimitUpdate,
 };
 use minicode_protocol::text_runs::{TextCancel, TextRun, TextRunTopic};
 use minicode_protocol::{AppId, Method};
@@ -225,6 +225,7 @@ impl Module for SessionsModule {
         session_command::<SessionsSteer>(api);
         session_command::<SessionsUndoSend>(api);
         session_command::<SessionsReset>(api);
+        session_command::<SessionsFork>(api);
         session_command::<SessionsNativeAgentsStop>(api);
         session_command::<SessionsNativeAgentsMessage>(api);
         session_command::<SessionsNativeAgentsApprove>(api);

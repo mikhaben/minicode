@@ -99,7 +99,7 @@ fn params(method: &str, id: &str, project: &str) -> Option<Value> {
         | "sessions.queue.forceSteer" => json!({ "sessionId": id, "queueId": "m" }),
         "sessions.undoSend" => json!({ "sessionId": id, "messageId": "m" }),
         "sessions.history" => json!({ "sessionId": id, "before": "b", "limit": 1 }),
-        "sessions.reset" => json!({ "sessionId": id }),
+        "sessions.reset" | "sessions.fork" => json!({ "sessionId": id }),
         "sessions.update" => json!({ "projectId": project, "sessionId": id, "title": "Taken" }),
         "sessions.markSeen" | "sessions.delete" => {
             json!({ "projectId": project, "sessionId": id })

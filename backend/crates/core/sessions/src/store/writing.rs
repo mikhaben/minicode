@@ -90,6 +90,12 @@ impl SessionStore {
                             &binding.conversation,
                         )
                     }),
+                    fork_source: Self::fork_source(tx, id)?.filter(|source| {
+                        value.session.provider_session_id.is_none()
+                            && value.session.handoff.is_none()
+                            && value.session.harness == source.harness
+                            && !value.session.worktree_removed
+                    }),
                     unarchived_at: Self::unarchived_at(tx, id)?,
                     auto_archive_kept: Self::auto_archive_kept(tx, id)?,
                     rotation_continuation: crate::core::rotation::read_continuation(tx, id)?,
@@ -224,6 +230,48 @@ impl SessionStore {
             }
         }
         Ok(saved)
+    }
+}
+
+impl SessionStore {
+    pub(crate) fn fork_source(
+        conn: &Connection,
+        id: &str,
+    ) -> Result<Option<crate::decide::ForkSource>, SessionError> {
+        let body: Option<String> = conn
+            .prepare_cached(
+                "SELECT json_extract(body, '$.forkSource') FROM sessions WHERE id = ?1 \
+                 AND json_valid(body) AND json_type(body, '$.forkSource') = 'object'",
+            )?
+            .query_row([id], |row| row.get(0))
+            .optional()?
+            .flatten();
+        Ok(body.and_then(|body| serde_json::from_str(&body).ok()))
+    }
+
+    pub(crate) fn set_fork_source(
+        tx: &Transaction<'_>,
+        id: &str,
+        source: Option<&crate::decide::ForkSource>,
+    ) -> Result<(), SessionError> {
+        match source {
+            Some(source) => {
+                let body = encode(source, || format!("the fork source of session {id}"))?;
+                tx.prepare_cached(
+                    "UPDATE sessions SET body = json_set(body, '$.forkSource', json(?2)) \
+                     WHERE id = ?1",
+                )?
+                .execute(params![id, body])?;
+            }
+            None => {
+                tx.prepare_cached(
+                    "UPDATE sessions SET body = json_remove(body, '$.forkSource') \
+                     WHERE id = ?1 AND json_extract(body, '$.forkSource') IS NOT NULL",
+                )?
+                .execute([id])?;
+            }
+        }
+        Ok(())
     }
 }
 

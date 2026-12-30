@@ -91,6 +91,7 @@ pub(crate) fn hold(
         ],
         checks_reservation,
         uploads: checked.uploads,
+        fork_source: None,
         facts: Vec::new(),
     })
 }

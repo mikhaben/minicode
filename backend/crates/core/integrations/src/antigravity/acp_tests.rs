@@ -196,6 +196,7 @@ fn capabilities_are_read_from_initialize() {
         caps,
         AgentCapabilities {
             resume: true,
+            fork: false,
             close: true,
             load: true,
             image: true,
@@ -457,4 +458,38 @@ fn per_model_effort_comes_from_available_models_and_omits_models_without_levels(
         ]
     }));
     check(&config.catalog());
+}
+
+#[test]
+fn fork_capability_is_read_from_session_capabilities() {
+    let advertised = capabilities(&json!({
+        "agentCapabilities": {
+            "sessionCapabilities": {
+                "resume": {},
+                "close": {},
+                "fork": {}
+            }
+        }
+    }));
+    assert!(advertised.fork);
+    assert!(advertised.resume);
+    assert!(advertised.close);
+
+    let absent = capabilities(&json!({
+        "agentCapabilities": {
+            "sessionCapabilities": {
+                "resume": {}
+            }
+        }
+    }));
+    assert!(!absent.fork);
+
+    let disabled = capabilities(&json!({
+        "agentCapabilities": {
+            "sessionCapabilities": {
+                "fork": false
+            }
+        }
+    }));
+    assert!(!disabled.fork);
 }
