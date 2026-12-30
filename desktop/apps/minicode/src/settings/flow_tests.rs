@@ -56,7 +56,6 @@ impl Fixture {
         });
         let root = tempfile::tempdir().expect("synthetic device settings");
         cx.update(|cx| {
-            crate::app::install_app_hooks(cx);
             super::runtime::init(root.path(), cx);
         });
         let (options, sent) = observed(crate::app::client_options());
@@ -172,7 +171,6 @@ pub(crate) use minicode_app_core::testing::until;
 pub(crate) fn offline(cx: &mut TestAppContext) -> minicode_app_core::testing::OfflineFixture {
     let fixture = minicode_app_core::testing::OfflineFixture::new(cx);
     cx.update(|cx| {
-        crate::app::install_app_hooks(cx);
         super::runtime::init(fixture.root.path(), cx);
     });
     fixture

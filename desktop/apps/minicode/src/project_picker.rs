@@ -117,7 +117,7 @@ impl Render for WorktreeProjectPicker {
 
 pub fn worktree_picker(
     initial: String,
-    on_select: Rc<dyn Fn(&str, &mut App)>,
+    on_select: minicode_source_control::worktrees::PickProject,
     cx: &mut App,
 ) -> minicode_source_control::worktrees::WorktreePicker {
     let picker = cx.new(|cx| {

@@ -342,10 +342,14 @@ struct Deleting {
     error: Option<String>,
 }
 
+pub type PickProject = Rc<dyn Fn(&str, &mut App)>;
+pub type SetProjects = Rc<dyn Fn(Vec<PickerProject>, &mut App)>;
+pub type SetCwd = Rc<dyn Fn(String, &mut App)>;
+
 pub struct WorktreePicker {
     pub view: AnyView,
-    pub set_projects: Rc<dyn Fn(Vec<PickerProject>, &mut App)>,
-    pub set_cwd: Rc<dyn Fn(String, &mut App)>,
+    pub set_projects: SetProjects,
+    pub set_cwd: SetCwd,
     pub display_label: Rc<dyn Fn(&App) -> String>,
 }
 
@@ -379,12 +383,12 @@ impl WorktreesPage {
         machine: Machine,
         project: String,
         local: bool,
-        make_picker: impl FnOnce(String, Rc<dyn Fn(&str, &mut App)>, &mut App) -> WorktreePicker,
+        make_picker: impl FnOnce(String, PickProject, &mut App) -> WorktreePicker,
         cx: &mut Context<Self>,
     ) -> Self {
         let project = first_project(&project, &[]);
         let weak = cx.weak_entity();
-        let on_select: Rc<dyn Fn(&str, &mut App)> = Rc::new(move |path, cx| {
+        let on_select: PickProject = Rc::new(move |path, cx| {
             let _ = weak.update(cx, |page, cx| page.pick_project(path, cx));
         });
         let picker = make_picker(project_key(&machine, &project), on_select, cx);

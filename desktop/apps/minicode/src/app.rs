@@ -114,7 +114,6 @@ pub fn run() {
             })
             .detach();
             crate::confirm::draw_prompts_as_dialogs(cx);
-            install_app_hooks(cx);
             crate::settings::runtime::init(&launch.data_root, cx);
             minicode_platform::http::install_background(handle.clone(), cx, |error, cx| {
                 let mut settings = cx

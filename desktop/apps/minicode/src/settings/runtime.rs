@@ -27,6 +27,7 @@ impl Global for SettingsRuntime {}
 pub use crate::device::PREFERENCES_DIR;
 
 pub fn init(data_root: &Path, cx: &mut App) {
+    crate::app::install_app_hooks(cx);
     if cx.has_global::<SettingsRuntime>() {
         return;
     }

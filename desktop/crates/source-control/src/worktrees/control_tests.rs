@@ -10,7 +10,7 @@ impl Render for EmptyPicker {
     }
 }
 
-fn stub_picker(initial: String, _: Rc<dyn Fn(&str, &mut App)>, cx: &mut App) -> WorktreePicker {
+fn stub_picker(initial: String, _: PickProject, cx: &mut App) -> WorktreePicker {
     let view = cx.new(|_| EmptyPicker).into();
     let cwd = Rc::new(std::cell::RefCell::new(initial));
     let set_cwd_slot = cwd.clone();

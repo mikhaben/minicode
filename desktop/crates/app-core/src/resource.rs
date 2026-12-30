@@ -90,7 +90,8 @@ impl RefreshEvent {
 struct Signals(Entity<RefreshSignal>);
 impl Global for Signals {}
 
-struct FileWatchInvalidator(Rc<dyn Fn(&Machine, Option<&[String]>, &mut App)>);
+type InvalidateFileWatches = Rc<dyn Fn(&Machine, Option<&[String]>, &mut App)>;
+struct FileWatchInvalidator(InvalidateFileWatches);
 impl Global for FileWatchInvalidator {}
 
 pub fn install_file_watch_invalidator(

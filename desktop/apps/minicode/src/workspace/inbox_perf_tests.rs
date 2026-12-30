@@ -386,7 +386,7 @@ fn scrolling_the_inbox_list_reuses_the_open_detail() {
     let list = list_bounds(&mut world);
     let totals = swipe_frames(&mut world, list.center(), -1., GUARD_FRAMES, |_, _| {});
     assert!(
-        rendered(&totals, "inbox::Inbox") > 0,
+        rendered(&totals, "minicode_inbox::Inbox") > 0,
         "the swipe reached the Inbox list: {:?}",
         totals.origins
     );
