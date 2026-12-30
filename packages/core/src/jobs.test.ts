@@ -4,8 +4,8 @@ import {
   canStopJob,
   capLogText,
   classifyJob,
+  emptyJobLogText,
   jobStateLabel,
-  localJobOutputNotice,
   machineSlotsSummary,
 } from "./jobs";
 
@@ -40,7 +40,8 @@ describe("jobs core rules", () => {
     const passed = makeJob({ status: "ended", outcome: { kind: "exited", code: 0 } });
     expect(jobStateLabel(classifyJob(passed, false))).toBe("Passed");
     expect(canStopJob(passed)).toBe(false);
-    expect(localJobOutputNotice(passed)).toContain("session");
+    expect(emptyJobLogText(passed)).toBe("No output captured.");
+    expect(emptyJobLogText(makeJob())).toBe("No output yet.");
 
     const failed = makeJob({
       status: "ended",
@@ -49,7 +50,6 @@ describe("jobs core rules", () => {
     });
     expect(jobStateLabel(classifyJob(failed, false))).toBe("Failed (exit 2)");
     expect(canStopJob(failed)).toBe(false);
-    expect(localJobOutputNotice(failed)).toBeNull();
 
     const stopped = makeJob({
       status: "ended",

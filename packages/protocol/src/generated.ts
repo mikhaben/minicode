@@ -431,7 +431,7 @@ export type AgentMessage = {
    */
   "interim"?: boolean;
   /**
-   * The detached job whose result this message carries.
+   * The job this message reports on: a detached job's result, or any job the user stopped.
    */
   "job"?: (JobSender | null);
   "kind": AgentMessageKind;
@@ -4100,6 +4100,23 @@ export type JobGetResult = {
   "job": Job;
 };
 
+export type JobLogAppendParams = {
+  "app"?: (string | null);
+  /**
+   * At most 256 KiB before encoding.
+   */
+  "dataBase64": string;
+  "jobId": string;
+  /**
+   * Bytes the caller has already had stored. Sending the same chunk again stores nothing twice.
+   */
+  "offset": number;
+};
+
+export type JobLogAppendResult = {
+  "totalBytes": number;
+};
+
 /**
  * One chunk emitted on `jobs.log`.
  */
@@ -4219,7 +4236,7 @@ export type JobRole = (("unknown") | /**
 "runner");
 
 /**
- * A detached job as a result message it sent names it.
+ * A job as the message that reports on it names it.
  */
 export type JobSender = {
   "jobId": string;
@@ -11129,6 +11146,8 @@ export interface Defs {
   JobFollowParams: JobFollowParams;
   JobGetParams: JobGetParams;
   JobGetResult: JobGetResult;
+  JobLogAppendParams: JobLogAppendParams;
+  JobLogAppendResult: JobLogAppendResult;
   JobLogChunk: JobLogChunk;
   JobLogParams: JobLogParams;
   JobLogReadParams: JobLogReadParams;
@@ -11717,6 +11736,7 @@ export interface Methods {
   "jobs.finished": { params: JobFinishedParams; result: JobFinishedResult; };
   "jobs.get": { params: JobGetParams; result: JobGetResult; };
   "jobs.list": { params: JobsListParams; result: JobsListResult; };
+  "jobs.log.append": { params: JobLogAppendParams; result: JobLogAppendResult; };
   "jobs.log.read": { params: JobLogReadParams; result: JobLogReadResult; };
   "jobs.project.get": { params: JobProjectGetParams; result: JobProjectResult; };
   "jobs.project.set": { params: JobProjectSetParams; result: JobProjectResult; };
@@ -12520,6 +12540,11 @@ export const METHOD_ATTRS = {
     "command": false,
     "remote": true,
     "webview": true
+  },
+  "jobs.log.append": {
+    "command": false,
+    "remote": false,
+    "webview": false
   },
   "jobs.log.read": {
     "command": false,

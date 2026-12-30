@@ -337,3 +337,71 @@ test('JobDetail shows notStarted/lost outcome reason and fileWarnings even with 
   expect(screen.getByText('runner disk low: need 200 MB, free 50 MB')).toBeOnTheScreen();
   expect(screen.getByText('collect pattern matched no files: build/*.ipa')).toBeOnTheScreen();
 });
+
+test('JobDetail shows the output of a local job and says when a finished one captured none', async () => {
+  const scheduler = createManualScheduler();
+  const base = createMockHost({ scenario: 'demo', scheduler });
+  const outcome = { kind: 'exited', code: 0 } as const;
+  const piped = makeJob({ id: 'job-piped', title: 'Piped build', status: 'ended', outcome });
+  const terminal = makeJob({ id: 'job-tty', title: 'Terminal build', status: 'ended', outcome });
+  const state: JobsActiveState = {
+    slots: 2,
+    paused: false,
+    running: [],
+    queued: [],
+    recent: [piped, terminal],
+    otherAppsRunning: 0,
+    otherAppsQueued: 0,
+    battery: { kind: 'none' },
+    updateReserved: false,
+    acceptRemote: false,
+    remoteMachines: [],
+  };
+  const wrapped = Object.assign(Object.create(base) as HostDataSource, {
+    subscribe: ((topic, params, handlers, options) => {
+      if (topic === 'jobs.active') {
+        handlers.snapshot(state as never, '1');
+        return { close() {} };
+      }
+      if (topic === 'remoteAgents.active') {
+        handlers.snapshot({ children: [] } as never, '1');
+        return { close() {} };
+      }
+      return base.subscribe(topic, params, handlers, options);
+    }) as HostDataSource['subscribe'],
+    call: (async (method, params, options) => {
+      const jobId = (params as { jobId?: string } | undefined)?.jobId;
+      if (method === 'jobs.get') {
+        const job = jobId === piped.id ? piped : terminal;
+        return { job, filesDir: null, fileWarnings: [] } as never;
+      }
+      if (method === 'jobs.log.read') {
+        const text = jobId === piped.id ? 'compiled 12 crates' : '';
+        return { text, droppedBefore: 0, truncated: false, totalBytes: text.length } as never;
+      }
+      return base.call(method, params, options);
+    }) as HostDataSource['call'],
+  });
+
+  serveDemo(wrapped);
+  await render(<App />);
+  await settle(scheduler);
+
+  for (const [title, output] of [
+    ['Piped build', 'compiled 12 crates'],
+    ['Terminal build', 'No output captured.'],
+  ] as const) {
+    await act(async () => {
+      navigationRef.navigate('Jobs', { machine: MOCK_MACHINE });
+    });
+    await settle(scheduler);
+    await fireEvent.press(screen.getByRole('button', { name: title }));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(screen.getByTestId('job-log-output')).toHaveTextContent(output);
+    await act(async () => {
+      navigationRef.goBack();
+    });
+  }
+});

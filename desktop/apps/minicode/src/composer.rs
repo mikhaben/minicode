@@ -127,7 +127,7 @@ pub enum ComposerEvent {
     PlaceInFolder(crate::workspace::folders::FolderTarget),
     OpenMcpSettings,
     OpenModelAccounts,
-    SelectJob(String),
+    SelectJob(String, String),
     TookBack(String),
     RecallLastTurn,
     SaveDraft {

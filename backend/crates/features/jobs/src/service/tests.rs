@@ -77,7 +77,7 @@ impl ScriptedProcesses {
         Arc::new(ScriptedProcesses(Mutex::new(HashMap::new())))
     }
 
-    fn set_alive(&self, pid: u32, alive: bool) {
+    pub(super) fn set_alive(&self, pid: u32, alive: bool) {
         self.0.lock().unwrap().insert(pid, alive);
     }
 }
@@ -145,7 +145,7 @@ impl GrantPolicy for AllowAllPolicy {
     }
 }
 
-fn agent_ctx(token: &str) -> CallContext {
+pub(super) fn agent_ctx(token: &str) -> CallContext {
     CallContext {
         client: ClientInfo {
             id: ClientId(format!("agent-{token}")),

@@ -12,6 +12,7 @@ use minicode_app_client::rules::session_search::{
     SearchTitle, normalize_session_search, term_ranges,
 };
 use minicode_connection::minicode_protocol::HarnessId;
+use minicode_connection::minicode_protocol::context::Note;
 use minicode_connection::minicode_protocol::history::{SearchHitKind, SessionSearchResult};
 use minicode_connection::minicode_protocol::search::SearchState;
 use minicode_connection::minicode_protocol::sessions::{
@@ -19,6 +20,7 @@ use minicode_connection::minicode_protocol::sessions::{
 };
 use minicode_ui::palette::PaletteIcon;
 
+use super::records::SearchJobs;
 use super::{AutomationEntry, Mode, Picked, Row, recency_decay, utf16_highlights};
 
 const TIER_BAND: i64 = 100_000;
@@ -141,10 +143,18 @@ impl SessionTitleIndex {
     }
 
     pub fn is_manual_archived(&self, session_id: &str) -> Option<bool> {
+        self.entry(session_id).map(|entry| entry.manual_archived)
+    }
+
+    pub(super) fn display_title(&self, session_id: &str) -> Option<&str> {
+        self.entry(session_id)
+            .map(|entry| entry.display_title.as_str())
+    }
+
+    fn entry(&self, session_id: &str) -> Option<&IndexedSession> {
         self.by_id
             .get(session_id)
             .and_then(|idx| self.entries.get(*idx))
-            .map(|entry| entry.manual_archived)
     }
 
     pub fn is_empty(&self) -> bool {
@@ -184,26 +194,34 @@ pub(super) struct SearchSnapshot {
     pub(super) include_archived: bool,
     pub(super) now_ms: i64,
     pub(super) machine_env: Option<String>,
+    pub(super) local_name: Arc<str>,
     pub(super) files: Option<Arc<ProjectFileIndex>>,
     pub(super) recents: Arc<[String]>,
-    pub(super) sessions: Option<Arc<SessionTitleIndex>>,
+    pub(super) sessions: Arc<SessionTitleIndex>,
     pub(super) messages: Option<Arc<SessionSearchResult>>,
     pub(super) messages_stale: bool,
     pub(super) projects: Arc<[HostProject]>,
     pub(super) automations: Arc<[AutomationEntry]>,
+    pub(super) notes: Option<Arc<[Note]>>,
+    pub(super) jobs: Option<Arc<SearchJobs>>,
     pub(super) content: Option<Arc<SearchState>>,
 }
 
 impl SearchSnapshot {
     pub(super) fn needs_background(&self) -> bool {
-        if self.query.is_empty() || self.mode == Mode::Content {
+        if self.mode == Mode::Content {
+            return false;
+        }
+        if self.notes.as_ref().is_some_and(|notes| !notes.is_empty())
+            || self.jobs.as_ref().is_some_and(|jobs| !jobs.rows.is_empty())
+        {
+            return true;
+        }
+        if self.query.is_empty() {
             return false;
         }
         self.files.as_ref().is_some_and(|files| !files.is_empty())
-            || self
-                .sessions
-                .as_ref()
-                .is_some_and(|sessions| !sessions.is_empty())
+            || (self.scope.includes(SearchScope::Conversations) && !self.sessions.is_empty())
     }
 }
 
@@ -307,10 +325,8 @@ pub(super) fn rank_snapshot(snapshot: &SearchSnapshot) -> Result<Vec<RankedRow>,
     let mut rows = HashMap::new();
     let now = snapshot.now_ms;
 
-    if let Some(sessions) = &snapshot.sessions
-        && !needle.is_empty()
-    {
-        for session in &sessions.entries {
+    if snapshot.scope.includes(SearchScope::Conversations) && !needle.is_empty() {
+        for session in &snapshot.sessions.entries {
             if session.archived && !snapshot.include_archived {
                 continue;
             }
@@ -375,8 +391,7 @@ pub(super) fn rank_snapshot(snapshot: &SearchSnapshot) -> Result<Vec<RankedRow>,
             let manual_archived = hit.archived
                 && snapshot
                     .sessions
-                    .as_ref()
-                    .and_then(|sessions| sessions.is_manual_archived(&session_id))
+                    .is_manual_archived(&session_id)
                     .unwrap_or(false);
             let archive_penalty = if manual_archived {
                 MANUAL_ARCHIVE_PENALTY
@@ -584,6 +599,29 @@ pub(super) fn rank_snapshot(snapshot: &SearchSnapshot) -> Result<Vec<RankedRow>,
                 preview: hit.preview.clone(),
             }));
         }
+    }
+
+    let record_query = query.to_lowercase();
+    let record_query = record_query.as_str();
+    let notes = snapshot
+        .notes
+        .iter()
+        .flat_map(|notes| notes.iter())
+        .filter_map(|note| super::records::rank_note(note, record_query));
+    let jobs = snapshot.jobs.iter().flat_map(|state| {
+        state.rows.iter().filter_map(move |job| {
+            super::records::rank_job(
+                job,
+                &state.machines,
+                &snapshot.local_name,
+                &snapshot.sessions,
+                record_query,
+            )
+        })
+    });
+    for (hit, row) in notes.chain(jobs) {
+        rows.insert(hit.id().to_owned(), row);
+        hits.push(hit);
     }
 
     let merged = search::merge_hits([hits]);

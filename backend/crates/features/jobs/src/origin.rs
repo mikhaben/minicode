@@ -575,6 +575,9 @@ impl JobsService {
             RemoteLookup::Found(remote_job, mut runner_warnings)
                 if remote_job.status == JobStatus::Ended =>
             {
+                if let Some(started_at) = remote_job.started_at {
+                    self.store.record_origin_start(&job.id, started_at).await?;
+                }
                 pause_if_armed("jobs.origin.before_result_read").await;
                 let log_complete = match self.drain_remote_log_once(env_id, job).await? {
                     LogDrainResult::Eof => true,

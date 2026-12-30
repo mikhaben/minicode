@@ -20,9 +20,8 @@ pub(super) const ESTIMATED_ROW: f32 = 76.;
 const NOTE_ROW_BORDER: f32 = 1.;
 
 impl Notes {
-    pub(super) fn sync_rows(&mut self, query: &str) {
+    pub(super) fn sync_rows(&mut self) {
         let mut hasher = DefaultHasher::new();
-        query.hash(&mut hasher);
         for note in &self.notes {
             (&note.id, note.updated_at, &note.title, &note.source_cwd).hash(&mut hasher);
             note.body.hash(&mut hasher);
@@ -32,20 +31,12 @@ impl Notes {
             return;
         }
         self.listed = Some(fingerprint);
-        self.visible = self
+        let last = self.notes.len().saturating_sub(1);
+        let rows = self
             .notes
             .iter()
             .enumerate()
-            .filter(|(_, note)| state::matches(note, query))
-            .map(|(index, _)| index)
-            .collect();
-        let last = self.visible.len().saturating_sub(1);
-        let rows = self
-            .visible
-            .iter()
-            .enumerate()
-            .map(|(at, &index)| {
-                let note = &self.notes[index];
+            .map(|(at, note)| {
                 let mut hasher = DefaultHasher::new();
                 (state::preview(note).is_empty(), at == 0, at == last).hash(&mut hasher);
                 Row {
@@ -64,7 +55,7 @@ impl Notes {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let look = *theme(cx);
-        let note = &self.notes[self.visible[row]];
+        let note = &self.notes[row];
         let id = note.id.clone();
         let target = SharedString::from(format!("saved-note-{id}"));
         let focus = minicode_ui::focus::tab_stop(target.clone(), window, cx);
@@ -153,9 +144,7 @@ impl Notes {
         div()
             .px(px(LIST_PAD))
             .when(row == 0, |shown| shown.pt(px(LIST_PAD)))
-            .when(row + 1 == self.visible.len(), |shown| {
-                shown.pb(px(LIST_PAD))
-            })
+            .when(row + 1 == self.notes.len(), |shown| shown.pb(px(LIST_PAD)))
             .child(shown)
             .into_any_element()
     }

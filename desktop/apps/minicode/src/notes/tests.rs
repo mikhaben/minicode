@@ -95,9 +95,7 @@ fn delete_uncertainty_blocks_autosave_even_after_switching_notes(cx: &mut TestAp
 }
 
 #[gpui::test]
-fn agent_refresh_preserves_dirty_content_and_filtering_keeps_the_selected_editor(
-    cx: &mut TestAppContext,
-) {
+fn agent_refresh_preserves_dirty_content_and_selection(cx: &mut TestAppContext) {
     let (notes, _runtime) = open(cx);
     notes.update(cx, |notes, cx| {
         let mut saved = note("one");
@@ -108,18 +106,8 @@ fn agent_refresh_preserves_dirty_content_and_filtering_keeps_the_selected_editor
             .body
             .update(cx, |body, cx| body.set_text("unsaved body", cx));
         notes.edited(cx);
-        notes.receive_list(vec![saved.clone(), note("two")], cx);
+        notes.receive_list(vec![saved, note("two")], cx);
         assert_eq!(notes.body.read(cx).text(), "unsaved body");
-        assert!(state::matches(&saved, "session-kit"));
-        notes
-            .query
-            .update(cx, |query, cx| query.set_text("no match", cx));
-        assert!(
-            notes
-                .notes
-                .iter()
-                .all(|note| !state::matches(note, "no match"))
-        );
         assert_eq!(notes.selected.as_deref(), Some("one"));
     });
 }
@@ -256,19 +244,20 @@ fn adding_a_note_to_chat_keeps_its_body_out_of_the_typed_message(cx: &mut TestAp
 }
 
 #[gpui::test]
-fn filtering_the_rendered_list_does_not_discard_the_open_editor(cx: &mut TestAppContext) {
+fn revealing_another_note_keeps_the_open_edits(cx: &mut TestAppContext) {
     let (notes, _runtime) = open(cx);
     let machine = notes.read_with(cx, |notes, _| notes.machine.clone());
     let (notes, cx) = cx.add_window_view(|_, cx| Notes::new(machine, None, Vec::new(), cx));
     notes.update_in(cx, |notes, window, cx| {
-        notes.receive_list(vec![note("one")], cx);
+        notes.receive_list(vec![note("one"), note("two")], cx);
         window.focus(&notes.body.focus_handle(cx), cx);
     });
     cx.simulate_input("# A decision\n\nKeep my draft");
-    notes.update_in(cx, |notes, window, cx| {
-        window.focus(&notes.query.focus_handle(cx), cx)
+    notes.update(cx, |notes, cx| {
+        notes.reveal_note("two".into(), cx);
+        assert_eq!(notes.selected.as_deref(), Some("two"));
+        notes.reveal_note("one".into(), cx);
     });
-    cx.simulate_input("no match");
     cx.run_until_parked();
     assert!(cx.debug_bounds("notes-view").is_some());
     assert!(cx.debug_bounds("note-detail").is_some());
@@ -279,7 +268,7 @@ fn filtering_the_rendered_list_does_not_discard_the_open_editor(cx: &mut TestApp
 }
 
 #[gpui::test]
-fn visible_note_controls_select_edit_filter_create_add_and_delete(cx: &mut TestAppContext) {
+fn visible_note_controls_select_edit_create_add_and_delete(cx: &mut TestAppContext) {
     use crate::settings::flow_tests::{Fixture, until};
     use crate::settings::view::control_tests::click;
     let fixture = Fixture::new(cx);
@@ -304,15 +293,6 @@ fn visible_note_controls_select_edit_filter_create_add_and_delete(cx: &mut TestA
         click(cx, title);
         notes.read_with(cx, |notes, _| assert_eq!(notes.selected.as_ref(), Some(id)));
     }
-    click(cx, "Filter notes");
-    cx.simulate_input("No matching saved note");
-    assert!(notes.read_with(cx, |notes, cx| {
-        notes
-            .notes
-            .iter()
-            .all(|note| !state::matches(note, notes.query.read(cx).text()))
-    }));
-    cx.simulate_keystrokes("cmd-a backspace");
     click(cx, "New note");
     until(cx, "created note selected", |cx| {
         !notes.read(cx).creating && notes.read(cx).notes.len() == titles.len() + 1
@@ -396,19 +376,16 @@ fn mounted(
 }
 
 #[gpui::test]
-fn enter_in_a_note_title_leaves_the_title_without_moving_typing_into_the_filter(
-    cx: &mut TestAppContext,
-) {
+fn enter_in_a_note_title_moves_focus_to_the_notes_page(cx: &mut TestAppContext) {
     use crate::settings::view::control_tests::click;
     let (notes, cx, _fixture) = mounted(cx);
     click(cx, "Note title");
     cx.simulate_keystrokes("enter");
     cx.simulate_input("typed after Enter");
     notes.read_with(cx, |notes, cx| {
-        assert_eq!(notes.query.read(cx).text(), "");
         assert!(!notes.title.read(cx).text().contains("typed after Enter"));
     });
-    assert!(cx.update(|window, cx| { !notes.read(cx).title.focus_handle(cx).is_focused(window) }));
+    assert!(cx.update(|window, cx| notes.read(cx).surface.is_focused(window)));
 }
 
 #[gpui::test]
@@ -426,7 +403,7 @@ fn dropped_note_images_return_focus_to_the_body(cx: &mut TestAppContext) {
             },
         );
     notes.update_in(cx, |notes, window, cx| {
-        window.focus(&notes.query.focus_handle(cx), cx);
+        window.focus(&notes.surface, cx);
         notes.add_images(vec![image.into()], cx);
     });
     until(cx, "the image is inserted", |cx| !notes.read(cx).image_busy);
@@ -464,7 +441,7 @@ fn the_composer_note_card_names_its_slug_and_source_project_and_removes_by_name(
 }
 
 #[gpui::test]
-fn many_notes_are_short_rows_that_follow_the_filter(cx: &mut TestAppContext) {
+fn many_notes_remain_short_rows_and_the_selected_result_is_revealed(cx: &mut TestAppContext) {
     let (notes, _runtime) = open(cx);
     let machine = notes.read_with(cx, |notes, _| notes.machine.clone());
     let (notes, cx) = cx.add_window_view(|_, cx| Notes::new(machine, None, Vec::new(), cx));
@@ -492,14 +469,22 @@ fn many_notes_are_short_rows_that_follow_the_filter(cx: &mut TestAppContext) {
         let tall = notes.read_with(cx, |notes, _| notes.rows.record_tall_rows());
         assert_eq!(tall, 0, "a note row from {item_ix} outgrew the list");
     }
-    notes.update_in(cx, |notes, window, cx| {
-        window.focus(&notes.query.focus_handle(cx), cx)
+    notes.update(cx, |notes, cx| {
+        notes.rows.state().scroll_to(gpui::ListOffset {
+            item_ix: 0,
+            offset_in_item: gpui::px(0.),
+        });
+        notes.reveal_note("n299".into(), cx);
     });
-    cx.simulate_input("Note 29");
     cx.run_until_parked();
-    assert_eq!(
-        notes.read_with(cx, |notes, _| notes.rows.state().item_count()),
-        11,
-        "Note 29 and Note 290 to 299 stay listed"
-    );
+    notes.read_with(cx, |notes, _| {
+        assert_eq!(notes.rows.state().item_count(), 300);
+        assert_eq!(notes.selected.as_deref(), Some("n299"));
+        let selected = notes
+            .notes
+            .iter()
+            .position(|note| note.id == "n299")
+            .expect("revealed note in the full list");
+        assert!(notes.rows.state().bounds_for_item(selected).is_some());
+    });
 }

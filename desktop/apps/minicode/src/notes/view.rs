@@ -11,6 +11,7 @@ use minicode_ui::type_scale::{LEADING_TIGHT, PX_12, PX_13, PX_20, TypeScaled};
 use minicode_ui::{Button, IconButton, theme};
 
 const TITLE_X: f32 = 12.;
+const HEADER: f32 = 40.;
 
 impl Notes {
     pub(super) fn relative(&self, at: i64) -> String {
@@ -25,9 +26,8 @@ impl Notes {
 
     fn list(&mut self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let look = *theme(cx);
-        let query = self.query.read(cx).text().to_owned();
-        self.sync_rows(&query);
-        let empty_list = self.visible.is_empty();
+        self.sync_rows();
+        let empty_list = self.notes.is_empty();
         let empty = if (self.error.is_some() || self.read_error.is_some()) && self.notes.is_empty()
         {
             self.error
@@ -36,8 +36,6 @@ impl Notes {
                 .unwrap_or_default()
         } else if self.loading {
             "Loading notes…".into()
-        } else if !query.trim().is_empty() {
-            "No matching notes".into()
         } else {
             "No notes yet. Save a turn from the transcript, or create one here.".into()
         };
@@ -53,37 +51,50 @@ impl Notes {
             .border_color(look.stroke_separator)
             .child(
                 div()
-                    .h(px(36.))
-                    .flex_shrink_0()
-                    .px_2()
+                    .debug_selector(|| "notes-sidebar-titlebar".to_owned())
                     .flex()
+                    .flex_none()
+                    .h(px(HEADER))
                     .items_center()
-                    .gap_1()
+                    .gap_2()
+                    .pl(px(TITLE_X + self.title_inset))
+                    .pr_2()
                     .border_b_1()
                     .border_color(look.stroke_separator)
+                    .titlebar_drag()
                     .child(
                         div()
-                            .relative()
-                            .flex()
+                            .debug_selector(|| "page-title".to_owned())
                             .flex_1()
                             .min_w_0()
-                            .h(px(28.))
-                            .items_center()
-                            .pl(px(28.))
-                            .pr_2()
-                            .text_step(PX_12)
-                            .child(div().absolute().left_2().child(Icon::new(
-                                HugeIcon::Search,
-                                px(12.),
-                                look.text.opacity(0.5),
-                            )))
-                            .child(self.query.clone()),
+                            .truncate()
+                            .text_step(PX_13)
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child("Notes"),
                     )
                     .child(
-                        IconButton::new("create-note", HugeIcon::Plus, px(14.), "New note")
-                            .disabled(self.creating)
-                            .on_click(cx.listener(|notes, _, _, cx| notes.create(cx))),
+                        div().outside_titlebar_drag().child(
+                            IconButton::new("create-note", HugeIcon::Plus, px(14.), "New note")
+                                .disabled(self.creating)
+                                .on_click(cx.listener(|notes, _, _, cx| notes.create(cx))),
+                        ),
                     ),
+            )
+            .children(
+                self.error
+                    .clone()
+                    .or_else(|| self.read_error.clone())
+                    .filter(|_| !empty_list)
+                    .map(|error| {
+                        div()
+                            .id("notes-read-error")
+                            .role(Role::Alert)
+                            .text_step(PX_12)
+                            .text_color(look.failed)
+                            .px_3()
+                            .py_2()
+                            .child(error)
+                    }),
             )
             .child(
                 div()
@@ -118,7 +129,7 @@ impl Notes {
                     .id("resize-notes-list")
                     .named(Role::Splitter, "Resize notes list")
                     .absolute()
-                    .top_0()
+                    .top(px(HEADER))
                     .bottom_0()
                     .right(px(-3.))
                     .w(px(6.))
@@ -395,7 +406,6 @@ impl Render for Notes {
             .named(Role::Region, "Notes")
             .size_full()
             .flex()
-            .flex_col()
             .text_color(look.text)
             .capture_key_down(cx.listener(|notes, event: &gpui::KeyDownEvent, _, cx| {
                 if event.keystroke.key == "escape" {
@@ -425,52 +435,7 @@ impl Render for Notes {
                 MouseButton::Left,
                 cx.listener(|notes, _, _, _| notes.resize = None),
             )
-            .child(
-                div()
-                    .h(px(40.))
-                    .flex_shrink_0()
-                    .flex()
-                    .items_center()
-                    .pr_3()
-                    .border_b_1()
-                    .border_color(look.stroke_separator)
-                    .titlebar_drag()
-                    .text_step(PX_13)
-                    .child(
-                        div()
-                            .debug_selector(|| "page-title".to_owned())
-                            .flex()
-                            .items_center()
-                            .gap_2()
-                            .ml(px(TITLE_X + self.title_inset))
-                            .child(Icon::new(HugeIcon::File, px(14.), look.text_tertiary))
-                            .child("Notes"),
-                    ),
-            )
-            .children(
-                self.error
-                    .clone()
-                    .or_else(|| self.read_error.clone())
-                    .filter(|_| !self.notes.is_empty())
-                    .map(|error| {
-                        div()
-                            .id("notes-read-error")
-                            .role(Role::Alert)
-                            .text_step(PX_12)
-                            .text_color(look.failed)
-                            .px_3()
-                            .py_2()
-                            .child(error)
-                    }),
-            )
-            .child(
-                div()
-                    .flex_1()
-                    .min_h_0()
-                    .min_w_0()
-                    .flex()
-                    .child(list)
-                    .child(detail),
-            )
+            .child(list)
+            .child(detail)
     }
 }

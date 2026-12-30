@@ -324,6 +324,47 @@ fn outcome_summary(outcome: &JobOutcome) -> (String, AgentMessageStatus) {
     }
 }
 
+fn user_stop_body(notice: &JobResultNotice<'_>, machine: &str) -> String {
+    let title = notice.title;
+    match (notice.outcome, notice.duration_ms) {
+        (JobOutcome::Lost { message }, _) => format!(
+            "The user asked to stop job `{title}` on {machine}. Its result was lost: {message}"
+        ),
+        (_, Some(ms)) => format!(
+            "The user stopped job `{title}` on {machine} after {}s.",
+            ms / 1000
+        ),
+        (_, None) => {
+            format!("The user cancelled job `{title}` on {machine} before it started.")
+        }
+    }
+}
+
+fn remote_result_body(notice: &JobResultNotice<'_>, machine: &str, outcome_text: &str) -> String {
+    let JobResultNotice { title, job_id, .. } = notice;
+    let duration = notice
+        .duration_ms
+        .map(|ms| format!("{}s", ms / 1000))
+        .unwrap_or_else(|| "unknown".to_owned());
+    let commit_text = notice
+        .commit
+        .map(|sha| &sha[..sha.len().min(12)])
+        .unwrap_or("unknown");
+    let mut body = format!(
+        "Remote job `{title}` on {machine} finished: {outcome_text} (commit {commit_text}, duration {duration}). Inspect output with `minicode-cli jobs logs {job_id} --tail 40`."
+    );
+    if !notice.missing_files.is_empty() {
+        let capped = minicode_jobs::policy::cap_file_warnings(notice.missing_files);
+        body.push_str("\nMissing collected files:\n");
+        for warning in &capped {
+            body.push_str("- ");
+            body.push_str(warning);
+            body.push('\n');
+        }
+    }
+    body
+}
+
 impl ResultDelivery for DaemonResultDelivery {
     fn job_ended<'a>(
         &'a self,
@@ -332,11 +373,15 @@ impl ResultDelivery for DaemonResultDelivery {
         let session_id = notice.session_id.to_owned();
         let job_id = notice.job_id.to_owned();
         let title = notice.title.to_owned();
-        let machine = notice.machine.to_owned();
-        let outcome = notice.outcome.clone();
-        let commit = notice.commit.map(str::to_owned);
-        let duration_ms = notice.duration_ms;
-        let missing_files = notice.missing_files.to_vec();
+        let machine = notice
+            .machine
+            .map_or_else(minicode_platform::host_name, str::to_owned);
+        let (outcome_text, status) = outcome_summary(notice.outcome);
+        let body = if notice.user_stopped {
+            user_stop_body(&notice, &machine)
+        } else {
+            remote_result_body(&notice, &machine, &outcome_text)
+        };
         let app = notice.app;
         async move {
             let Some(summary) = self
@@ -348,26 +393,6 @@ impl ResultDelivery for DaemonResultDelivery {
             };
             if summary.archived {
                 return Ok(());
-            }
-            let (outcome_text, status) = outcome_summary(&outcome);
-            let duration = duration_ms
-                .map(|ms| format!("{}s", ms / 1000))
-                .unwrap_or_else(|| "unknown".to_owned());
-            let commit_text = commit
-                .as_deref()
-                .map(|sha| &sha[..sha.len().min(12)])
-                .unwrap_or("unknown");
-            let mut body = format!(
-                "Remote job `{title}` on {machine} finished: {outcome_text} (commit {commit_text}, duration {duration}). Inspect output with `minicode-cli jobs logs {job_id} --tail 40`."
-            );
-            if !missing_files.is_empty() {
-                let capped = minicode_jobs::policy::cap_file_warnings(&missing_files);
-                body.push_str("\nMissing collected files:\n");
-                for warning in &capped {
-                    body.push_str("- ");
-                    body.push_str(warning);
-                    body.push('\n');
-                }
             }
             let message = AgentMessage {
                 version: 1,
@@ -394,7 +419,11 @@ impl ResultDelivery for DaemonResultDelivery {
                 messages: vec![message],
                 ..CommandContext::system(CommandId(format!("job-result:{job_id}")), app)
             };
-            match self.sessions.command(SessionsQueue::NAME, params, sent).await {
+            match self
+                .sessions
+                .command(SessionsQueue::NAME, params, sent)
+                .await
+            {
                 Ok(_) => Ok(()),
                 Err(error) if error.code == ErrorCode::NotFound => Ok(()),
                 Err(error)

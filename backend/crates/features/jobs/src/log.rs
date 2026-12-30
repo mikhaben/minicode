@@ -37,6 +37,12 @@ pub struct LogTail {
     pub total_bytes: u64,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LogAppend {
+    Stored { total_bytes: u64 },
+    Gap { total_bytes: u64 },
+}
+
 pub struct JobLog {
     dir: PathBuf,
     segment_limit: u64,
@@ -88,6 +94,16 @@ impl JobLog {
         Ok(self.load_meta()?.total_bytes())
     }
 
+    pub fn append_at(&self, offset: u64, data: &[u8]) -> io::Result<LogAppend> {
+        let total_bytes = self.total_bytes()?;
+        let Some(stored) = total_bytes.checked_sub(offset) else {
+            return Ok(LogAppend::Gap { total_bytes });
+        };
+        let stored = usize::try_from(stored).map_or(data.len(), |known| known.min(data.len()));
+        let total_bytes = self.append(&data[stored..])?;
+        Ok(LogAppend::Stored { total_bytes })
+    }
+
     pub fn append(&self, mut data: &[u8]) -> io::Result<u64> {
         if data.is_empty() {
             return self.total_bytes();
@@ -103,6 +119,7 @@ impl JobLog {
                 .create(true)
                 .append(true)
                 .open(self.seg1_path())?;
+            file.set_len(meta.seg1_len)?;
             file.write_all(&data[..take])?;
             meta.seg1_len += take as u64;
             data = &data[take..];
@@ -173,7 +190,7 @@ impl JobLog {
         meta.seg0_len = meta.seg1_len;
         meta.seg1_len = 0;
         meta.generation = meta.generation.saturating_add(1);
-        Ok(())
+        self.save_meta(meta)
     }
 
     pub fn read_from(&self, requested_offset: u64, max_bytes: usize) -> io::Result<LogSlice> {
@@ -279,6 +296,47 @@ fn read_range(path: &Path, start: u64, len: usize, out: &mut Vec<u8>) -> io::Res
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_line_limit_reports_a_partial_tail_even_below_the_byte_cap() {
+        let dir = tempfile::tempdir().unwrap();
+        let log = JobLog::open(dir.path().to_path_buf()).unwrap();
+        log.append(&b"x\n".repeat(201)).unwrap();
+        let tail = log.read_tail(200, LOG_TAIL_CAP_BYTES).unwrap();
+        assert_eq!(tail.text.lines().count(), 200);
+        assert!(tail.truncated);
+        assert!(!log.read_tail(201, LOG_TAIL_CAP_BYTES).unwrap().truncated);
+    }
+
+    #[test]
+    fn a_chunk_sent_again_is_stored_once_and_a_gap_is_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        let log = JobLog::with_limit(dir.path().to_path_buf(), 16).unwrap();
+        let stored = |total_bytes| LogAppend::Stored { total_bytes };
+        assert_eq!(log.append_at(0, b"first ").unwrap(), stored(6));
+        assert_eq!(log.append_at(0, b"first ").unwrap(), stored(6));
+        assert_eq!(log.append_at(6, b"second").unwrap(), stored(12));
+        assert_eq!(
+            log.append_at(20, b"third").unwrap(),
+            LogAppend::Gap { total_bytes: 12 }
+        );
+        assert_eq!(log.read_from(0, 64).unwrap().bytes, b"first second");
+    }
+
+    #[test]
+    fn bytes_left_by_an_unfinished_append_never_reach_a_reader() {
+        let dir = tempfile::tempdir().unwrap();
+        let log = JobLog::with_limit(dir.path().to_path_buf(), 64).unwrap();
+        log.append(b"kept ").unwrap();
+        OpenOptions::new()
+            .append(true)
+            .open(log.seg1_path())
+            .unwrap()
+            .write_all(b"torn")
+            .unwrap();
+        log.append(b"next").unwrap();
+        assert_eq!(log.read_from(0, 64).unwrap().bytes, b"kept next");
+    }
 
     #[test]
     fn rotating_two_segments_reports_dropped_bytes_and_caps_tail() {

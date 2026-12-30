@@ -8,6 +8,7 @@ pub const UPLOAD_IDLE_TIMEOUT: Duration = Duration::from_secs(10 * 60);
 pub const MIRROR_KEEP_COMMITS: usize = 20;
 pub const SOURCE_HAVE_LIMIT: usize = 200;
 pub const LOG_SEGMENT_BYTES: u64 = 32 * 1024 * 1024;
+pub const LOG_APPEND_BYTES: usize = 256 * 1024;
 pub const LOG_TAIL_CAP_BYTES: usize = 16 * 1024;
 pub const JOB_FILES_BYTES: u64 = 256 * 1024 * 1024;
 pub const JOB_FILES_COUNT: usize = 20_000;

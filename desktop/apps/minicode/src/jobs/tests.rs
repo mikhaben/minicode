@@ -239,14 +239,13 @@ fn opening_a_job_during_loading_reveals_its_machine_and_local_jobs_request_captu
         view.apply_active_state(jobs, cx);
         cx.notify();
     });
-    assert_eq!(
-        view.read(cx).scope,
-        MachineScope::One(Some("env-build".into())),
-    );
-    assert_eq!(
-        view.read(cx).selected_job().map(|job| job.id.as_str()),
-        Some("job-run-remote")
-    );
+    view.read_with(cx, |view, _| {
+        assert_eq!(view.scope, MachineScope::One(Some("env-build".into())));
+        assert_eq!(
+            view.selected_job().map(|job| job.id.as_str()),
+            Some("job-run-remote")
+        );
+    });
     minicode_ui::settled::bounds(cx, "jobs-row-job-run-remote");
     assert!(cx.debug_bounds("jobs-row-job-wait-local").is_none());
 

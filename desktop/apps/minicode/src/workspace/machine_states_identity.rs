@@ -348,6 +348,47 @@ mod tests {
     }
 
     #[gpui::test]
+    fn jobs_labels_use_the_saved_ssh_identity_and_find_peer_only_machines(cx: &mut TestAppContext) {
+        let fixture = Fixture::new(cx);
+        let (services, _) = fixture.services(cx);
+        services.peers.update(cx, |peers, cx| {
+            peers.rows.push(minicode_connection::peers::Peer {
+                device_id: "synthetic-peer-device".into(),
+                environment_id: "synthetic-peer-only".into(),
+                name: "Paired device".into(),
+                base_url: "https://synthetic.invalid".into(),
+                state: "paired".into(),
+            });
+            cx.notify();
+        });
+        fixture.workspace().update(cx, |workspace, _| {
+            workspace.machine_rows.push(
+                serde_json::from_value(serde_json::json!({
+                    "id": "synthetic-ssh-entry",
+                    "environmentId": "synthetic-ssh",
+                    "name": "SSH alias",
+                    "ssh": { "target": "synthetic@invalid" },
+                    "target": "linux-x64",
+                    "createdAt": 0,
+                    "connection": "offline"
+                }))
+                .expect("synthetic SSH machine"),
+            );
+            workspace.machine_states.identities.saved = Some(saved_names(Some(
+                r#"{"synthetic-ssh":{"identityName":"Named SSH host"},"synthetic-peer-only":{"hostName":"peer.local"}}"#,
+            )));
+            assert_eq!(
+                workspace.jobs_machine_identity(Some("synthetic-ssh")).0.as_deref(),
+                Some("Named SSH host"),
+            );
+            assert_eq!(
+                workspace.jobs_machine_identity(Some("synthetic-peer-only")).0.as_deref(),
+                Some("peer.local"),
+            );
+        });
+    }
+
+    #[gpui::test]
     fn a_live_machine_identity_updates_the_rail_and_the_device_cache(cx: &mut TestAppContext) {
         let fixture = Fixture::new(cx);
         let faults = fixture.faults();

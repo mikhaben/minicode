@@ -115,8 +115,10 @@ export function canStopJob(job: Job): boolean {
   return job.status !== "ended";
 }
 
-export function localJobOutputNotice(job: Job): string | null {
-  return job.role === "local" ? "Output is in the session that started this job." : null;
+export function emptyJobLogText(job: Job): string {
+  return job.role === "local" && job.status === "ended"
+    ? "No output captured."
+    : "No output yet.";
 }
 
 export function remoteChildStateLabel(state: RemoteChildState): string {

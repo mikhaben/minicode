@@ -158,9 +158,8 @@ impl JobsService {
         outcome: JobOutcome,
     ) -> Result<(JobRecord, bool), BackendError> {
         let now = self.clock.now_ms();
-        let (record, recorded, pruned) =
-            self.store.mark_ended(job_id, outcome.clone(), now).await?;
-        self.apply_ended_side_effects(job_id, outcome, recorded, pruned)
+        let (record, recorded, pruned) = self.store.mark_ended(job_id, outcome, now).await?;
+        self.apply_ended_side_effects(&record, recorded, pruned)
             .await?;
         Ok((record, recorded))
     }
@@ -171,11 +170,8 @@ impl JobsService {
         outcome: JobOutcome,
     ) -> Result<(JobRecord, bool), BackendError> {
         let now = self.clock.now_ms();
-        let (record, recorded, pruned) = self
-            .store
-            .end_if_waiting(job_id, outcome.clone(), now)
-            .await?;
-        self.apply_ended_side_effects(job_id, outcome, recorded, pruned)
+        let (record, recorded, pruned) = self.store.end_if_waiting(job_id, outcome, now).await?;
+        self.apply_ended_side_effects(&record, recorded, pruned)
             .await?;
         Ok((record, recorded))
     }
@@ -188,30 +184,35 @@ impl JobsService {
         let now = self.clock.now_ms();
         let (record, recorded, pruned) = self
             .store
-            .end_if_waiting_or_starting(job_id, outcome.clone(), now)
+            .end_if_waiting_or_starting(job_id, outcome, now)
             .await?;
-        self.apply_ended_side_effects(job_id, outcome, recorded, pruned)
+        self.apply_ended_side_effects(&record, recorded, pruned)
             .await?;
         Ok((record, recorded))
     }
 
     async fn apply_ended_side_effects(
         &self,
-        job_id: &str,
-        outcome: JobOutcome,
+        record: &JobRecord,
         recorded: bool,
         pruned: Vec<String>,
     ) -> Result<(), BackendError> {
         self.remove_pruned_artifacts(&pruned);
         if recorded {
+            let job_id = record.id.as_str();
             let mut live = self.live.lock().await;
             live.leases.remove(job_id);
             live.disconnected_since.remove(job_id);
             live.abandoned_since.remove(job_id);
             live.pending_reconnect_on_boot.remove(job_id);
+            live.log_writers.remove(job_id);
             self.sync_awake_guard(&mut live);
             if let Some(entry) = live.followers.get(job_id) {
-                let _ = entry.tx.send(JobFollowEvent::Ended { outcome });
+                if let Some(outcome) = record.state.outcome() {
+                    let _ = entry.tx.send(JobFollowEvent::Ended {
+                        outcome: outcome.clone(),
+                    });
+                }
                 if entry.subscribers == 0 {
                     live.followers.remove(job_id);
                 }
@@ -220,6 +221,9 @@ impl JobsService {
                 let _ = tx.send(u64::MAX);
             }
             drop(live);
+            if !record.delivered {
+                self.spawn_stop_notice(record.id.clone());
+            }
             self.schedule_local().await?;
         }
         Ok(())

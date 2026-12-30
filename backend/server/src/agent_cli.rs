@@ -52,6 +52,11 @@ pub fn main(args: Vec<OsString>) -> ExitCode {
     {
         return ExitCode::from(minicode_platform::process::held::run_held(&args[1..]));
     }
+    if args.first().and_then(|arg| arg.to_str())
+        == Some(minicode_platform::process::relay::RELAY_ARG)
+    {
+        return ExitCode::from(minicode_platform::process::relay::run_relay());
+    }
     if args.first().and_then(|arg| arg.to_str()) == Some("jobs") {
         return jobs::main(args[1..].to_vec());
     }
