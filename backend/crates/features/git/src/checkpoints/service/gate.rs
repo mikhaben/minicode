@@ -932,3 +932,7 @@ impl Inner {
         )))
     }
 }
+
+#[cfg(test)]
+#[path = "gate_tests.rs"]
+mod tests;
