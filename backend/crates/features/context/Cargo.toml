@@ -31,4 +31,5 @@ uuid.workspace = true
 
 [dev-dependencies]
 minicode-integrations.workspace = true
+minicode-testkit.workspace = true
 tempfile.workspace = true

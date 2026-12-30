@@ -595,6 +595,7 @@ mod tests {
     use minicode_platform::store::ModuleSchema;
     use minicode_runtime::backend::SCHEMA as BACKEND_SCHEMA;
     use minicode_runtime::backend::blobs::Blobs;
+    use minicode_testkit::sandbox::rooted;
 
     struct Rig {
         dir: tempfile::TempDir,
@@ -677,35 +678,46 @@ mod tests {
             .collect()
     }
 
-    #[tokio::test]
-    async fn an_oversized_note_body_or_image_is_refused_naming_the_limit() {
-        let rig = rig();
-        let sized = |bytes: usize| NoteUpsert {
-            body: "b".repeat(bytes),
-            ..note("n1", "Notes")
-        };
-        rig.notes.upsert(sized(1_000_000)).await.unwrap();
-        let error = rig.notes.upsert(sized(1_000_001)).await.unwrap_err();
-        assert_eq!(error.code, ErrorCode::LimitExceeded);
-        assert_eq!(
-            error.message,
-            "the note body is too long: note_body_bytes=1000000, asked for 1000001"
-        );
+    #[test]
+    fn an_oversized_note_body_or_image_is_refused_naming_the_limit() {
+        rooted(
+            "notes::tests::an_oversized_note_body_or_image_is_refused_naming_the_limit",
+            |_| {
+                let runtime = tokio::runtime::Builder::new_current_thread()
+                    .enable_all()
+                    .build()
+                    .unwrap();
+                runtime.block_on(async {
+                    let rig = rig();
+                    let sized = |bytes: usize| NoteUpsert {
+                        body: "b".repeat(bytes),
+                        ..note("n1", "Notes")
+                    };
+                    rig.notes.upsert(sized(1_000_000)).await.unwrap();
+                    let error = rig.notes.upsert(sized(1_000_001)).await.unwrap_err();
+                    assert_eq!(error.code, ErrorCode::LimitExceeded);
+                    assert_eq!(
+                        error.message,
+                        "the note body is too long: note_body_bytes=1000000, asked for 1000001"
+                    );
 
-        let image = rig.dir.path().join("home/big.png");
-        std::fs::write(&image, vec![0_u8; 20 * 1024 * 1024 + 1]).unwrap();
-        let error = rig
-            .notes
-            .save_image(
-                "n1",
-                ImageSource::Path(image.to_string_lossy().into_owned()),
-            )
-            .await
-            .unwrap_err();
-        assert_eq!(error.code, ErrorCode::LimitExceeded);
-        assert_eq!(
-            error.message,
-            "the image is too large: note_image_bytes=20971520, asked for 20971521"
+                    let image = rig.dir.path().join("home/big.png");
+                    std::fs::write(&image, vec![0_u8; 20 * 1024 * 1024 + 1]).unwrap();
+                    let error = rig
+                        .notes
+                        .save_image(
+                            "n1",
+                            ImageSource::Path(image.to_string_lossy().into_owned()),
+                        )
+                        .await
+                        .unwrap_err();
+                    assert_eq!(error.code, ErrorCode::LimitExceeded);
+                    assert_eq!(
+                        error.message,
+                        "the image is too large: note_image_bytes=20971520, asked for 20971521"
+                    );
+                });
+            },
         );
     }
 

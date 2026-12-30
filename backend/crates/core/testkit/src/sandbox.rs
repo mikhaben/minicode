@@ -117,3 +117,25 @@ impl Sandbox {
         command
     }
 }
+
+const ROOTED_ENV: &str = "MINICODE_TEST_ROOTED";
+
+pub fn rooted(test: &str, run: impl FnOnce(&Path)) {
+    if std::env::var_os(ROOTED_ENV).is_some() {
+        run(&minicode_kernel::testing::test_root().expect("the child's test root"));
+        return;
+    }
+    let sandbox = Sandbox::new();
+    let output = sandbox
+        .command(std::env::current_exe().expect("the test binary"))
+        .args(["--exact", test, "--nocapture"])
+        .env(ROOTED_ENV, "1")
+        .output()
+        .expect("run the test in its own root");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        output.status.success() && stdout.contains("1 passed"),
+        "{stdout}\n{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}

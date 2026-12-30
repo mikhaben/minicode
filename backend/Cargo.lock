@@ -1462,6 +1462,7 @@ dependencies = [
  "minicode-protocol",
  "minicode-runtime",
  "minicode-sessions",
+ "minicode-testkit",
  "rusqlite",
  "serde_json",
  "tempfile",
