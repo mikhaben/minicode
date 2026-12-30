@@ -353,3 +353,108 @@ fn null_cache_counters_do_not_report_zero_cache_hit_while_explicit_zero_does() {
         .expect("usage with explicit zero cache read");
     assert_eq!(zero_metrics.cache_hit_percent, Some(0.0));
 }
+
+#[test]
+fn per_model_effort_comes_from_available_models_and_omits_models_without_levels() {
+    let mut config = SessionConfig::read(&json!({
+        "sessionId": "s1",
+        "models": {
+            "currentModelId": "model-alpha-xhigh",
+            "availableModels": [
+                {"modelId": "model-alpha-high", "name": "Alpha (High)"},
+                {"modelId": "model-alpha-xhigh", "name": "Alpha (XHigh)"},
+                {"modelId": "model-alpha-medium", "name": "Alpha (Medium)"},
+                {"modelId": "model-alpha-low", "name": "Alpha (Low)"},
+                {"modelId": "model-beta-medium", "name": "Beta (Medium)"},
+                {"modelId": "model-beta-high", "name": "Beta (High)"},
+                {"modelId": "model-beta-low", "name": "Beta (Low)"},
+                {"modelId": "model-orchestrator-alpha", "name": "Orchestrator (Alpha)"},
+                {"modelId": "model-orchestrator", "name": "Orchestrator (Beta)"}
+            ]
+        },
+        "configOptions": [
+            {
+                "id": "model",
+                "name": "Model",
+                "category": "model",
+                "type": "select",
+                "currentValue": "model-alpha",
+                "options": [
+                    {"value": "model-alpha", "name": "Alpha"},
+                    {"value": "model-beta", "name": "Beta"},
+                    {"value": "model-orchestrator-alpha", "name": "Orchestrator (Alpha)"},
+                    {"value": "model-orchestrator", "name": "Orchestrator (Beta)"}
+                ]
+            },
+            {
+                "id": "thought_level",
+                "name": "Thinking Level",
+                "category": "thought_level",
+                "type": "select",
+                "currentValue": "xhigh",
+                "options": [
+                    {"value": "low", "name": "Low"},
+                    {"value": "medium", "name": "Medium"},
+                    {"value": "high", "name": "High"},
+                    {"value": "xhigh", "name": "Extra"}
+                ]
+            }
+        ]
+    }));
+
+    let check = |models: &[ModelInfo]| {
+        let find = |id: &str| models.iter().find(|m| m.id == id).expect(id);
+        let alpha = &find("model-alpha").settings[0];
+        let alpha_vals: Vec<&str> = alpha.options.iter().map(|c| c.value.as_str()).collect();
+        let alpha_labels: Vec<&str> = alpha.options.iter().map(|c| c.label.as_str()).collect();
+        assert_eq!(alpha_vals, ["low", "medium", "high", "xhigh"]);
+        assert_eq!(alpha_labels, ["Low", "Medium", "High", "Extra"]);
+        assert_eq!(alpha.default, "xhigh");
+
+        let beta = &find("model-beta").settings[0];
+        let beta_vals: Vec<&str> = beta.options.iter().map(|c| c.value.as_str()).collect();
+        assert_eq!(beta_vals, ["low", "medium", "high"]);
+        assert!(
+            beta_vals.contains(&beta.default.as_str()),
+            "beta default {:?} must be offered by beta",
+            beta.default
+        );
+
+        assert!(find("model-orchestrator-alpha").settings.is_empty());
+        assert!(find("model-orchestrator").settings.is_empty());
+    };
+
+    check(&config.catalog());
+
+    config.absorb(&json!({
+        "configOptions": [
+            {
+                "id": "model",
+                "name": "Model",
+                "category": "model",
+                "type": "select",
+                "currentValue": "model-alpha",
+                "options": [
+                    {"value": "model-alpha", "name": "Alpha"},
+                    {"value": "model-beta", "name": "Beta"},
+                    {"value": "model-orchestrator-alpha", "name": "Orchestrator (Alpha)"},
+                    {"value": "model-orchestrator", "name": "Orchestrator (Beta)"}
+                ]
+            },
+            {
+                "id": "thought_level",
+                "name": "Thinking Level",
+                "category": "thought_level",
+                "type": "select",
+                "currentValue": "xhigh",
+                "options": [
+                    {"value": "low", "name": "Low"},
+                    {"value": "medium", "name": "Medium"},
+                    {"value": "high", "name": "High"},
+                    {"value": "xhigh", "name": "Extra"}
+                ]
+            }
+        ]
+    }));
+    check(&config.catalog());
+}
