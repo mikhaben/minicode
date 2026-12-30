@@ -10,6 +10,7 @@ impl SettingsView {
                 || part.starts_with("edit-")
                 || part.starts_with("connect-")
                 || *part == "ssh-setup"
+                || *part == "allow-agents"
         });
         if let Some(panel) = self.panel.clone()
             && let Ok(page) = panel.downcast::<MachinesPage>()
@@ -69,6 +70,10 @@ mod tests {
         for (fixture, name) in [
             ("running,mixed,devices", "synthetic-ssh-refused"),
             ("running,mixed,devices,add-ssh", "synthetic-add-ssh"),
+            (
+                "running,mixed,devices,allow-agents",
+                "synthetic-allow-agents",
+            ),
             ("running,mixed,devices,paired", "synthetic-paired-device"),
         ] {
             capture.app().update(|cx| {
@@ -162,8 +167,7 @@ mod tests {
             "paired",
             "add-ssh",
             "ssh-setup",
-            "add-link",
-            "confirm-link",
+            "allow-agents",
             "confirm-restart",
             "confirm-stop",
             "confirm-update",
@@ -171,7 +175,6 @@ mod tests {
             "confirm-disconnect-machine",
             "edit-machine",
             "edit-hub",
-            "connect-link",
             "connect-ssh",
         ] {
             view.update(cx, |view, cx| {

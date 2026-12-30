@@ -127,7 +127,7 @@ A phone probes its paired daemon on foreground return or a network-path change; 
 
 ## Remote job consents
 
-On the Connections / Machines page, each machine exposes **Accept jobs**, **Slots**, **Accept agents**, **Agent limit** (1 to 8, default 1), **Allowed projects** (for remote machines, showing the machine-local files path beside each allowed project), and a live list of its active and recent jobs with **Stop**. Both **Accept jobs** and **Accept agents** default off. Setting up a remote machine notes that the user installs and signs in to coding-agent harnesses on that machine themselves — Minicode copies no login, skill or setting. See [Jobs](jobs.md#setting-up-another-mac-to-run-remote-jobs-and-subagents) for the full remote-machine setup checklist.
+On the Connections / Machines page, each machine exposes **Accept jobs**, **Slots**, **Accept agents**, **Agent limit** (1 to 8, default 1), **Allowed projects** (for remote machines, showing the machine-local files path beside each allowed project), and a live list of its active and recent jobs with **Stop**. Both **Accept jobs** and **Accept agents** default off. The Mac app adds machines over SSH only; a finished setup asks whether agents on this Mac may use the new machine, and **Yes** turns on both consents and allows every current local project ([allow_agents](../../desktop/apps/minicode/src/settings/machines/allow_agents.rs)). Setting up a remote machine notes that the user installs and signs in to coding-agent harnesses on that machine themselves — Minicode copies no login, skill or setting. See [Jobs](jobs.md#setting-up-another-machine-to-run-remote-jobs-and-subagents) for the full remote-machine setup checklist.
 
 ## Resuming what a client already holds
 

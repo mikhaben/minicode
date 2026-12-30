@@ -24,11 +24,10 @@ pub(super) enum Selected {
     Peer(String),
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum AddKind {
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) enum AddStep {
     Ssh,
-    Link,
-    ConfirmLink,
+    AllowAgents { machine_id: String },
 }
 
 pub struct PairRequested;
@@ -172,7 +171,7 @@ impl MachinesPage {
         if pair {
             cx.emit(PairRequested);
         } else {
-            self.adding = Some(AddKind::Ssh);
+            self.adding = Some(AddStep::Ssh);
             self.setup_state = None;
             self.error = None;
             window.focus(&self.target.focus_handle(cx), cx);
@@ -959,8 +958,8 @@ mod tests {
         cx.simulate_click(add.center(), Modifiers::none());
         cx.run_until_parked();
         assert_eq!(
-            page.read_with(cx, |page, _| page.adding),
-            Some(super::AddKind::Ssh)
+            page.read_with(cx, |page, _| page.adding.clone()),
+            Some(super::AddStep::Ssh)
         );
         page.update(cx, |page, cx| {
             page.adding = None;

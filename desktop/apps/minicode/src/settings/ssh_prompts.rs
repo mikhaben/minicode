@@ -218,7 +218,7 @@ impl SshPrompts {
             });
     }
 
-    fn answer(&mut self, answer: Option<String>, cx: &mut Context<Self>) {
+    pub(super) fn answer(&mut self, answer: Option<String>, cx: &mut Context<Self>) {
         self.expire(cx);
         let Some(prompt) = self.queue.front() else {
             return;

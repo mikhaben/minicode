@@ -83,8 +83,8 @@ fn connections_visible_nodes_actions_and_add_rows_open_their_real_targets(cx: &m
     assert!(paired.get());
     click(cx, "Add a machine");
     assert_eq!(
-        page.read_with(cx, |page, _| page.adding),
-        Some(topology::AddKind::Ssh)
+        page.read_with(cx, |page, _| page.adding.clone()),
+        Some(topology::AddStep::Ssh)
     );
 }
 
@@ -107,36 +107,6 @@ fn a_paired_device_shows_its_app_and_its_pencil_opens_edit(cx: &mut TestAppConte
             .as_deref(),
         Some("d1")
     );
-}
-
-#[gpui::test]
-fn a_refused_pairing_returns_to_the_editable_link_with_its_draft_and_error(
-    cx: &mut TestAppContext,
-) {
-    let fixture = Fixture::new(cx);
-    let (_services, _store) = fixture.services(cx);
-    let link = fixture.refused_pairing_link();
-    let (page, cx) = cx.add_window_view(|window, cx| {
-        window.activate_window();
-        let mut page = MachinesPage::new(fixture.machine.clone(), cx);
-        page.adding = Some(topology::AddKind::Link);
-        page.link
-            .update(cx, |field, cx| field.set_text(link.clone(), cx));
-        page
-    });
-    cx.simulate_a11y_activation();
-    click(cx, "Continue");
-    click(cx, "Pair");
-    crate::settings::flow_tests::until(cx, "pairing refusal returns to input", |cx| {
-        let page = page.read(cx);
-        !page.busy && page.adding == Some(topology::AddKind::Link) && page.error.is_some()
-    });
-    assert_eq!(
-        page.read_with(cx, |page, cx| page.link.read(cx).text().to_owned()),
-        link
-    );
-    click(cx, "Cancel");
-    assert!(page.read_with(cx, |page, _| page.adding.is_none()));
 }
 
 #[gpui::test]
@@ -223,6 +193,16 @@ fn a_peer_retry_click_redials_its_link_and_history_is_visible(cx: &mut TestAppCo
     });
     cx.run_until_parked();
     assert!(cx.debug_bounds("paired-machines-problem").is_some());
+    services.peers.update(cx, |peers, cx| {
+        peers.rows[0].state = "disconnected".into();
+        cx.notify();
+    });
+    click(cx, "Connect");
+    page.read_with(cx, |page, cx| {
+        assert_eq!(page.adding, Some(topology::AddStep::Ssh));
+        assert_eq!(page.target.read(cx).text(), "synthetic.invalid");
+        assert_eq!(page.name.read(cx).text(), "Peer fixture");
+    });
 }
 
 fn synthetic_ssh(connection: &str, problem: Option<&str>) -> Machine {
@@ -297,32 +277,16 @@ fn connect_on_a_disconnected_ssh_machine_connects_it_without_a_setup_dialog(
 }
 
 #[gpui::test]
-fn enter_submits_the_pairing_link_and_identity_forms_and_cancel_closes_them(
-    cx: &mut TestAppContext,
-) {
+fn cancel_closes_the_add_form_and_enter_saves_the_machine_identity(cx: &mut TestAppContext) {
     use gpui::Focusable;
     cx.update(minicode_ui::field::bind_keys);
     let (fixture, page, cx) = mount_ssh(cx, synthetic_ssh("connected", None));
-    page.update_in(cx, |page, window, cx| {
-        page.adding = Some(topology::AddKind::Link);
-        page.link.update(cx, |field, cx| {
-            field.set_text("https://synthetic.example/pair#code=Hk2", cx)
-        });
-        window.focus(&page.link.focus_handle(cx), cx);
-        cx.notify();
-    });
-    cx.run_until_parked();
-    cx.simulate_keystrokes("enter");
-    assert_eq!(
-        page.read_with(cx, |page, _| page.adding),
-        Some(topology::AddKind::ConfirmLink)
-    );
     page.update(cx, |page, cx| {
-        page.adding = Some(topology::AddKind::Ssh);
+        page.adding = Some(topology::AddStep::Ssh);
         cx.notify();
     });
     click(cx, "Cancel");
-    assert_eq!(page.read_with(cx, |page, _| page.adding), None);
+    assert!(page.read_with(cx, |page, _| page.adding.is_none()));
     page.update_in(cx, |page, window, cx| {
         page.editing_machine = true;
         page.identity

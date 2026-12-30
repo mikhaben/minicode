@@ -79,48 +79,6 @@ impl MachinesPage {
         }
     }
 
-    pub fn pair_peer(&mut self, cx: &mut Context<Self>) {
-        if self.busy {
-            return;
-        }
-        let Some(services) = cx
-            .try_global::<crate::machine_services::MachineServices>()
-            .cloned()
-            .or_else(|| self.services.clone())
-        else {
-            self.error = Some("Paired machines are unavailable without a local connection".into());
-            cx.notify();
-            return;
-        };
-        let link = self.link.read(cx).text().trim().to_owned();
-        if let Err(error) = minicode_app_client::rules::pairing_link::parse_pairing_link(&link) {
-            self.error = Some(error.to_string());
-            cx.notify();
-            return;
-        }
-        self.busy = true;
-        let request = services
-            .peers
-            .update(cx, |peers, cx| peers.pair(link, services.identity, cx));
-        self.work = Some(cx.spawn(async move |page, cx| {
-            let result = request.await;
-            let _ = page.update(cx, |page, cx| {
-                page.busy = false;
-                page.error = result.err();
-                if page.error.is_none() {
-                    page.adding = None;
-                    page.link.update(cx, |field, cx| {
-                        field.take(cx);
-                    });
-                } else if page.adding == Some(super::topology::AddKind::ConfirmLink) {
-                    page.adding = Some(super::topology::AddKind::Link);
-                }
-                cx.notify();
-            });
-        }));
-        cx.notify();
-    }
-
     pub(super) fn disconnect_peer(&mut self, id: &MachineId, cx: &mut Context<Self>) {
         if self.busy {
             return;

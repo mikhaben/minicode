@@ -16,7 +16,7 @@ use minicode_ui::{Button, theme};
 
 use super::{
     MachinesPage, Removal,
-    topology::{AddKind, Selected},
+    topology::{AddStep, Selected},
 };
 use minicode_ui::type_scale::{PX_12, PX_18, TypeScaled};
 
@@ -348,15 +348,25 @@ impl MachinesPage {
                                 })),
                         );
                     } else {
-                        let link = format!("{}/pair#code=", peer.base_url.trim_end_matches('/'));
+                        let name = peer.name.clone();
+                        let host = peer
+                            .address()
+                            .split(['/', ':'])
+                            .next()
+                            .unwrap_or_default()
+                            .to_owned();
                         actions = actions.child(
                             connection_button("selected-peer-connect", true)
                                 .disabled(self.busy)
                                 .on_click(cx.listener(move |page, _, window, cx| {
-                                    page.link
-                                        .update(cx, |field, cx| field.set_text(link.clone(), cx));
-                                    page.adding = Some(AddKind::Link);
-                                    window.focus(&page.link.focus_handle(cx), cx);
+                                    page.target
+                                        .update(cx, |field, cx| field.set_text(host.clone(), cx));
+                                    page.name
+                                        .update(cx, |field, cx| field.set_text(name.clone(), cx));
+                                    page.adding = Some(AddStep::Ssh);
+                                    page.setup_state = None;
+                                    page.error = None;
+                                    window.focus(&page.target.focus_handle(cx), cx);
                                     cx.notify();
                                 })),
                         );

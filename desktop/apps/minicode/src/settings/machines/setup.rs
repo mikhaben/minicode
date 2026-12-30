@@ -1,10 +1,11 @@
 use gpui::Context;
 use minicode_connection::minicode_client::Step;
 use minicode_connection::minicode_protocol::remote::{
-    MachineJobParams, MachinesReconnect, MachinesUpdate, SshSetupTopic, SshSetupTopicParams,
+    MachineJobParams, MachinesReconnect, MachinesUpdate, SshSetupRun, SshSetupRunParams,
+    SshSetupTopic, SshSetupTopicParams,
 };
 
-use super::MachinesPage;
+use super::{MachinesPage, topology::AddStep};
 
 pub const SSH_JOB_STARTED: &str = "Connecting through SSH…";
 
@@ -63,7 +64,35 @@ impl MachinesPage {
         cx.notify();
     }
 
-    pub(super) fn follow_setup(&mut self, job_id: String, cx: &mut Context<Self>) {
+    pub(super) fn run_setup(&mut self, params: SshSetupRunParams, cx: &mut Context<Self>) {
+        self.busy = true;
+        self.setup_state = None;
+        let job_id = params.job_id.clone();
+        let request = self.local.request::<SshSetupRun>(params, cx);
+        self.work = Some(cx.spawn(async move |page, cx| {
+            let result = request.await;
+            let _ = page.update(cx, |page, cx| {
+                page.busy = false;
+                match result {
+                    Ok(added) => {
+                        page.error = None;
+                        page.setup_job = None;
+                        page.setup_feed = None;
+                        page.setup_state = None;
+                        page.adding = Some(AddStep::AllowAgents {
+                            machine_id: added.machine_id,
+                        });
+                    }
+                    Err(error) => page.error = Some(error.to_string()),
+                }
+                cx.notify();
+            });
+        }));
+        self.follow_setup(job_id, cx);
+        cx.notify();
+    }
+
+    fn follow_setup(&mut self, job_id: String, cx: &mut Context<Self>) {
         self.setup_job = Some(job_id.clone());
         self.setup_reached = 0;
         let subscribed = self
@@ -132,7 +161,7 @@ mod tests {
         let (page, cx) =
             cx.add_window_view(|_, cx| super::MachinesPage::new(fixture.machine.clone(), cx));
         page.update(cx, |page, cx| {
-            page.adding = Some(super::super::topology::AddKind::Ssh);
+            page.adding = Some(super::super::topology::AddStep::Ssh);
             page.setup_job = Some("synthetic-progress".into());
             page.busy = true;
             page.setup_state = Some(

@@ -28,17 +28,6 @@ impl Fixture {
         &self._workspace
     }
 
-    pub(crate) fn refused_pairing_link(&self) -> String {
-        let base = self
-            ._server
-            .url
-            .strip_prefix("ws://")
-            .expect("loopback mock URL")
-            .strip_suffix("/ws")
-            .expect("mock socket path");
-        format!("http://{base}/pair#code=Hk2")
-    }
-
     pub fn new(cx: &mut TestAppContext) -> Self {
         Self::with_scenario(cx, "demo")
     }

@@ -1,4 +1,4 @@
-use super::topology::AddKind;
+use super::topology::AddStep;
 use super::*;
 
 impl MachinesPage {
@@ -9,7 +9,7 @@ impl MachinesPage {
         self.error = None;
         match kind {
             "add-ssh" | "connect-ssh" | "ssh-setup" => {
-                self.adding = Some(AddKind::Ssh);
+                self.adding = Some(AddStep::Ssh);
                 self.target.update(cx, |field, cx| {
                     field.set_text("alex@build-relay.example.test", cx)
                 });
@@ -28,14 +28,11 @@ impl MachinesPage {
                     self.busy = true;
                 }
             }
-            "add-link" | "connect-link" | "confirm-link" => {
-                self.adding = Some(if kind == "confirm-link" {
-                    AddKind::ConfirmLink
-                } else {
-                    AddKind::Link
-                });
-                self.link.update(cx, |field, cx| {
-                    field.set_text("https://studio-mac.tailnet.example.test/pair#code=Hk2", cx)
+            "allow-agents" => {
+                self.name
+                    .update(cx, |field, cx| field.set_text("Build relay", cx));
+                self.adding = Some(AddStep::AllowAgents {
+                    machine_id: "capture-added".into(),
                 });
             }
             "edit-hub" | "edit-machine" => {
