@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 use std::ffi::{OsStr, OsString};
 use std::io::{self, Read};
+use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -17,10 +18,25 @@ const GENERATED_IMAGE_BYTES: u64 = 25 * 1024 * 1024;
 const PNG_SIGNATURE: [u8; 8] = [0x89, b'P', b'N', b'G', b'\r', b'\n', 0x1a, b'\n'];
 const JPEG_SIGNATURE: [u8; 3] = [0xff, 0xd8, 0xff];
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct DirIdentity {
+    dev: u64,
+    ino: u64,
+}
+
+enum Baseline {
+    Missing,
+    Ready {
+        identity: DirIdentity,
+        entries: HashSet<OsString>,
+    },
+    Invalid(String),
+}
+
 pub(super) struct ImageTracker {
     brain_dir: Option<PathBuf>,
     media: Option<(Arc<dyn GeneratedMediaSink>, SessionId)>,
-    turn_before: Mutex<Option<(PathBuf, HashSet<OsString>)>>,
+    turn_before: Mutex<Option<(PathBuf, Baseline)>>,
 }
 
 impl ImageTracker {
@@ -41,7 +57,7 @@ impl ImageTracker {
             self.clear_turn();
             return;
         };
-        let before = snapshot_entries(dir.clone()).await;
+        let before = snapshot_dir(dir.clone()).await;
         *lock(&self.turn_before) = Some((dir, before));
     }
 
@@ -103,17 +119,99 @@ pub(super) fn conversation_dir(brain: &Path, session_id: &str) -> Option<PathBuf
     Some(brain.join(session_id))
 }
 
-async fn snapshot_entries(dir: PathBuf) -> HashSet<OsString> {
-    tokio::task::spawn_blocking(move || read_entry_names(&dir))
+async fn snapshot_dir(dir: PathBuf) -> Baseline {
+    tokio::task::spawn_blocking(move || read_baseline(&dir))
         .await
-        .unwrap_or_default()
+        .unwrap_or_else(|error| {
+            Baseline::Invalid(format!("could not list conversation folder: {error}"))
+        })
 }
 
-fn read_entry_names(dir: &Path) -> HashSet<OsString> {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return HashSet::new();
+fn inspect_conversation_dir(dir: &Path) -> Result<Option<DirIdentity>, String> {
+    let meta = match std::fs::symlink_metadata(dir) {
+        Ok(meta) => meta,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(format!("could not inspect conversation folder: {error}")),
     };
-    entries.flatten().map(|entry| entry.file_name()).collect()
+    if meta.file_type().is_symlink() || !meta.is_dir() {
+        return Err("conversation folder is not a regular directory".into());
+    }
+    Ok(Some(DirIdentity {
+        dev: meta.dev(),
+        ino: meta.ino(),
+    }))
+}
+
+fn read_baseline(dir: &Path) -> Baseline {
+    let identity = match inspect_conversation_dir(dir) {
+        Ok(Some(identity)) => identity,
+        Ok(None) => return Baseline::Missing,
+        Err(reason) => return Baseline::Invalid(reason),
+    };
+    let entries = match std::fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Baseline::Missing,
+        Err(error) => {
+            return Baseline::Invalid(format!("could not list conversation folder: {error}"));
+        }
+    };
+    let mut names = HashSet::new();
+    for entry in entries {
+        match entry {
+            Ok(entry) => {
+                names.insert(entry.file_name());
+            }
+            Err(error) => {
+                return Baseline::Invalid(format!("could not list conversation folder: {error}"));
+            }
+        }
+    }
+    Baseline::Ready {
+        identity,
+        entries: names,
+    }
+}
+
+fn list_new_entries(dir: &Path, baseline: Baseline) -> Result<Vec<(OsString, PathBuf)>, String> {
+    let (expected_identity, before) = match baseline {
+        Baseline::Invalid(reason) => return Err(reason),
+        Baseline::Missing => (None, HashSet::new()),
+        Baseline::Ready { identity, entries } => (Some(identity), entries),
+    };
+    let Some(current_identity) = inspect_conversation_dir(dir)? else {
+        return Ok(Vec::new());
+    };
+    if let Some(previous) = expected_identity
+        && previous != current_identity
+    {
+        return Err("conversation folder was replaced during the turn".into());
+    }
+    let entries = match std::fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(error) => return Err(format!("could not list conversation folder: {error}")),
+    };
+    let mut fresh = Vec::new();
+    for entry in entries {
+        let entry =
+            entry.map_err(|error| format!("could not list conversation folder: {error}"))?;
+        let name = entry.file_name();
+        if before.contains(&name) || name.as_encoded_bytes().starts_with(b".") {
+            continue;
+        }
+        match entry.file_type() {
+            Ok(kind) if kind.is_symlink() || !kind.is_file() => continue,
+            Ok(_) => fresh.push((name, entry.path())),
+            Err(_) => {
+                let raw_name = name.to_string_lossy();
+                if has_image_extension(&raw_name) {
+                    fresh.push((name, entry.path()));
+                }
+            }
+        }
+    }
+    fresh.sort_by(|left, right| left.0.cmp(&right.0));
+    Ok(fresh)
 }
 
 enum Candidate {
@@ -124,37 +222,6 @@ enum Candidate {
         display_name: String,
         bytes: Vec<u8>,
     },
-}
-
-fn scan_new_images(dir: &Path, before: &HashSet<OsString>) -> Vec<Candidate> {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return Vec::new();
-    };
-    let mut fresh: Vec<(OsString, PathBuf)> = entries
-        .flatten()
-        .filter_map(|entry| {
-            let name = entry.file_name();
-            if before.contains(&name) || name.as_encoded_bytes().starts_with(b".") {
-                return None;
-            }
-            let kind = entry.file_type().ok()?;
-            if kind.is_symlink() || !kind.is_file() {
-                return None;
-            }
-            Some((name, entry.path()))
-        })
-        .collect();
-    fresh.sort_by(|left, right| left.0.cmp(&right.0));
-    fresh
-        .into_iter()
-        .filter_map(|(name, path)| {
-            let raw_name = name.to_string_lossy().into_owned();
-            match read_candidate(&path, raw_name) {
-                Candidate::Skip => None,
-                other => Some(other),
-            }
-        })
-        .collect()
 }
 
 fn read_candidate(path: &Path, raw_name: String) -> Candidate {
@@ -188,7 +255,11 @@ fn read_candidate(path: &Path, raw_name: String) -> Candidate {
         }
     }
     let Some(ext) = sniff_extension(&header) else {
-        return Candidate::Skip;
+        return if has_image_extension(&raw_name) {
+            Candidate::Error(format!("{raw_name}: unsupported or unreadable image data"))
+        } else {
+            Candidate::Skip
+        };
     };
     match file.metadata() {
         Ok(meta) if meta.len() > GENERATED_IMAGE_BYTES => {
@@ -221,19 +292,34 @@ fn read_candidate(path: &Path, raw_name: String) -> Candidate {
 
 async fn collect_new_images(
     dir: PathBuf,
-    before: HashSet<OsString>,
+    before: Baseline,
     media: Option<&(Arc<dyn GeneratedMediaSink>, SessionId)>,
     stop: &CancellationToken,
 ) -> Vec<HarnessSignal> {
-    let candidates = tokio::task::spawn_blocking(move || scan_new_images(&dir, &before))
-        .await
-        .unwrap_or_default();
-    if candidates.is_empty() {
+    if stop.is_cancelled() {
         return Vec::new();
     }
-    let mut signals = Vec::with_capacity(candidates.len());
+    let listed = tokio::task::spawn_blocking(move || list_new_entries(&dir, before))
+        .await
+        .unwrap_or_else(|error| Err(format!("could not list conversation folder: {error}")));
+    let entries = match listed {
+        Ok(entries) => entries,
+        Err(reason) => return vec![image_error(&reason)],
+    };
+    if entries.is_empty() {
+        return Vec::new();
+    }
+    let mut signals = Vec::new();
     let mut saved_blobs = Vec::new();
-    for candidate in candidates {
+    for (name, path) in entries {
+        if stop.is_cancelled() {
+            discard_saved(media, &saved_blobs).await;
+            return Vec::new();
+        }
+        let raw_name = name.to_string_lossy().into_owned();
+        let candidate = tokio::task::spawn_blocking(move || read_candidate(&path, raw_name))
+            .await
+            .unwrap_or_else(|error| Candidate::Error(error.to_string()));
         if stop.is_cancelled() {
             discard_saved(media, &saved_blobs).await;
             return Vec::new();
@@ -400,10 +486,29 @@ mod tests {
         async fn discard(&self, _session_id: &SessionId, _blob_ids: &[String]) {}
     }
 
+    fn env_with_home(home: &Path) -> EnvMap {
+        let mut env = EnvMap::default();
+        env.0.insert("HOME".into(), home.as_os_str().to_owned());
+        env
+    }
+
+    fn errors_of(signals: &[HarnessSignal]) -> Vec<&str> {
+        signals
+            .iter()
+            .filter_map(|signal| match signal {
+                HarnessSignal::Event(HarnessEvent::Error {
+                    message,
+                    continues: true,
+                    ..
+                }) => Some(message.as_str()),
+                _ => None,
+            })
+            .collect()
+    }
+
     #[test]
     fn brain_dir_follows_override_and_conversation_dir_rejects_traversal() {
-        let mut env = EnvMap::default();
-        env.0.insert("HOME".into(), "/home/u".into());
+        let mut env = env_with_home(Path::new("/home/u"));
         assert_eq!(
             brain_dir(&env),
             Some(PathBuf::from("/home/u/.gemini/antigravity-cli/brain"))
@@ -430,9 +535,7 @@ mod tests {
         std::fs::create_dir_all(conv.join(".user_uploaded")).expect("hidden dir");
         std::fs::write(conv.join("existing.jpg"), JPEG).expect("existing");
 
-        let mut env = EnvMap::default();
-        env.0
-            .insert("HOME".into(), temp.path().as_os_str().to_owned());
+        let env = env_with_home(temp.path());
         let media = Arc::new(StubMedia::default());
         let tracker = ImageTracker::new(&env, Some(media.clone()), SessionId("s1".into()));
 
@@ -490,14 +593,12 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn unreadable_or_oversized_image_reports_error_without_failing_turn() {
+    async fn unreadable_oversized_or_corrupt_image_reports_error_without_failing_turn() {
         let temp = tempfile::tempdir().expect("tempdir");
         let conv = temp.path().join(".gemini/antigravity-cli/brain/conv_2");
         std::fs::create_dir_all(&conv).expect("conv");
 
-        let mut env = EnvMap::default();
-        env.0
-            .insert("HOME".into(), temp.path().as_os_str().to_owned());
+        let env = env_with_home(temp.path());
         let media = Arc::new(StubMedia::default());
         let tracker = ImageTracker::new(&env, Some(media), SessionId("s2".into()));
 
@@ -516,6 +617,9 @@ mod tests {
             .set_len(GENERATED_IMAGE_BYTES + 1)
             .expect("sparse big");
 
+        std::fs::write(conv.join("corrupt.jpg"), b"not an image").expect("corrupt");
+        std::fs::write(conv.join("notes.md"), b"# Not an image").expect("notes");
+
         let mut outbox = vec![HarnessSignal::TurnSettled {
             outcome: TurnOutcome::Completed,
         }];
@@ -524,18 +628,8 @@ mod tests {
             .await;
         let _ = std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o600));
 
-        let errors: Vec<&str> = outbox
-            .iter()
-            .filter_map(|signal| match signal {
-                HarnessSignal::Event(HarnessEvent::Error {
-                    message,
-                    continues: true,
-                    ..
-                }) => Some(message.as_str()),
-                _ => None,
-            })
-            .collect();
-        assert_eq!(errors.len(), 2, "{errors:#?}");
+        let errors = errors_of(&outbox);
+        assert_eq!(errors.len(), 3, "{errors:#?}");
         assert!(
             errors
                 .iter()
@@ -548,11 +642,168 @@ mod tests {
                 .any(|msg| msg.contains("generated_image_bytes=26214400")),
             "{errors:#?}"
         );
+        assert!(
+            errors
+                .iter()
+                .any(|msg| msg.contains("corrupt.jpg: unsupported or unreadable image data")),
+            "{errors:#?}"
+        );
         assert!(matches!(
             outbox.last(),
             Some(HarnessSignal::TurnSettled {
                 outcome: TurnOutcome::Completed
             })
         ));
+    }
+
+    #[tokio::test]
+    async fn images_are_read_and_saved_one_at_a_time() {
+        #[derive(Debug)]
+        struct DeleteNextOnFirstSave {
+            second_path: PathBuf,
+            saved: Mutex<Vec<String>>,
+        }
+
+        #[async_trait]
+        impl GeneratedMediaSink for DeleteNextOnFirstSave {
+            async fn save_image(
+                &self,
+                _session_id: &SessionId,
+                _data: &str,
+                _name: &str,
+            ) -> Result<SavedImage, String> {
+                Err("unexpected".into())
+            }
+
+            async fn save_image_bytes(
+                &self,
+                _session_id: &SessionId,
+                bytes: Vec<u8>,
+                name: &str,
+            ) -> Result<SavedImage, String> {
+                let mut saved = lock(&self.saved);
+                saved.push(name.to_owned());
+                if saved.len() == 1 {
+                    let _ = std::fs::remove_file(&self.second_path);
+                }
+                Ok(SavedImage {
+                    blob_id: format!("blob-{}", saved.len()),
+                    mime_type: "image/jpeg",
+                    size: bytes.len() as u64,
+                })
+            }
+
+            async fn discard(&self, _session_id: &SessionId, _blob_ids: &[String]) {}
+        }
+
+        let temp = tempfile::tempdir().expect("tempdir");
+        let conv = temp
+            .path()
+            .join(".gemini/antigravity-cli/brain/conv_stream");
+        std::fs::create_dir_all(&conv).expect("conv");
+
+        let env = env_with_home(temp.path());
+        let media = Arc::new(DeleteNextOnFirstSave {
+            second_path: conv.join("b.jpg"),
+            saved: Mutex::new(Vec::new()),
+        });
+        let tracker = ImageTracker::new(&env, Some(media.clone()), SessionId("s3".into()));
+
+        tracker.begin_turn("conv_stream").await;
+        std::fs::write(conv.join("a.jpg"), JPEG).expect("a");
+        std::fs::write(conv.join("b.jpg"), JPEG).expect("b");
+
+        let mut outbox = vec![HarnessSignal::TurnSettled {
+            outcome: TurnOutcome::Completed,
+        }];
+        tracker
+            .finish_turn(&mut outbox, &CancellationToken::new())
+            .await;
+
+        assert_eq!(*lock(&media.saved), ["a.jpg"]);
+        assert!(errors_of(&outbox).is_empty(), "{outbox:#?}");
+    }
+
+    #[tokio::test]
+    async fn symlinked_or_replaced_conversation_folder_skips_sweep_with_one_error() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let brain = temp.path().join(".gemini/antigravity-cli/brain");
+        std::fs::create_dir_all(&brain).expect("brain");
+
+        let real = temp.path().join("real-target");
+        std::fs::create_dir_all(&real).expect("real");
+        std::os::unix::fs::symlink(&real, brain.join("conv_link")).expect("symlink");
+
+        let env = env_with_home(temp.path());
+        let media = Arc::new(StubMedia::default());
+        let tracker = ImageTracker::new(&env, Some(media.clone()), SessionId("s4".into()));
+
+        tracker.begin_turn("conv_link").await;
+        std::fs::write(real.join("pic.jpg"), JPEG).expect("pic");
+        let mut linked_out = vec![HarnessSignal::TurnSettled {
+            outcome: TurnOutcome::Completed,
+        }];
+        tracker
+            .finish_turn(&mut linked_out, &CancellationToken::new())
+            .await;
+        assert_eq!(errors_of(&linked_out).len(), 1, "{linked_out:#?}");
+        assert!(errors_of(&linked_out)[0].contains("not a regular directory"));
+        assert!(lock(&media.saved).is_empty());
+
+        let conv = brain.join("conv_swap");
+        std::fs::create_dir_all(&conv).expect("conv_swap");
+        tracker.begin_turn("conv_swap").await;
+        std::fs::rename(&conv, brain.join("conv_swap_old")).expect("rename");
+        std::fs::create_dir_all(&conv).expect("recreate");
+        std::fs::write(conv.join("pic.jpg"), JPEG).expect("pic");
+
+        let mut swapped_out = vec![HarnessSignal::TurnSettled {
+            outcome: TurnOutcome::Completed,
+        }];
+        tracker
+            .finish_turn(&mut swapped_out, &CancellationToken::new())
+            .await;
+        assert_eq!(errors_of(&swapped_out).len(), 1, "{swapped_out:#?}");
+        assert!(errors_of(&swapped_out)[0].contains("replaced during the turn"));
+        assert!(lock(&media.saved).is_empty());
+    }
+
+    #[tokio::test]
+    async fn listing_failure_at_snapshot_or_sweep_skips_sweep_with_one_error() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let brain = temp.path().join(".gemini/antigravity-cli/brain");
+        let conv = brain.join("conv_perm");
+        std::fs::create_dir_all(&conv).expect("conv_perm");
+        std::fs::write(conv.join("old.jpg"), JPEG).expect("old");
+
+        let env = env_with_home(temp.path());
+        let media = Arc::new(StubMedia::default());
+        let tracker = ImageTracker::new(&env, Some(media.clone()), SessionId("s5".into()));
+
+        std::fs::set_permissions(&conv, std::fs::Permissions::from_mode(0o000)).expect("lock");
+        tracker.begin_turn("conv_perm").await;
+        std::fs::set_permissions(&conv, std::fs::Permissions::from_mode(0o700)).expect("unlock");
+        let mut snap_out = vec![HarnessSignal::TurnSettled {
+            outcome: TurnOutcome::Completed,
+        }];
+        tracker
+            .finish_turn(&mut snap_out, &CancellationToken::new())
+            .await;
+        assert_eq!(errors_of(&snap_out).len(), 1, "{snap_out:#?}");
+        assert!(errors_of(&snap_out)[0].contains("could not list conversation folder"));
+        assert!(lock(&media.saved).is_empty());
+
+        tracker.begin_turn("conv_perm").await;
+        std::fs::set_permissions(&conv, std::fs::Permissions::from_mode(0o000)).expect("lock");
+        let mut sweep_out = vec![HarnessSignal::TurnSettled {
+            outcome: TurnOutcome::Completed,
+        }];
+        tracker
+            .finish_turn(&mut sweep_out, &CancellationToken::new())
+            .await;
+        let _ = std::fs::set_permissions(&conv, std::fs::Permissions::from_mode(0o700));
+        assert_eq!(errors_of(&sweep_out).len(), 1, "{sweep_out:#?}");
+        assert!(errors_of(&sweep_out)[0].contains("could not list conversation folder"));
+        assert!(lock(&media.saved).is_empty());
     }
 }
