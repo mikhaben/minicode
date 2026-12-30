@@ -198,12 +198,12 @@ fn spotlight_jobs_reach_history_and_keep_the_exact_pick_when_jobs_load(cx: &mut 
         assert!(
             model
                 .search_rows(&remote_title, SearchScope::Jobs)
-                .unwrap()
+                .expect("Jobs search by remote session title")
                 .is_empty()
         );
         let by_missing_session = model
             .search_rows("missing-build-session", SearchScope::Jobs)
-            .unwrap();
+            .expect("Jobs search by unresolved session ID");
         assert_eq!(by_missing_session.len(), 1);
         assert_eq!(
             by_missing_session[0].target,

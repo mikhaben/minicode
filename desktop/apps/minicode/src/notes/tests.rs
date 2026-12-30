@@ -484,7 +484,7 @@ fn many_notes_remain_short_rows_and_the_selected_result_is_revealed(cx: &mut Tes
             .notes
             .iter()
             .position(|note| note.id == "n299")
-            .unwrap();
+            .expect("revealed note in the full list");
         assert!(notes.rows.state().bounds_for_item(selected).is_some());
     });
 }
