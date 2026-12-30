@@ -94,11 +94,9 @@ impl AgentService {
                         .map_err(from_backend)?;
                 }
                 let steer = !queued && !force;
-                let send_cmd = format!("send:{}:{request}", grant.session_id);
-                if let Some(result) = remote
-                    .send(&caller, id, &send_cmd, &body, steer)
-                    .await
-                    .map_err(from_backend)?
+                if let Some(result) = self
+                    .send_remote(remote, grant, id, request, &body, steer)
+                    .await?
                 {
                     return Ok(result);
                 }

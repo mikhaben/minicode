@@ -11,7 +11,7 @@ use minicode_protocol::sessions::AgentMessage;
 use minicode_remote_agents::{
     ProjectMachineAccess, RemoteAgentsService, RemoteOutcomeWriter, StartRemoteChildRequest,
     has_link_conn, has_working_child_conn, live_child_count_conn,
-    mark_children_archiving_for_parents, watching_for_conn,
+    mark_children_archiving_for_parents, stop_children_for_parents, watching_for_conn,
 };
 use minicode_sessions::agents::AgentMode;
 use rusqlite::{Connection, Transaction};
@@ -57,6 +57,15 @@ impl RemoteChildrenDb for DaemonRemoteChildrenDb {
         let now = self.clock.now_ms();
         let _ = mark_children_archiving_for_parents(tx, &[parent_id.to_owned()], now)?;
         Ok(())
+    }
+
+    fn stop_children(
+        &self,
+        tx: &Transaction<'_>,
+        parent_ids: &[String],
+        command: &str,
+    ) -> rusqlite::Result<Vec<(String, String)>> {
+        stop_children_for_parents(tx, parent_ids, command, self.clock.now_ms())
     }
 }
 

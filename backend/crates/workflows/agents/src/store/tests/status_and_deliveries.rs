@@ -632,3 +632,37 @@ fn a_thousand_accumulated_children_and_pending_outcomes_stay_fast_and_accurate()
          deliverable_ms={deliverable_ms} status_ms={status_ms} inspect_ms={inspect_ms}"
     );
 }
+
+#[test]
+fn a_remote_outcome_stays_deliverable_when_another_session_saves_first() {
+    let mut conn = conn(&[("parent", "orchestrate")], &[]);
+    let outcome = AgentMessage {
+        version: 1,
+        kind: AgentMessageKind::Outcome,
+        from: "remote-child".into(),
+        to: "parent".into(),
+        delivery_id: Some("remote:remote-child:turn".into()),
+        body: "Finished".into(),
+        ..Default::default()
+    };
+    let tx = conn.transaction().unwrap();
+    assert!(
+        crate::ledger::enqueue_remote_outcome(
+            &tx,
+            "remote:remote-child:turn",
+            "parent",
+            "remote-child",
+            "turn",
+            &outcome,
+        )
+        .unwrap()
+    );
+    tx.commit().unwrap();
+
+    let mut store = AgentStore::new(&conn);
+    store.reevaluate().unwrap();
+
+    let ready = store.deliverable("parent", &|_| false).unwrap();
+    assert_eq!(ready.len(), 1);
+    assert_eq!(ready[0].delivery_id, "remote:remote-child:turn");
+}

@@ -778,12 +778,15 @@ impl<'t> AgentStore<'t> {
                 ) {
                     return Ok(false);
                 }
-                match self.remote {
-                    Some(remote) => remote.has_link(self.conn, &batch.watcher_id, &batch.target_id),
-                    None => Ok(true),
-                }
+                self.remote_link(&batch.watcher_id, &batch.target_id)
             }
         }
+    }
+
+    fn remote_link(&self, watcher: &str, target: &str) -> Result<bool, rusqlite::Error> {
+        self.remote.map_or(Ok(true), |remote| {
+            remote.has_link(self.conn, watcher, target)
+        })
     }
 
     pub(super) fn descendants(&self, id: &str) -> Result<Vec<String>, rusqlite::Error> {

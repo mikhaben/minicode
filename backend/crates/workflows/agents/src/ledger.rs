@@ -45,7 +45,7 @@ pub fn enqueue_remote_outcome(
         .prepare_cached(concat!(
             "INSERT OR IGNORE INTO agent_batches (delivery_id, watcher_id, target_id, \
              anchor_id, kind, messages, state, wake, policy, route, created_at, updated_at) \
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'pending', 1, ?7, 'remote', ",
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'pending', 0, ?7, 'remote', ",
             now_ms!(),
             ", ",
             now_ms!(),
@@ -154,6 +154,18 @@ impl AgentLedger for Ledger {
         self.store(tx).archive_changed(id, archived)
     }
 
+    fn stop_remote(
+        &self,
+        tx: &Transaction<'_>,
+        parents: &[String],
+        command: &str,
+    ) -> Result<Vec<(String, String)>, rusqlite::Error> {
+        self.remote.as_deref().map_or_else(
+            || Ok(Vec::new()),
+            |remote| remote.stop_children(tx, parents, command),
+        )
+    }
+
     fn created(
         &self,
         tx: &Transaction<'_>,
@@ -256,7 +268,7 @@ impl AgentLedger for Ledger {
         recipient: &str,
         message: &minicode_protocol::sessions::AgentMessage,
     ) -> rusqlite::Result<bool> {
-        AgentStore::new(tx).uncertain_report(recipient, message)
+        self.store(tx).uncertain_report(recipient, message)
     }
 
     fn resolve_report(
@@ -266,7 +278,7 @@ impl AgentLedger for Ledger {
         message: &minicode_protocol::sessions::AgentMessage,
         delivered: bool,
     ) -> rusqlite::Result<bool> {
-        AgentStore::new(tx).resolve_report(recipient, message, delivered)
+        self.store(tx).resolve_report(recipient, message, delivered)
     }
 
     fn report_still_deliverable(

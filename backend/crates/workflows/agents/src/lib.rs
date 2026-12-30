@@ -192,6 +192,13 @@ pub trait RemoteChildrenDb: Send + Sync {
         tx: &rusqlite::Transaction<'_>,
         parent_id: &str,
     ) -> rusqlite::Result<()>;
+
+    fn stop_children(
+        &self,
+        tx: &rusqlite::Transaction<'_>,
+        parent_ids: &[String],
+        command: &str,
+    ) -> rusqlite::Result<Vec<(String, String)>>;
 }
 
 #[derive(Debug, Clone)]

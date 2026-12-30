@@ -96,3 +96,59 @@ pub fn mark_children_archiving_for_parents(
     }
     Ok(changed)
 }
+
+pub fn stop_children_for_parents(
+    tx: &Transaction<'_>,
+    parent_ids: &[String],
+    command: &str,
+    now: i64,
+) -> rusqlite::Result<Vec<(String, String)>> {
+    let mut stopped = Vec::new();
+    for parent_id in parent_ids {
+        let children = tx
+            .prepare_cached(
+                "SELECT child_id, current_turn FROM remote_agent_links l
+                 WHERE parent_session_id = ?1
+                   AND (state IN ('preparing', 'running', 'waiting_for_user')
+                     OR (state NOT IN ('archiving', 'archived') AND EXISTS (
+                       SELECT 1 FROM remote_agent_outbox o
+                       WHERE o.child_id = l.child_id AND o.kind = 'send' AND o.state = 'pending')))
+                 ORDER BY created_at ASC, child_id ASC",
+            )?
+            .query_map([parent_id], |row| Ok((row.get(0)?, row.get(1)?)))?
+            .collect::<rusqlite::Result<Vec<(String, Option<String>)>>>()?;
+        for (child_id, target_turn) in children {
+            store_stop(
+                tx,
+                &child_id,
+                &format!("{command}:{child_id}"),
+                target_turn.as_deref(),
+                now,
+            )?;
+            stopped.push((parent_id.clone(), child_id));
+        }
+    }
+    Ok(stopped)
+}
+
+pub(super) fn store_stop(
+    tx: &Transaction<'_>,
+    child_id: &str,
+    command_id: &str,
+    target_turn: Option<&str>,
+    now: i64,
+) -> rusqlite::Result<()> {
+    tx.execute(
+        "UPDATE remote_agent_outbox
+         SET state = 'cancelled', updated_at = ?2
+         WHERE child_id = ?1 AND kind = 'send' AND state = 'pending'",
+        params![child_id, now],
+    )?;
+    tx.execute(
+        "INSERT OR IGNORE INTO remote_agent_outbox (
+            child_id, kind, command_id, payload, steer, target_turn, state, created_at, updated_at
+        ) VALUES (?1, 'stop', ?2, NULL, 0, ?3, 'pending', ?4, ?4)",
+        params![child_id, command_id, target_turn, now],
+    )?;
+    Ok(())
+}

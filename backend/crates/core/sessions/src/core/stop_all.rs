@@ -5,11 +5,12 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use super::{SessionCore, queue, report_dispatch};
+use crate::api::SessionEvent;
 use crate::command::ParsedCommand;
 use crate::decide::{CommandContext, CoreState, Decision, save_now};
 use crate::errors::SessionError;
 use crate::store::SessionStore;
-use minicode_kernel::{CommandId, LogCause};
+use minicode_kernel::{CommandId, LogCause, SessionId};
 use minicode_platform::store::Store;
 use minicode_protocol::sessions::{
     Actor, Block, CommandReceipt, HostSession, QueuePause, QueueStatus, Session,
@@ -40,6 +41,8 @@ struct StopPlan {
     below: Vec<String>,
     members: Vec<StopMember>,
     root_revision: u64,
+    #[serde(default)]
+    remote: Vec<(String, String)>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -62,6 +65,7 @@ impl SessionCore {
             below,
             mut members,
             root_revision,
+            remote,
         } = match self.stop_attempt(&ctx.command_id, &signature).await? {
             Some(StopAttempt::Finished(receipt)) => return receipt.ok_or(SessionError::StaleRun),
             Some(StopAttempt::Pending(plan)) => plan,
@@ -97,12 +101,22 @@ impl SessionCore {
                 let signed = signature.clone();
                 let now = self.clock.now_ms();
                 let root_revision = self.state.sessions[&root].saved.revision;
-                let pending = StopAttempt::Pending(StopPlan {
-                    below,
-                    members,
-                    root_revision,
-                });
+                let agents = self.agents.clone();
+                let mut tree = below.clone();
+                tree.push(root.clone());
                 SessionStore::write(&self.store, move |tx| {
+                    let remote = match &agents {
+                        Some(agents) => {
+                            agents.stop_remote(tx, &tree, &format!("stop:{}", command_id.0))?
+                        }
+                        None => Vec::new(),
+                    };
+                    let pending = StopAttempt::Pending(StopPlan {
+                        below,
+                        members,
+                        root_revision,
+                        remote,
+                    });
                     receipts::record(tx, &command_id, &signed, &pending, now)?;
                     match pending {
                         StopAttempt::Pending(plan) => Ok(plan),
@@ -112,6 +126,7 @@ impl SessionCore {
                 .await?
             }
         };
+        self.announce_remote_stops(&remote);
         let mut stopped = Vec::new();
         let mut failure = None;
         if let Some(grant) = &ctx.grant
@@ -209,8 +224,11 @@ impl SessionCore {
         let tree: HashSet<&str> = std::iter::once(root.as_str())
             .chain(below.iter().map(String::as_str))
             .collect();
-        let mut held = Vec::new();
-        for member in &stopped_here {
+        let mut held: Vec<String> = remote.iter().map(|(parent, _)| parent.clone()).collect();
+        for member in stopped_here
+            .iter()
+            .chain(remote.iter().map(|(parent, _)| parent))
+        {
             let mut at = member.clone();
             while at != root {
                 let Some(parent) = self.parent_of(&at).filter(|parent| tree.contains(parent))
@@ -261,7 +279,7 @@ impl SessionCore {
         if let Some(error) = failure {
             return Err(error);
         }
-        let receipt = (!stopped.is_empty()).then(|| CommandReceipt {
+        let receipt = (!stopped.is_empty() || !remote.is_empty()).then(|| CommandReceipt {
             command_id: ctx.command_id.0.clone(),
             session_id: root.clone(),
             revision: stopped
@@ -276,6 +294,17 @@ impl SessionCore {
         })
         .await?;
         receipt.ok_or(SessionError::StaleRun)
+    }
+
+    pub(super) fn announce_remote_stops(&self, stopped: &[(String, String)]) {
+        for (parent, _) in stopped {
+            if let Some(state) = self.state.sessions.get(parent) {
+                self.events.publish(SessionEvent::ListChanged {
+                    project_id: state.value.project_id.clone(),
+                    session: Some(SessionId(parent.clone())),
+                });
+            }
+        }
     }
 
     async fn stop_attempt(

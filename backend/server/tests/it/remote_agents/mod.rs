@@ -2,6 +2,7 @@ mod changes;
 mod edge_cases;
 mod faults;
 mod follow;
+mod tree_stop;
 
 use std::fs;
 use std::time::Duration;

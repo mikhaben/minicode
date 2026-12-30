@@ -14,7 +14,7 @@ use rusqlite::{OptionalExtension, Row, Transaction, params};
 pub use checkouts::{CheckoutRecord, has_unreturned_checkout_for_sessions};
 pub use queries::{
     has_link_conn, has_working_child_conn, live_child_count_conn,
-    mark_children_archiving_for_parents, watching_for_conn,
+    mark_children_archiving_for_parents, stop_children_for_parents, watching_for_conn,
 };
 
 pub trait RemoteOutcomeWriter: Send + Sync {
@@ -702,18 +702,7 @@ impl RemoteAgentsStore {
         let cmd = command_id.to_owned();
         self.store
             .write(move |tx| {
-                tx.execute(
-                    "UPDATE remote_agent_outbox
-                     SET state = 'cancelled', updated_at = ?2
-                     WHERE child_id = ?1 AND kind = 'send' AND state = 'pending'",
-                    params![cid, now],
-                )?;
-                tx.execute(
-                    "INSERT OR IGNORE INTO remote_agent_outbox (
-                        child_id, kind, command_id, payload, steer, target_turn, state, created_at, updated_at
-                    ) VALUES (?1, 'stop', ?2, NULL, 0, ?3, 'pending', ?4, ?4)",
-                    params![cid, cmd, target_turn, now],
-                )?;
+                queries::store_stop(tx, &cid, &cmd, target_turn.as_deref(), now)?;
                 Ok(())
             })
             .await

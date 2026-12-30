@@ -99,6 +99,7 @@ impl AgentService {
             return Ok(());
         }
         let ids = after(input)?;
+        self.refuse_remote_wait(grant, &ids).await?;
         if ids.is_empty() {
             return Err(invalid(
                 "sessions start --after requires at least one prerequisite",
@@ -124,6 +125,34 @@ impl AgentService {
             .await?
     }
 
+    async fn refuse_remote_wait(
+        &self,
+        grant: &TurnGrant,
+        ids: &[String],
+    ) -> Result<(), AgentFailure> {
+        let Some(remote) = &self.remote_children else {
+            return Ok(());
+        };
+        let caller = Self::caller_of(grant);
+        for id in ids {
+            if remote
+                .is_remote_child(&caller, id)
+                .await
+                .map_err(from_backend)?
+            {
+                return Err(AgentFailure::new(
+                    AgentErrorCode::Unsupported,
+                    format!(
+                        "{id} runs on another machine, and --after only orders children on this \
+                         one; wait for its outcome, then send the next task"
+                    ),
+                )
+                .with_data(json!({ "reason": "remote_child_after_unsupported" })));
+            }
+        }
+        Ok(())
+    }
+
     pub(super) async fn send_after(
         &self,
         grant: &TurnGrant,
@@ -136,6 +165,9 @@ impl AgentService {
             .and_then(Value::as_str)
             .filter(|id| *id != "parent")
             .ok_or_else(|| invalid("Target one of your attached children"))?;
+        let mut named = after(input)?;
+        named.push(target.to_owned());
+        self.refuse_remote_wait(grant, &named).await?;
         let mode = input.get("mode").and_then(Value::as_str);
         if !(mode == Some("queue") || (mode.is_none() && after(input)?.is_empty())) {
             return Err(invalid(
