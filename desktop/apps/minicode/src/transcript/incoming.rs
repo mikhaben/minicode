@@ -1,7 +1,8 @@
 use super::*;
+use minicode_app_client::rules::agent_talk::without_model_suffix;
 use minicode_app_client::rules::labels::session_display_title;
-use minicode_app_client::rules::session_turns::{is_report, sent_turn};
-use minicode_connection::minicode_protocol::sessions::{Coordination, TurnState};
+use minicode_app_client::rules::session_turns::is_report;
+use minicode_connection::minicode_protocol::sessions::{AgentMessageKind, Coordination, TurnState};
 use minicode_ui::type_scale::{PX_11, TypeScaled};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -60,6 +61,7 @@ pub(crate) fn is_incoming_message(message: &AgentMessage) -> bool {
     message.automation.is_none()
         && message.job.is_none()
         && (!is_report(message.kind)
+            || message.kind == AgentMessageKind::Outcome
             || matches!(
                 message.coordination,
                 Some(
@@ -103,7 +105,7 @@ pub(super) fn incoming_bubble_id(
     }
 }
 
-fn acknowledged(block: &UserBlock) -> bool {
+pub(super) fn acknowledged(block: &UserBlock) -> bool {
     block.accepted_at.is_some()
         || block
             .turn
@@ -191,7 +193,7 @@ impl AgentDeliveries {
         }
     }
 
-    fn shows_block(&self, delivery: &str, block: &UserBlock) -> bool {
+    pub(super) fn shows_block(&self, delivery: &str, block: &UserBlock) -> bool {
         self.blocks.get(delivery).is_some_and(|(id, accepted)| {
             id == &block.id && (*accepted || !self.queued.contains(delivery))
         })
@@ -204,25 +206,6 @@ impl Transcript {
             .blocks
             .get(delivery)
             .is_some_and(|(_, accepted)| !accepted_only || *accepted)
-    }
-
-    pub(crate) fn pending_agent_message(
-        &self,
-        id: &str,
-        message: &AgentMessage,
-        state: PendingAgentState,
-        paint: &Paint,
-    ) -> AnyElement {
-        let turn = sent_turn(id, "", Vec::new(), None);
-        self.user_bubble(
-            &turn,
-            paint,
-            Some(message),
-            id,
-            Some(state),
-            stack::StackMeta::default(),
-            None,
-        )
     }
 
     fn sticky_answer(&self, note_id: &str, paint: &Paint) -> Option<AnyElement> {
@@ -259,6 +242,7 @@ impl Transcript {
 
     pub(super) fn user_turn(
         &self,
+        index: usize,
         turn: &UserTurnView,
         stack: stack::StackMeta,
         row: Option<usize>,
@@ -266,6 +250,9 @@ impl Transcript {
     ) -> AnyElement {
         let block = &turn.block;
         let messages = &block.agent_messages;
+        if self.draws_talks(block) == Some(false) {
+            return div().into_any_element();
+        }
         if !messages.iter().any(|message| {
             is_incoming_message(message) || sticky_note_delivery_id(message).is_some()
         }) {
@@ -283,10 +270,7 @@ impl Transcript {
                 }
                 return self.unplaced_sticky_answer(note_id, paint);
             }
-            if !is_incoming_message(message)
-                && message.automation.is_none()
-                && message.job.is_none()
-            {
+            if message.automation.is_none() && message.job.is_none() {
                 return None;
             }
             if let Some(delivery) = message.delivery_id.as_deref()
@@ -295,20 +279,7 @@ impl Transcript {
                 return None;
             }
             let id = incoming_bubble_id(&turn.id, index, messages.len(), message);
-            let legacy_pending = block.started_at.is_none()
-                && (block.dispatched_at.is_some()
-                    || block
-                        .turn
-                        .as_ref()
-                        .is_some_and(|turn| turn.state == TurnState::Submitted));
-            let pending = !acknowledged(block) && (message.delivery_id.is_some() || legacy_pending);
-            let pending_state = pending.then(|| {
-                if self.agent_deliveries.is_uncertain(&block.id) {
-                    PendingAgentState::Uncertain
-                } else {
-                    PendingAgentState::AwaitingAcceptance
-                }
-            });
+            let pending_state = self.message_state(block, message);
             Some(self.user_bubble(
                 turn,
                 paint,
@@ -319,11 +290,22 @@ impl Transcript {
                 None,
             ))
         });
+        let talks = messages
+            .iter()
+            .any(is_incoming_message)
+            .then(|| self.received_talks(index, paint))
+            .flatten();
+        let handoff = talks
+            .is_some()
+            .then(|| self.handoff_line(&turn.id, block, paint.theme))
+            .flatten();
         div()
             .flex()
             .flex_col()
             .min_w_0()
             .children(rows)
+            .children(handoff)
+            .children(talks)
             .into_any_element()
     }
 
@@ -336,7 +318,7 @@ impl Transcript {
         pending_state: Option<PendingAgentState>,
         paint: &Paint,
     ) -> AnyElement {
-        let sender = self.sender_line(id, sender_id, automation, job, paint);
+        let sender = self.sender_line(id, sender_id, automation, job, (None, None), paint);
         let Some(state) = pending_state else {
             return sender;
         };
@@ -376,6 +358,7 @@ impl Transcript {
         sender_id: &str,
         automation: Option<(&AutomationSender, bool)>,
         job: Option<&JobSender>,
+        (mark, sent): (Option<AnyElement>, Option<String>),
         paint: &Paint,
     ) -> AnyElement {
         let theme = paint.theme;
@@ -393,6 +376,8 @@ impl Transcript {
                 Icon::new(HugeIcon::Terminal, px(SIGNATURE_ICON), theme.text_tertiary)
                     .into_any_element(),
             )
+        } else if automation.is_none() {
+            mark
         } else {
             automation.map(|_| {
                 Icon::new(
@@ -420,7 +405,16 @@ impl Transcript {
         };
         let selector = format!("{id}-sender");
         let group = SharedString::from(selector.clone());
-        let pill = signature_pill(&selector, icon, Some(name.clone()), opens.is_some(), theme);
+        let shown = if job.is_none() && automation.is_none() {
+            without_model_suffix(&name).to_owned()
+        } else {
+            name.clone()
+        };
+        let detail = match sent {
+            Some(sent) => Some(format!("{name} \u{b7} {sent}")),
+            None => (shown != name).then(|| name.clone()),
+        };
+        let pill = signature_pill(&selector, icon, Some(shown), opens.is_some(), theme);
         let label = SharedString::from(format!("Message from {name}"));
         div()
             .id(SharedString::from(selector.clone()))
@@ -445,6 +439,9 @@ impl Transcript {
                 label.clone(),
             )
             .child(pill)
+            .when_some(detail, |line, detail| {
+                line.tooltip(minicode_ui::tooltip::tooltip(detail))
+            })
             .when_some(opens, |line, (target, open)| {
                 line.cursor_pointer()
                     .reachable(minicode_outline(theme))

@@ -1,6 +1,12 @@
 use super::*;
 use minicode_ui::type_scale::TypeScaled;
 
+pub(super) struct MessageWords {
+    pub(super) element: AnyElement,
+    pub(super) shown: String,
+    pub(super) linked: bool,
+}
+
 impl Transcript {
     pub fn set_vocabulary(
         &mut self,
@@ -47,6 +53,82 @@ impl Transcript {
                 )
             });
         gpui::combine_highlights(tokens, found).collect()
+    }
+
+    pub(super) fn message_words(
+        &self,
+        id: &str,
+        text_id: SharedString,
+        text: &str,
+        clamp: Option<usize>,
+        marks: Option<&FindMarks>,
+        paint: &Paint,
+    ) -> MessageWords {
+        let theme = paint.theme;
+        if let Some(mentioned) = super::automation_mentions::mentioned(text) {
+            let shown = mentioned.display.clone();
+            let element = div()
+                .min_w_0()
+                .child(super::automation_mentions::MentionedText {
+                    id: text_id,
+                    highlights: self.user_highlights(&shown, marks, theme),
+                    mentioned,
+                    known: self.automation_ids.clone(),
+                    theme: *theme,
+                    open: paint.actions.open_automation.clone(),
+                    selection: paint.actions.selection.clone(),
+                })
+                .when_some(clamp, |body, lines| body.line_clamp(lines).text_ellipsis())
+                .into_any_element();
+            return MessageWords {
+                element,
+                shown,
+                linked: false,
+            };
+        }
+        if let Some(message) = parse_user_message_link(text) {
+            let element = LinkedText {
+                id: SharedString::from(format!("{id}-text")),
+                message: message.clone(),
+                metadata: crate::link_preview::parse_user_message_links(text)
+                    .into_iter()
+                    .filter_map(|(_, link)| {
+                        self.links
+                            .get(&link.url)
+                            .map(|meta| (link.url, meta.clone()))
+                    })
+                    .collect(),
+                look: crate::link_preview::LinkTextLook::Minicode(Rc::new(*theme)),
+                open: Rc::new(|url, _, cx| cx.open_url(url)),
+                marks: marks.cloned(),
+                highlights: [
+                    self.user_highlights(&message.before, None, theme),
+                    self.user_highlights(&message.after, None, theme),
+                ],
+            }
+            .into_any_element();
+            return MessageWords {
+                element,
+                shown: text.to_owned(),
+                linked: true,
+            };
+        }
+        let element = div()
+            .min_w_0()
+            .child(minicode_ui::text_selection::selectable_text(
+                paint.actions.selection.as_ref(),
+                text_id,
+                text.to_owned().into(),
+                gpui::StyledText::new(text.to_owned())
+                    .with_highlights(self.user_highlights(text, marks, theme)),
+            ))
+            .when_some(clamp, |body, lines| body.line_clamp(lines).text_ellipsis())
+            .into_any_element();
+        MessageWords {
+            element,
+            shown: text.to_owned(),
+            linked: false,
+        }
     }
 
     #[allow(
@@ -104,77 +186,20 @@ impl Transcript {
             && block.attachments.is_empty()
             && block.note_card.is_none();
         let handoff = self.handoff_line(&id, block, theme);
-        let mentioned = super::automation_mentions::mentioned(&text);
-        let measured = mentioned
-            .as_ref()
-            .map_or_else(|| text.clone(), |mentioned| mentioned.display.clone());
-        let linked = mentioned
-            .is_none()
-            .then(|| parse_user_message_link(&text))
-            .flatten();
         let marks = paint.find.map(|find| find.marks(&block.id));
         let found = paint
             .find
             .is_some_and(|find| find.current_block.as_deref() == Some(block.id.as_str()));
-        let clampable = linked.is_none() && !found;
-        let body = (!text.is_empty()).then(|| {
-            let clamp = match (&linked, mentioned) {
-                (_, Some(mentioned)) => div()
-                    .min_w_0()
-                    .child(super::automation_mentions::MentionedText {
-                        id: text_id.clone(),
-                        highlights: self.user_highlights(&mentioned.display, marks.as_ref(), theme),
-                        mentioned,
-                        known: self.automation_ids.clone(),
-                        theme: *theme,
-                        open: paint.actions.open_automation.clone(),
-                        selection: paint.actions.selection.clone(),
-                    })
-                    .when(!expanded && !found, |body| {
-                        body.line_clamp(USER_CLAMP).text_ellipsis()
-                    })
-                    .into_any_element(),
-                (Some(message), None) => LinkedText {
-                    id: SharedString::from(format!("{id}-text")),
-                    message: message.clone(),
-                    metadata: crate::link_preview::parse_user_message_links(&text)
-                        .into_iter()
-                        .filter_map(|(_, link)| {
-                            self.links
-                                .get(&link.url)
-                                .map(|meta| (link.url, meta.clone()))
-                        })
-                        .collect(),
-                    look: crate::link_preview::LinkTextLook::Minicode(Rc::new(*theme)),
-                    open: Rc::new(|url, _, cx| cx.open_url(url)),
-                    marks: marks.clone(),
-                    highlights: [
-                        self.user_highlights(&message.before, None, theme),
-                        self.user_highlights(&message.after, None, theme),
-                    ],
-                }
-                .into_any_element(),
-                (None, None) => {
-                    div()
-                        .min_w_0()
-                        .child(minicode_ui::text_selection::selectable_text(
-                            paint.actions.selection.as_ref(),
-                            text_id,
-                            text.clone().into(),
-                            gpui::StyledText::new(text.clone()).with_highlights(
-                                self.user_highlights(&text, marks.as_ref(), theme),
-                            ),
-                        ))
-                        .when(clampable && !expanded, |body| {
-                            body.line_clamp(USER_CLAMP).text_ellipsis()
-                        })
-                        .into_any_element()
-                }
-            };
+        let words = (!text.is_empty()).then(|| {
+            let clamp = (!expanded && !found).then_some(USER_CLAMP);
+            self.message_words(&id, text_id, &text, clamp, marks.as_ref(), paint)
+        });
+        let clampable = !found && words.as_ref().is_none_or(|words| !words.linked);
+        let body = words.map(|words| {
             div()
                 .min_w_0()
-                .on_children_prepainted(count_lines(measured, USER_TEXT.px(), lines))
-                .child(clamp)
+                .on_children_prepainted(count_lines(words.shown, USER_TEXT.px(), lines))
+                .child(words.element)
         });
         let editable = self.editable.as_deref() == Some(block.id.as_str());
         let editing = editable && paint.editing;

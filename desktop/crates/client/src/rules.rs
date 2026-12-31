@@ -2,6 +2,7 @@ pub mod account_store;
 pub mod accounts;
 pub mod activity;
 pub mod agent_rows;
+pub mod agent_talk;
 pub mod agent_tree;
 pub mod app_commands;
 pub mod app_search;

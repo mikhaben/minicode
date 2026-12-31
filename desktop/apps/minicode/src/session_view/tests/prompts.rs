@@ -614,7 +614,7 @@ fn a_sent_prompt_rises_below_the_session_cards_instead_of_carrying_them(
     settle(opened.cx);
     let card = opened
         .cx
-        .debug_bounds("pending-agent-message-q1")
+        .debug_bounds("pending-agent-messages")
         .expect("the queued card is drawn");
     let reply = opened
         .cx

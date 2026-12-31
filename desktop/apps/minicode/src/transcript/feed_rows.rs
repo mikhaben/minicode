@@ -141,6 +141,7 @@ impl Transcript {
             affected.extend(self.qa_affected_rows());
         }
         affected.extend(self.sync_stack(turns));
+        affected.extend(self.sync_talk_runs(turns));
         for row in affected
             .into_iter()
             .filter(|&row| row < self.row_parts.len())
@@ -325,6 +326,7 @@ impl Transcript {
             (Turn::User(user), Turn::Agent(reply))
                 if reply.continuation
                     && reply.blocks.is_empty()
+                    && self.draws_talks(&user.block) != Some(false)
                     && user.block.agent_messages.iter().any(|message| {
                         is_incoming_message(message) || sticky_note_delivery_id(message).is_some()
                     }) =>
@@ -437,9 +439,9 @@ impl Transcript {
         let pad_bottom = closes
             && !displayed_in_tail
             && match &turns[index] {
-                Turn::User(user) => {
+                Turn::User(user) => self.draws_talks(&user.block).unwrap_or_else(|| {
                     user_foot(user).is_some() && !self.stack.meta(index).pos.has_next()
-                }
+                }),
                 Turn::Agent(agent) => !agent.continues,
             };
         let floor = paint.anchor.filter(|_| final_row);
@@ -472,7 +474,13 @@ impl Transcript {
         if final_row {
             if let Some((at, user)) = incoming {
                 before_status.extend(self.sticky_answers_before(self.row_start(at), paint));
-                before_status.push(self.user_turn(user, stack::StackMeta::default(), None, paint));
+                before_status.push(self.user_turn(
+                    at,
+                    user,
+                    stack::StackMeta::default(),
+                    None,
+                    paint,
+                ));
             }
             before_status.extend(self.sticky_answers_before(self.row_parts.len(), paint));
         }
@@ -485,14 +493,14 @@ impl Transcript {
                     && sending.is_none()
                     && !self.answered_before_row.contains_key(&row) =>
             {
-                self.user_turn(turn, self.stack.meta(index), Some(row), paint)
+                self.user_turn(index, turn, self.stack.meta(index), Some(row), paint)
             }
             Some(Turn::User(turn)) => div()
                 .flex()
                 .flex_col()
                 .min_w_0()
                 .children(self.sticky_answers_before(row, paint))
-                .child(self.user_turn(turn, self.stack.meta(index), Some(row), paint))
+                .child(self.user_turn(index, turn, self.stack.meta(index), Some(row), paint))
                 .children(accessory)
                 .children(before_status)
                 .children(sending)

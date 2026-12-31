@@ -18,8 +18,6 @@ pub(super) fn reply_row(
     code_scrolls: CodeScrolls,
     focus: Option<Rc<Vec<minicode_ui::markdown::ChunkFocus>>>,
 ) -> impl IntoElement {
-    let copy = actions.copy.clone();
-    let open = actions.open_path.clone();
     let selector = format!("reply-{id}");
     div()
         .debug_selector(move || selector.clone())
@@ -34,34 +32,45 @@ pub(super) fn reply_row(
         .pb(px(REPLY_PAD_BOTTOM))
         .text_color(theme.text_secondary)
         .child(
-            Markdown::new(
-                SharedString::from(format!("reply-{id}")),
-                document.blocks().to_vec(),
-                look.clone(),
-            )
-            .web_context_menu()
-            .find(marks)
-            .when_some(actions.image.clone(), |reply, image| {
-                reply.on_image(move |inline, size| image(inline, size))
-            })
-            .when_some(actions.selection.clone(), |reply, selection| {
-                reply.selectable(selection, format!("reply-{id}"))
-            })
-            .on_copy(move |text, window, cx| copy(text, window, cx))
-            .when_some(actions.path_menu.clone(), |reply, menu| {
-                reply.on_path_menu(move |path, position, window, cx| {
-                    menu(path, position, window, cx)
-                })
-            })
-            .when_some(actions.open_inline_path.clone(), |reply, open| {
-                reply.on_inline_code_path(move |path, window, cx| open(path, window, cx))
-            })
-            .on_code_path(move |path, window, cx| open(path, window, cx))
-            .link_root(root.0, root.1)
-            .link_references(references)
-            .code_scrolls(code_scrolls)
-            .when_some(focus, Markdown::chunk_focus),
+            document_markdown(format!("reply-{id}"), document, marks, look, actions, root)
+                .link_references(references)
+                .code_scrolls(code_scrolls)
+                .when_some(focus, Markdown::chunk_focus),
         )
+}
+
+pub(super) fn document_markdown(
+    key: String,
+    document: &Document,
+    marks: Option<FindMarks>,
+    look: &Rc<MarkdownLook>,
+    actions: &ReplyActions,
+    root: (Option<&str>, Option<&str>),
+) -> Markdown {
+    let copy = actions.copy.clone();
+    let open = actions.open_path.clone();
+    Markdown::new(
+        SharedString::from(key.clone()),
+        document.blocks().to_vec(),
+        look.clone(),
+    )
+    .web_context_menu()
+    .find(marks)
+    .when_some(actions.image.clone(), |reply, image| {
+        reply.on_image(move |inline, size| image(inline, size))
+    })
+    .when_some(actions.selection.clone(), |reply, selection| {
+        reply.selectable(selection, key)
+    })
+    .on_copy(move |text, window, cx| copy(text, window, cx))
+    .when_some(actions.path_menu.clone(), |reply, menu| {
+        reply.on_path_menu(move |path, position, window, cx| menu(path, position, window, cx))
+    })
+    .when_some(actions.open_inline_path.clone(), |reply, open| {
+        reply.on_inline_code_path(move |path, window, cx| open(path, window, cx))
+    })
+    .on_code_path(move |path, window, cx| open(path, window, cx))
+    .link_root(root.0, root.1)
 }
 
 pub(super) struct Divider<'a> {
@@ -162,6 +171,8 @@ pub(super) fn interjection_divider(
         .into_any_element()
 }
 
+const ROUNDED_WIDTH: Pixels = px(1.);
+
 pub(super) fn count_lines(
     text: String,
     size: Pixels,
@@ -185,7 +196,7 @@ pub(super) fn count_lines(
                 SharedString::from(text.clone()),
                 size,
                 &[run],
-                Some(width),
+                Some(width + ROUNDED_WIDTH),
                 None,
             )
             .map(|shaped| {

@@ -68,7 +68,7 @@ fn two_settled_turns() -> HostSession {
     ]))
 }
 
-fn turn_with_hidden_report_steers() -> HostSession {
+fn turn_with_report_steers() -> HostSession {
     let report = |id: &str| {
         json!({
             "role": "user", "id": id, "text": "Child session finished",
@@ -97,8 +97,8 @@ fn turn_with_hidden_report_steers() -> HostSession {
 }
 
 #[gpui::test]
-fn a_turn_with_hidden_report_steers_draws_only_one_footer(app: &mut TestAppContext) {
-    let (opened, host, cx) = mount_simple_with(&turn_with_hidden_report_steers(), app);
+fn a_turn_with_report_steers_draws_only_one_footer(app: &mut TestAppContext) {
+    let (opened, host, cx) = mount_simple_with(&turn_with_report_steers(), app);
     for (before, after) in [("reply-p1", "reply-p2"), ("reply-p2", "reply-a1")] {
         assert!(drawn(cx, before).bottom() <= drawn(cx, after).top());
     }
@@ -115,9 +115,14 @@ fn a_turn_with_hidden_report_steers_draws_only_one_footer(app: &mut TestAppConte
         .collect::<Vec<_>>();
     assert_eq!(visible, ["turn-foot-agent:r4"]);
     assert!(drawn(cx, "reply-a1").bottom() <= drawn(cx, tails[4]).top());
+    let stride = drawn(cx, "bubble-user:r2").top() - drawn(cx, "bubble-user:r1").top();
+    assert_eq!(
+        drawn(cx, "bubble-user:r3").top() - drawn(cx, "bubble-user:r2").top(),
+        stride
+    );
     assert_eq!(
         drawn(cx, "reply-p2").top() - drawn(cx, "reply-p1").bottom(),
-        drawn(cx, "reply-a1").top() - drawn(cx, "reply-p2").bottom(),
+        drawn(cx, "reply-a1").top() - drawn(cx, "reply-p2").bottom() + stride * 2.,
         "the two tool-only segments take no vertical space in the feed"
     );
     assert!(cx.debug_bounds("turn-time-agent:r4").is_some());
@@ -209,7 +214,7 @@ fn capture_steered_turn_footer() {
         });
         capture.open(gpui::WindowAppearance::Dark, move |_, cx| {
             let mut transcript = Transcript::default();
-            transcript.sync(&turn_with_hidden_report_steers());
+            transcript.sync(&turn_with_report_steers());
             transcript.set_open_history(Rc::new(|_, _, _, _| {}));
             if history {
                 assert!(transcript.find_in_history("t1").is_some());

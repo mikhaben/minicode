@@ -67,6 +67,8 @@ use minicode_ui::focus::{Reachable, minicode_outline};
 use minicode_ui::font::mono_family;
 use minicode_ui::harness_mono_mark;
 
+mod agent_talks;
+pub(crate) use agent_talks::{Discard, Talk, UNREAD, talk_heading};
 mod agents_head;
 mod answered_question;
 mod appearance;
@@ -276,6 +278,8 @@ pub struct Transcript {
     tail_natural: Rc<Cell<Option<Pixels>>>,
     block_rows: HashMap<String, usize>,
     agent_deliveries: incoming::AgentDeliveries,
+    talk_runs: agent_talks::TalkRuns,
+    talk_documents: RefCell<HashMap<String, Document>>,
     answered_notes: HashMap<String, (answered_question::AnsweredQuestion, Option<i64>)>,
     answered_note_order: Vec<String>,
     sticky_delivery_rows: HashMap<String, usize>,
@@ -345,6 +349,8 @@ impl Default for Transcript {
             tail_natural: Rc::default(),
             block_rows: HashMap::new(),
             agent_deliveries: incoming::AgentDeliveries::default(),
+            talk_runs: agent_talks::TalkRuns::default(),
+            talk_documents: RefCell::default(),
             answered_notes: HashMap::new(),
             answered_note_order: Vec::new(),
             sticky_delivery_rows: HashMap::new(),
@@ -723,6 +729,8 @@ impl Transcript {
             self.expanded.insert(block_id.to_owned());
         } else {
             self.expanded.remove(block_id);
+            self.expanded.remove(&format!("{block_id}+"));
+            self.talk_documents.get_mut().clear();
         }
         self.remeasure_toggled_qa_row(block_id);
         self.sync_opened_documents();
@@ -769,6 +777,7 @@ impl Transcript {
         self.answered_before_row = self.answered_note_rows(&turns);
         affected.extend(self.qa_affected_rows());
         affected.extend(self.sync_stack(&turns));
+        affected.extend(self.sync_talk_runs(&turns));
         let row_count = self.feed.rows().len();
         for row in affected {
             if row < row_count {

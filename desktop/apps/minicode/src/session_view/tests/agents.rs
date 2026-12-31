@@ -487,8 +487,14 @@ fn overview_and_burst_pending_reports_handle_1000_accumulated_children(
             .iter()
             .filter(|c| c.role == "Status" && c.name == "Passive \u{b7} next turn")
             .count(),
-        20,
-        "40 duplicate-paired burst deliveries deduplicate to 20 passive rows"
+        4,
+        "20 waiting agents show four bubbles"
+    );
+    assert!(
+        controls
+            .iter()
+            .any(|c| c.role == "Button" && c.name == "16 more agents"),
+        "40 duplicate-paired burst deliveries deduplicate to 20 agents"
     );
 
     open_overview(&mut opened);
@@ -526,7 +532,9 @@ fn overview_and_burst_pending_reports_handle_1000_accumulated_children(
 }
 
 #[gpui::test]
-fn paused_grouped_agent_discard_labels_single_vs_multiple_entries(cx: &mut gpui::TestAppContext) {
+fn a_paused_queue_has_one_discard_beside_the_uncertain_deliverys_own(
+    cx: &mut gpui::TestAppContext,
+) {
     use minicode_connection::minicode_protocol::sessions::{QueueStatus, QueuedMessage};
     let opened = opened(cx);
     opened.cx.update(|_, cx| cx.set_reduce_motion(true));
@@ -583,18 +591,16 @@ fn paused_grouped_agent_discard_labels_single_vs_multiple_entries(cx: &mut gpui:
         .filter(|control| control.role == "Button")
         .map(|control| control.name)
         .collect();
-    assert!(buttons.iter().any(|name| name == "Discard"), "{buttons:?}");
-    assert!(
-        !buttons.iter().any(|name| name == "Discard all 1"),
-        "{buttons:?}"
-    );
-    assert!(
-        buttons.iter().any(|name| name == "Discard all 3"),
-        "{buttons:?}"
-    );
-    assert!(
-        buttons.iter().any(|name| name == "Discard all 250"),
-        "{buttons:?}"
+    let mut discards: Vec<&str> = buttons
+        .iter()
+        .map(String::as_str)
+        .filter(|name| name.starts_with("Discard"))
+        .collect();
+    discards.sort_unstable();
+    assert_eq!(
+        discards,
+        ["Discard all 250", "Discard all 4"],
+        "the paused queue has one control and the uncertain delivery its own"
     );
 }
 

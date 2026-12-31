@@ -280,10 +280,7 @@ fn async_answered_question_renders_compact_in_place_at_answer_moment_without_dup
                 .cx
                 .debug_bounds("agent-message:sticky:q1-sender")
                 .is_none()
-            && opened
-                .cx
-                .debug_bounds("pending-agent-message-queued-q1")
-                .is_none(),
+            && opened.cx.debug_bounds("pending-agent-messages").is_none(),
         "accepted sticky answer must not duplicate as plain notice or queued agent envelope"
     );
     assert!(
@@ -526,10 +523,7 @@ fn queued_and_pending_sticky_answer_transitions_once_into_transcript_without_scr
             .debug_bounds("qa-toggle-qa:sticky:q-live")
             .is_some()
             && opened.cx.debug_bounds("qa-body-qa:sticky:q-live").is_some()
-            && opened
-                .cx
-                .debug_bounds("pending-agent-message-queued-steer-live")
-                .is_none(),
+            && opened.cx.debug_bounds("pending-agent-messages").is_none(),
         "accepted sticky answer drops queued steer and keeps its exact expand state"
     );
     assert!(
@@ -644,11 +638,7 @@ fn async_answer_stays_before_blocking_answer_and_later_reply_after_delivery_and_
             );
         });
         assert_order(&mut live);
-        assert!(
-            live.cx
-                .debug_bounds("discard-pending-agent-delayed-answer")
-                .is_some()
-        );
+        assert!(live.cx.debug_bounds("discard-paused-agents").is_some());
 
         live.view.update(live.cx, |view, cx| {
             view.step(
@@ -657,11 +647,7 @@ fn async_answer_stays_before_blocking_answer_and_later_reply_after_delivery_and_
             );
         });
         assert_order(&mut live);
-        assert!(
-            live.cx
-                .debug_bounds("pending-agent-message-delayed-answer")
-                .is_none()
-        );
+        assert!(live.cx.debug_bounds("pending-agent-messages").is_none());
     }
 
     let mut reopened = opened(cx);
