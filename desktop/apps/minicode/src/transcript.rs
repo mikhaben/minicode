@@ -590,7 +590,7 @@ impl Transcript {
     }
 
     pub fn row_of_block(&self, block_id: &str) -> Option<usize> {
-        self.block_rows.get(block_id).copied()
+        self.block_rows.get(self.talk_runs.head(block_id)).copied()
     }
 
     pub fn reveal_block(&mut self, block_id: &str) -> bool {

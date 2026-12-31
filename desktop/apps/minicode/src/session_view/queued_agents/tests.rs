@@ -143,7 +143,7 @@ fn an_incoming_task_and_a_childs_steered_outcome_wait_as_dashed_bubbles(
             },
         }]);
     });
-    let (_, cx) = cx.add_window_view(|_, _| PendingHost(view));
+    let (_, cx) = cx.add_window_view(|_, _| PendingHost(view.clone()));
     cx.run_until_parked();
     minicode_launch::testing::render_frame(cx);
     assert!(
@@ -158,6 +158,37 @@ fn an_incoming_task_and_a_childs_steered_outcome_wait_as_dashed_bubbles(
         .debug_bounds("bubble-pending-envelope-queued-demo-0-pending")
         .expect("an incoming task uses the sent-user ghost outline");
     assert!(task.contains(&ghost.center()));
+
+    let discard = "discard-pending-agent-asks";
+    for (paused, uncertain) in [(false, false), (true, false), (true, true)] {
+        view.update(cx, |view, cx| {
+            view.stage_agent_delivery(
+                |host| {
+                    host.session.busy = false;
+                    host.session.queue_status = paused.then_some(QueueStatus::Paused);
+                    host.session.queued_messages = vec![
+                        serde_json::from_value(serde_json::json!({
+                            "id": "asks", "text": "raw", "agentMessages": [{
+                                "version": 1, "kind": "attention", "from": "child-1",
+                                "to": "session-rich", "deliveryId": "asks", "body": "Which gate?"
+                            }]
+                        }))
+                        .expect("a child's request"),
+                    ];
+                    host.session.uncertain_queue_ids =
+                        uncertain.then(|| "asks".to_owned()).into_iter().collect();
+                },
+                cx,
+            );
+        });
+        minicode_launch::testing::render_frame(cx);
+        assert_eq!(cx.debug_bounds(discard).is_some(), uncertain);
+        assert_eq!(
+            cx.debug_bounds("discard-paused-agents").is_some(),
+            paused && !uncertain,
+            "a request its row already shows is drawn here only while it holds the queue"
+        );
+    }
 }
 
 #[gpui::test]

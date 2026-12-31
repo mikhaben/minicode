@@ -226,6 +226,16 @@ fn updates_read_one_by_one_share_a_bubble_until_the_session_replies(cx: &mut Tes
     assert!(shown.contains(&"3 updates".to_owned()), "{shown:?}");
     assert!(cx.debug_bounds("bubble-agent-message:up-2").is_none());
     assert!(cx.debug_bounds("bubble-agent-message:up-3").is_none());
+    host.read_with(cx, |host, _| {
+        let row = |id| host.transcript.row_of_block(id);
+        assert!(row("r1").is_some());
+        assert_eq!(
+            [row("r2"), row("r3")],
+            [row("r1"); 2],
+            "Find and links go to the bubble that holds a joined update"
+        );
+        assert!(row("r4") > row("r1"));
+    });
     let run = cx.debug_bounds("bubble-agent-message:up-1").expect("run");
     let reply = cx.debug_bounds("reply-a1").expect("the reply");
     let after = cx.debug_bounds("bubble-agent-message:up-4").expect("next");

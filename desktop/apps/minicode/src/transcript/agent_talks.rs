@@ -114,13 +114,17 @@ fn sent_without_receipt(block: &UserBlock) -> bool {
 
 #[derive(Default)]
 pub(super) struct TalkRuns {
-    joined: HashSet<String>,
+    joined: HashMap<String, String>,
     ends_waiting: bool,
 }
 
 impl TalkRuns {
     pub(super) fn joined(&self, block_id: &str) -> bool {
-        self.joined.contains(block_id)
+        self.joined.contains_key(block_id)
+    }
+
+    pub(super) fn head<'a>(&'a self, block_id: &'a str) -> &'a str {
+        self.joined.get(block_id).map_or(block_id, String::as_str)
     }
 }
 
@@ -159,7 +163,7 @@ impl Transcript {
     }
 
     pub(super) fn sync_talk_runs(&mut self, turns: &[Turn]) -> Vec<usize> {
-        let mut joined = HashSet::new();
+        let mut joined = HashMap::new();
         let mut heads: HashMap<&str, usize> = HashMap::new();
         let mut run: Option<(usize, Option<PendingAgentState>)> = None;
         for (at, turn) in turns.iter().enumerate() {
@@ -189,8 +193,10 @@ impl Transcript {
                                     && !self.pending.has_handoff(user)
                             })
                             .map(|(head, _)| head);
-                        if let Some(head) = head {
-                            joined.insert(user.block.id.clone());
+                        if let Some(head) = head
+                            && let Turn::User(first) = &turns[head]
+                        {
+                            joined.insert(user.block.id.clone(), first.block.id.clone());
                             heads.insert(user.block.id.as_str(), head);
                         }
                         run = Some((head.unwrap_or(at), state));
@@ -206,7 +212,7 @@ impl Transcript {
             for (at, turn) in turns.iter().enumerate() {
                 let Turn::User(user) = turn else { continue };
                 let id = user.block.id.as_str();
-                let now = joined.contains(id);
+                let now = joined.contains_key(id);
                 if now != self.talk_runs.joined(id) {
                     rows.push(self.row_start(at));
                     rows.push(self.row_start(heads.get(id).copied().unwrap_or(last_head)));
@@ -393,10 +399,14 @@ impl Transcript {
         } else {
             self.talk_line(&id, &group, paint)
         };
-        let files = newest
-            .turn
-            .filter(|turn| !turn.block.attachments.is_empty())
-            .map(|turn| self.sent_files(&id, &turn.block.attachments, true, paint));
+        let first_shown = if open && shows_earlier { 0 } else { earlier };
+        let mut sent = HashSet::new();
+        let files: Vec<AnyElement> = group.talks[first_shown..]
+            .iter()
+            .filter_map(|talk| Some((talk, talk.turn?)))
+            .filter(|(_, turn)| !turn.block.attachments.is_empty() && sent.insert(&turn.id))
+            .map(|(talk, turn)| self.sent_files(&talk.id, &turn.block.attachments, true, paint))
+            .collect();
         let corners = stack::bubble_corners(chat, false, false, true, stack::StackPos::Solo);
         let ghost = state.is_some();
         let (stroke, fill) = bubble_surface(true, ghost, false, if ghost { 1. } else { 0. }, theme);

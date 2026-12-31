@@ -96,7 +96,9 @@ impl SessionView {
                     {
                         return false;
                     }
-                    let on_its_row = steering || envelope.kind == AgentMessageKind::Attention;
+                    let waits_unhindered = !uncertain && !paused;
+                    let on_its_row = steering
+                        || (waits_unhindered && envelope.kind == AgentMessageKind::Attention);
                     !(!is_incoming_message(envelope)
                         && sticky_note_delivery_id(envelope).is_none()
                         && on_its_row
