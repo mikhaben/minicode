@@ -18,7 +18,7 @@ import { retained, type LoadState, type Routes } from '../app/types';
 import { AgentBubble } from '../chat/AgentBubble';
 import { AgentRequests } from '../chat/AgentRequests';
 import { PendingAgentMessages } from '../chat/PendingAgentMessages';
-import { agentMessageTurns } from '../chat/agentMessageTurns';
+import { agentMessageTurns, type FeedTurn } from '../chat/agentMessageTurns';
 import { AnsweredQuestionsContext, StickyAnswersBefore } from '../chat/AnsweredQuestion';
 import { AFTER_TRANSCRIPT, placeStickyAnswers } from '../chat/answeredQuestions';
 import { UnavailableCard } from '../chat/UnavailableCard';
@@ -64,6 +64,7 @@ import { useScreenInsets } from '../ui/PageHeader';
 import { useConnectionBanner, useStatusBanner } from '../ui/ConnectionBanner';
 import { ErrorState } from '../ui/ErrorState';
 import { Unreachable, useUnreachable } from '../ui/MachineGate';
+import { TextButton } from '../ui/TextButton';
 import { toast } from '../ui/Toast';
 import { useAnnouncement } from '../ui/useAnnouncement';
 
@@ -117,6 +118,8 @@ function markSeen(machine: MachineKey, projectId: string, sessionId: string) {
   host.call('sessions.markSeen', { projectId, sessionId }, { env: machine }).catch(() => {});
 }
 
+const SHOWN_AGENTS = 4;
+const NO_TURNS: readonly FeedTurn[] = [];
 const messageGone = () => toast({ text: 'That message is gone' });
 
 type Windows = ReturnType<typeof turnWindows>;
@@ -232,52 +235,7 @@ function ChatTranscript({ machineKey, sessionId, target, inputs, transcript, onO
   const [turnsOf] = useState(() => chained((session: HostSession['session'], previous: readonly Turn[] | undefined) => turnsOfSession(session, previous)));
   const value = retained(state);
   const all = useMemo(() => value ? turnsOf(value.session) : [], [turnsOf, value]);
-  const agentMessages = useMemo(() => value ? agentMessageTurns(all, value) : undefined, [all, value]);
   const hasOlder = state.history?.hasOlder ?? false;
-  const pins = usePinsFeed(machineKey, sessionId, state => state.notes);
-  const [placeAnswers] = useState(() => chained(placeStickyAnswers));
-  const answered = useMemo(() => placeAnswers(pins, agentMessages?.turns ?? all, hasOlder), [placeAnswers, pins, agentMessages, all, hasOlder]);
-  const linkScope = useFeedLinkScope({ call: host.call, env: machineKey, sessionId, cwd: value?.session.cwd ?? '',
-    fileCwd: value?.session.worktreeCwd ?? value?.session.cwd, active: !!value && focused && machineOpen, colors: linkColors });
-  const followUp = usePrefs().prefs.followUp;
-  const running = !!value && (value.status === 'running' || !!value.session.busy);
-  const turnHarness = value && (runningTurnHarness(value) ?? value.session.harness);
-  const { sent, waiting } = useSentTurns(machineKey, sessionId, all, value, !!value && sentPlace({
-    busy: running, behavior: followUp, harness: turnHarness ?? value.session.harness, compacting: isCompactingSession(value),
-    switchingHarness: turnHarness !== value.session.harness,
-  }) !== 'transcript');
-  const harness = value?.session.harness ?? '', model = value?.session.model ?? '';
-  // A message into the running turn joins that turn's work (L1), so only a new turn gets a reply row.
-  const turns = useMemo(() => {
-    const accepted = agentMessages?.turns ?? all;
-    const shown = sent.length ? [...accepted, ...sent, ...running ? [] : [sentReply(sent.at(-1)!, harness, model)]] : accepted;
-    const pending = agentMessages?.waiting ?? [];
-    return waiting.length || pending.length ? [...shown, ...waiting, ...pending] : shown;
-  }, [agentMessages, all, sent, waiting, running, harness, model]);
-  const editableId = useMemo(() => {
-    if (!value) return undefined;
-    const block = lastKnownUserBlock(value.session.blocks);
-    if (!block || !canEditLastTurn(value.session, [block])) return undefined;
-    // A compaction's message has no bubble to edit, and the message before it is no longer the
-    // last; neither is one before an agent's report, nor a message another session sent.
-    const last = all.findLast(turn => turn.kind === 'user' ? !turn.block.draft : !!turn.compact);
-    const actor = last?.kind === 'user' ? last.block.actor ?? last.block.turn?.provenance?.initiatedBy : undefined;
-    return last?.kind === 'user' && !last.envelope && actor?.kind !== 'agent' ? last.id : undefined;
-  }, [value, all]);
-  // An Operator's chat also shows the requests of the sessions it drives, as its machine's index follows them.
-  const driven = useIndexValue(useSessionIndex(machineKey), index => index.getWatched(sessionId));
-  // After the last turn, what other sessions queued for it, then its agents' requests; the same
-  // element while its inputs hold, so a list update that changes no turn skips the transcript.
-  // The queued part and the refused messages mount only while there is one, so a chat without one renders nothing more (J3).
-  const incoming = useMemo(() => value && agentMessages && (agentMessages.queue.length > 0 || agentMessages.reports.length > 0)
-    ? <PendingAgentMessages queue={agentMessages.queue} reports={agentMessages.reports} state={state} value={value} /> : null, [agentMessages, state, value]);
-  const refused = !!value?.session.sending?.some(message => message.refused);
-  const failed = state.kind === 'error' && !state.resyncing && !state.offline && state.savedAt === undefined;
-  const reason = failed ? state.reason ?? state.message : undefined, gone = failed && !!state.gone;
-  const queued = useQueuedSends(machineKey, sessionId);
-  const hasTrailingAnswers = answered.has(AFTER_TRANSCRIPT);
-  const footer = useMemo(() => <>{hasTrailingAnswers && <StickyAnswersBefore anchor={AFTER_TRANSCRIPT} />}{incoming}{refused && <NotSentCards />}{queued.map(send => <QueuedSendCard key={send.commandId} send={send} />)}<AgentRequests rootId={sessionId} extra={driven} />
-    {reason !== undefined && <UnavailableCard reason={reason} gone={gone} />}</>, [hasTrailingAnswers, incoming, refused, queued, sessionId, driven, reason, gone]);
   const watching = useWatching(machineKey, sessionId, true);
   const [orderOf] = useState(() => chained<[readonly WatchedSession[] | undefined], readonly string[] | undefined>((items, previous) => {
     if (!items?.length) return undefined;
@@ -314,6 +272,62 @@ function ChatTranscript({ machineKey, sessionId, target, inputs, transcript, onO
     return next;
   }));
   const rowed = useMemo(() => rowedOf(historyStart, historyEnd, children, tombstones), [rowedOf, historyStart, historyEnd, children, tombstones]);
+  const agentMessages = useMemo(() => value ? agentMessageTurns(all, value, rowed) : undefined, [all, value, rowed]);
+  const pins = usePinsFeed(machineKey, sessionId, state => state.notes);
+  const [placeAnswers] = useState(() => chained(placeStickyAnswers));
+  const answered = useMemo(() => placeAnswers(pins, agentMessages?.turns ?? all, hasOlder), [placeAnswers, pins, agentMessages, all, hasOlder]);
+  const linkScope = useFeedLinkScope({ call: host.call, env: machineKey, sessionId, cwd: value?.session.cwd ?? '',
+    fileCwd: value?.session.worktreeCwd ?? value?.session.cwd, active: !!value && focused && machineOpen, colors: linkColors });
+  const followUp = usePrefs().prefs.followUp;
+  const running = !!value && (value.status === 'running' || !!value.session.busy);
+  const turnHarness = value && (runningTurnHarness(value) ?? value.session.harness);
+  const { sent, waiting } = useSentTurns(machineKey, sessionId, all, value, !!value && sentPlace({
+    busy: running, behavior: followUp, harness: turnHarness ?? value.session.harness, compacting: isCompactingSession(value),
+    switchingHarness: turnHarness !== value.session.harness,
+  }) !== 'transcript');
+  const waitingAgents = agentMessages?.waiting;
+  const [showsAllAgents, setShowsAllAgents] = useState(false);
+  const foldedAgents = showsAllAgents || !waitingAgents || waitingAgents.length <= SHOWN_AGENTS + 1 ? 0 : waitingAgents.length - SHOWN_AGENTS;
+  const pending = useMemo(() => foldedAgents ? waitingAgents!.slice(0, SHOWN_AGENTS) : waitingAgents ?? NO_TURNS, [waitingAgents, foldedAgents]);
+  const harness = value?.session.harness ?? '', model = value?.session.model ?? '';
+  // A message into the running turn joins that turn's work (L1), so only a new turn gets a reply row.
+  const turns = useMemo(() => {
+    const accepted = agentMessages?.turns ?? all;
+    const shown = sent.length ? [...accepted, ...sent, ...running ? [] : [sentReply(sent.at(-1)!, harness, model)]] : accepted;
+    return waiting.length || pending.length ? [...shown, ...waiting, ...pending] : shown;
+  }, [agentMessages, all, sent, waiting, running, harness, model, pending]);
+  const editableId = useMemo(() => {
+    if (!value) return undefined;
+    const block = lastKnownUserBlock(value.session.blocks);
+    if (!block || !canEditLastTurn(value.session, [block])) return undefined;
+    // A compaction's message has no bubble to edit, and the message before it is no longer the
+    // last; neither is one before an agent's report, nor a message another session sent.
+    const last = all.findLast(turn => turn.kind === 'user' ? !turn.block.draft : !!turn.compact);
+    const actor = last?.kind === 'user' ? last.block.actor ?? last.block.turn?.provenance?.initiatedBy : undefined;
+    return last?.kind === 'user' && !last.envelope && actor?.kind !== 'agent' ? last.id : undefined;
+  }, [value, all]);
+  // An Operator's chat also shows the requests of the sessions it drives, as its machine's index follows them.
+  const driven = useIndexValue(useSessionIndex(machineKey), index => index.getWatched(sessionId));
+  // After the last turn, what other sessions queued for it, then its agents' requests; the same
+  // element while its inputs hold, so a list update that changes no turn skips the transcript.
+  // The queued part and the refused messages mount only while there is one, so a chat without one renders nothing more (J3).
+  const incoming = useMemo(() => {
+    if (!agentMessages) return null;
+    const { queue, reports, heading } = agentMessages;
+    const hasQueue = queue.length > 0 || reports.length > 0 || heading !== undefined;
+    if (!hasQueue && !foldedAgents) return null;
+    return <>
+      {foldedAgents > 0 && <View style={styles.moreAgents}><TextButton label={`${foldedAgents} more agents`} tone="quiet" onPress={() => setShowsAllAgents(true)} /></View>}
+      {hasQueue && <PendingAgentMessages queue={queue} reports={reports} heading={heading} />}
+    </>;
+  }, [agentMessages, foldedAgents, styles]);
+  const refused = !!value?.session.sending?.some(message => message.refused);
+  const failed = state.kind === 'error' && !state.resyncing && !state.offline && state.savedAt === undefined;
+  const reason = failed ? state.reason ?? state.message : undefined, gone = failed && !!state.gone;
+  const queued = useQueuedSends(machineKey, sessionId);
+  const hasTrailingAnswers = answered.has(AFTER_TRANSCRIPT);
+  const footer = useMemo(() => <>{hasTrailingAnswers && <StickyAnswersBefore anchor={AFTER_TRANSCRIPT} />}{incoming}{refused && <NotSentCards />}{queued.map(send => <QueuedSendCard key={send.commandId} send={send} />)}<AgentRequests rootId={sessionId} extra={driven} />
+    {reason !== undefined && <UnavailableCard reason={reason} gone={gone} />}</>, [hasTrailingAnswers, incoming, refused, queued, sessionId, driven, reason, gone]);
   const placement = useMemo<AgentPlacement>(() => ({ machineKey, parentId: sessionId, ...windows, historyStart, historyEnd, ...(order ? { order } : {}), open: onOpenAgent, openSender: onOpenSender, runs, openRun: onOpenRun, rowed, tombstones }),
     [machineKey, sessionId, windows, historyStart, historyEnd, order, onOpenAgent, onOpenSender, runs, onOpenRun, rowed, tombstones]);
   const reportPlacement = useMemo<AgentReportPlacement>(() => ({ rowed, tombstones, openSender: onOpenSender }), [rowed, tombstones, onOpenSender]);
@@ -684,6 +698,7 @@ const makeStyles = (theme: ThemeTokens) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.bg },
   state: { flex: 1 },
   column: { flex: 1 },
+  moreAgents: { alignItems: 'flex-start', marginLeft: -10 },
   dock: { position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 10 },
   dockContent: { paddingHorizontal: 12, zIndex: 9 },
 });

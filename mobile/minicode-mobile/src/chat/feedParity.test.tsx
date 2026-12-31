@@ -188,7 +188,7 @@ test('opening a partial history window places children only under loaded turns t
   const latest = () => within(screen.getByTestId('turn:agent:agent-parent-test'));
   expect(latest().getByRole('button', { name: /Test writer/ })).toBeOnTheScreen();
   expect(latest().queryByRole('button', { name: /Token fixer|Docs updater/ })).toBeNull();
-  expect(screen.getByRole('button', { name: /Report from Token fixer/ })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: /Message from Token fixer/ })).toBeOnTheScreen();
   await act(async () => parent?.snapshot({ kind: 'snapshot', value: { ...value, revision: 2,
     session: { ...value.session, blocks: [...older, ...recent] } }, window: { hasOlder: false, firstBlockId: 'agent-parent-ask' } }, 'complete'));
   await settle(scheduler);
@@ -196,6 +196,6 @@ test('opening a partial history window places children only under loaded turns t
   const previous = within(screen.getByTestId('turn:agent:agent-parent-ask'));
   expect(previous.getByRole('button', { name: /Token fixer/ })).toBeOnTheScreen();
   expect(previous.getByRole('button', { name: /Docs updater/ })).toBeOnTheScreen();
-  expect(screen.queryByRole('button', { name: /Report from Token fixer/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /Message from Token fixer/ })).toBeNull();
   expect(latest().getByRole('button', { name: /Test writer/ })).toBeOnTheScreen();
 });

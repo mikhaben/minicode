@@ -29,7 +29,7 @@ export type EditLine = QueuedLine & { status?: string };
 export const attachmentsLabel = (files: number) => files === 1 ? '1 attachment' : `${files} attachments`;
 
 /** The queue waits for Resume: the daemon paused it when a turn ended without settling, and nothing runs now. */
-export function pausedOf(state: LoadState<HostSession>): boolean {
+function pausedOf(state: LoadState<HostSession>): boolean {
   const value = retained(state);
   return !!value && value.session.queueStatus === 'paused' && value.status !== 'running' && !value.session.busy;
 }

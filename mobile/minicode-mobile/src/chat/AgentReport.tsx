@@ -1,6 +1,6 @@
 import { useContext, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { agentSender, reportStatus } from '@minicode/core';
+import { agentSender, reportStatus, withoutModelSuffix } from '@minicode/core';
 import type { ThemeTokens } from '@minicode/theme';
 import type { AgentMessage } from '@minicode/protocol';
 import { useIndexValue, useSessionIndex } from '../data/sessionIndex';
@@ -37,7 +37,7 @@ function AgentReportRow({ message, queued }: { message: AgentMessage; queued: bo
   const sender = useIndexValue(useSessionIndex(machineKey), index => index.getSummary(message.from));
   const tombstone = useContext(AgentReportContext)?.tombstones?.get(message.from);
   const [open, setOpen] = useState(false);
-  const title = agentSender({}, sender ?? tombstone ?? undefined, 'another session').name;
+  const title = withoutModelSuffix(agentSender({}, sender ?? tombstone ?? undefined, 'another session').name);
   const status = reportStatus(message);
   const label = [`Report from ${title}`, status?.label, queued ? 'queued' : undefined].filter(Boolean).join(', ');
   return <View style={styles.report}>

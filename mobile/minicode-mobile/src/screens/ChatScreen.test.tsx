@@ -306,7 +306,7 @@ test.each(['steering', 'paused', 'uncertain'] as const)('a rowed report is visib
   await world.openChat('agent-parent', ATLAS);
   const tx = within(screen.getByTestId('transcript'));
   expect(tx.getByRole('button', { name: 'Token fixer, Done' })).toBeOnTheScreen();
-  expect(!!tx.queryByRole('button', { name: /^Report from Token fixer/ })).toBe(state !== 'steering');
+  expect(tx.queryAllByTestId('incoming-bubble')).toHaveLength(state === 'steering' ? 0 : 1);
   expect(!!tx.queryByRole('button', { name: 'Discard' })).toBe(state !== 'steering');
 });
 

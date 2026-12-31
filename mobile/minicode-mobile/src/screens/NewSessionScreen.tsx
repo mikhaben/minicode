@@ -17,7 +17,7 @@ import { readyAttachments, useAttach, useUploads } from '../chat/attachments/use
 import { ComposerField, useDraftInsert } from '../chat/ComposerField';
 import { ComposerMeta, META_ROW, type SessionConfig } from '../chat/ComposerMeta';
 import { OperationView } from '../chat/OperationView';
-import { UserBubble } from '../chat/UserTurn';
+import { UserBubble } from '../chat/UserBubble';
 import { sentReply, sentTurn } from '../chat/turns';
 import { ChatModelsContext } from '../chat/chatContext';
 import { TurnLine } from '../chat/TurnLine';

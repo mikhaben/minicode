@@ -90,6 +90,7 @@ export * from "./nativeAgents";
 export * from "./builtinRuns";
 export * from "./agents";
 export * from "./agentRows";
+export * from "./agentTalk";
 export * from "./agentLiveStatus";
 export * from "./objectives";
 export * from "./questions";

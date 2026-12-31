@@ -22,7 +22,6 @@ import { TurnLine } from './TurnLine';
 import { openRequest, type AgentTurnView, type Turn } from './turns';
 import { UserTurn } from './UserTurn';
 import { feedTurnKey, type FeedTurn } from './agentMessageTurns';
-import { PendingAgentDiscard } from './PendingAgentMessages';
 
 
 /** Transcript dock and keyboard inputs (D41); the scroll component consumes freeze and offset. */
@@ -153,8 +152,8 @@ function steerSplit(turn: Turn, next: Turn | undefined): boolean {
 }
 
 /** Whether `turn` shows message block `blockId`: a user message, or any block of an agent turn. */
-function holds(turn: Turn, blockId: string): boolean {
-  return turn.kind === 'user' ? turn.block.id === blockId : turn.blocks.some(block => block.id === blockId);
+function holds(turn: FeedTurn, blockId: string): boolean {
+  return turn.kind === 'user' ? turn.block.id === blockId || !!turn.packet?.talks.some(talk => talk.block.id === blockId) : turn.blocks.some(block => block.id === blockId);
 }
 
 function anchorBlockId(turn: FeedTurn): string | undefined {
@@ -213,7 +212,6 @@ const TurnRow = memo(function TurnRow({ turn, editable, noteId, day, enters, end
         : <TurnAgents turnId={turn.id} style={styles.item} />
         : reports ? reports.length > 0 && <AgentReports messages={reports} />
         : <><UserTurn turn={turn} editable={editable} />
-          {turn.packet?.discard && <View style={styles.packetDiscard}><PendingAgentDiscard {...turn.packet.discard} showLabel={false} /></View>}
           {!turn.packet?.pending && <TurnAgents turnId={turn.id} />}</>}
     </Animated.View></FeedLinkVisibility>
   </View>;
@@ -666,7 +664,6 @@ const styles = StyleSheet.create({
   whole: { opacity: 1 },
   content: { flexGrow: 1, justifyContent: 'flex-end', paddingHorizontal: TRANSCRIPT_GUTTER },
   item: { paddingTop: TURN_SPACE, paddingBottom: TURN_GAP },
-  packetDiscard: { alignSelf: 'flex-start', paddingTop: space.sm },
   request: { paddingBottom: TURN_GAP },
   /** A message grows out of its bubble's tail, at the row's bottom-right. */
   fromCorner: { transformOrigin: 'right bottom' },

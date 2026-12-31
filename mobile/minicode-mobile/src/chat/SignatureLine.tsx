@@ -5,10 +5,11 @@ import { font, radius } from '../theme/type';
 import { useStyles } from '../theme/ThemeProvider';
 
 
-export function SignatureLine({ icon, name, status, wrap = false, onPress, label, expanded }: {
-  icon: ReactNode; name?: string; status?: ReactNode; wrap?: boolean; onPress?: () => void; label?: string; expanded?: boolean;
+export function SignatureLine({ icon, name, status, wrap = false, onPress, label, value, expanded }: {
+  icon: ReactNode; name?: string; status?: ReactNode; wrap?: boolean; onPress?: () => void; label?: string; value?: string; expanded?: boolean;
 }) {
   const styles = useStyles(makeStyles);
+  const accessibilityValue = value ? { text: value } : undefined;
   const body = <>
     <View testID="signature-pill" style={[styles.pill, !!status && !wrap && styles.besideStatus]}>
       {icon}
@@ -17,9 +18,9 @@ export function SignatureLine({ icon, name, status, wrap = false, onPress, label
     {status && <View style={styles.status}>{status}</View>}
   </>;
   return onPress
-    ? <Pressable accessibilityRole="button" accessibilityLabel={label ?? name} accessibilityState={expanded === undefined ? undefined : { expanded }} onPress={onPress} hitSlop={8}
+    ? <Pressable accessibilityRole="button" accessibilityLabel={label ?? name} accessibilityValue={accessibilityValue} accessibilityState={expanded === undefined ? undefined : { expanded }} onPress={onPress} hitSlop={8}
       style={({ pressed }) => [styles.row, wrap && styles.wrap, pressed && styles.pressed]}>{body}</Pressable>
-    : <View accessibilityLabel={label} style={[styles.row, wrap && styles.wrap]}>{body}</View>;
+    : <View accessibilityLabel={label} accessibilityValue={accessibilityValue} style={[styles.row, wrap && styles.wrap]}>{body}</View>;
 }
 
 // Approved mobile feed: .pill is 28 pt, with 9/12 pt insets and a 6 pt icon gap.

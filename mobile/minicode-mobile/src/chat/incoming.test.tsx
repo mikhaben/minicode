@@ -15,7 +15,7 @@ afterEach(() => { disposeMachineData(); jest.runOnlyPendingTimers(); jest.useRea
 
 const CWD = '/Users/demo/code/minicode';
 /** A report from `session-rich`, which the demo machine lists as "Polish the session sidebar". */
-const report: AgentMessage = { version: 1, kind: 'outcome', status: 'settled', from: 'session-rich', to: 'parent', body: 'Research is **ready**.' };
+const report: AgentMessage = { version: 1, kind: 'outcome', status: 'settled', from: 'session-rich', to: 'parent', body: 'Status: DONE\n\nResearch is **ready**.\n\nThe sidebar keeps its width.' };
 const raw = `<minicode kind="outcome" from="session-rich">\n${report.body}\n</minicode>`;
 /**
  * A running parent whose queue holds the user's own messages around an incoming report; once
@@ -60,7 +60,7 @@ const composer = () => within(screen.getByTestId('composer-band'));
 test('agent packets use the same left-aligned row through deferred, queued and accepted delivery', async () => {
   const packets: AgentMessage[] = [
     { version: 1, kind: 'message', coordination: 'finding', from: 'agent-token-fixer', to: 'agent-parent', deliveryId: 'finding', body: 'The refresh race is fixed.' },
-    { version: 1, kind: 'message', coordination: 'question', from: 'agent-token-fixer', to: 'agent-parent', deliveryId: 'question', body: 'Can I retry the check?' },
+    { version: 1, kind: 'message', coordination: 'question', from: 'agent-docs-updater', to: 'agent-parent', deliveryId: 'question', body: 'Can I retry the check?' },
   ];
   const state = (stage: 'deferred' | 'queued' | 'starting' | 'accepted'): HostSession => {
     const value = parent(true);
@@ -82,10 +82,11 @@ test('agent packets use the same left-aligned row through deferred, queued and a
   expect(transcript().getByRole('button', { name: 'Token fixer, Done' })).toBeOnTheScreen();
   expect(transcript().getByTestId('user-turn-column')).toHaveStyle({ alignSelf: 'flex-end' });
   const rows = packets.map(packet => transcript().getByTestId(`agent-message:${packet.deliveryId}`));
+  const names = ['Token fixer', 'Docs updater'];
   for (const [at, packet] of packets.entries()) {
     const row = rows[at]!;
     expect(row).toHaveStyle({ alignSelf: 'flex-start', alignItems: 'flex-start' });
-    expect(within(row).getByRole('button', { name: 'Message from Token fixer' })).toBeOnTheScreen();
+    expect(within(row).getByRole('button', { name: `Message from ${names[at]}` })).toBeOnTheScreen();
     expect(within(row).getByText(packet.body)).toBeOnTheScreen();
     expect(within(row).getByTestId('incoming-bubble')).toHaveStyle({ borderStyle: 'dashed' });
   }
@@ -169,10 +170,12 @@ test('uncertain context stays outlined while untracked legacy steers remain read
   expect(transcript().getByTestId('agent-message:uncertain-context')).toBe(row);
   expect(within(row).getByTestId('incoming-bubble')).toHaveStyle({ borderStyle: 'dashed' });
   expect(transcript().getAllByText(uncertain.body)).toHaveLength(1);
-  expect(transcript().getAllByText(legacy.body)).toHaveLength(2);
-  for (const id of ['old-one', 'old-two']) {
-    expect(StyleSheet.flatten(within(transcript().getByTestId(`turn:user:${id}`)).getByTestId('incoming-bubble').props.style).borderStyle).toBeUndefined();
-  }
+  const steers = within(transcript().getByTestId('turn:user:old-one'));
+  expect(steers.getByText('2 updates')).toBeOnTheScreen();
+  expect(StyleSheet.flatten(steers.getByTestId('incoming-bubble').props.style).borderStyle).toBeUndefined();
+  await fireEvent.press(steers.getByRole('button', { name: legacy.body }));
+  await fireEvent.press(steers.getByRole('button', { name: '1 earlier' }));
+  expect(steers.getAllByText(legacy.body)).toHaveLength(2);
 });
 
 test('a chat with only a deferred packet renders it and opens its unlisted sender by session id', async () => {
@@ -222,11 +225,10 @@ test('agent sender pills open the other direction and focus a chat already in th
   await fireEvent.press(within(upward).getByRole('button', { name: 'Message from Token fixer' }));
   await settle(world.scheduler);
   expect(navigationRef.getCurrentRoute()?.params).toMatchObject({ sessionId: 'agent-token-fixer' });
-  for (const packet of down) {
-    const row = transcript().getByTestId(`agent-message:${packet.deliveryId}`);
-    expect(StyleSheet.flatten(row.props.style)).toEqual(style);
-    expect(within(row).getByText(packet.body)).toBeOnTheScreen();
-  }
+  const downward = transcript().getByTestId('agent-message:answer');
+  expect(StyleSheet.flatten(downward.props.style)).toEqual(style);
+  expect(within(downward).getByText('2 updates')).toBeOnTheScreen();
+  expect(within(downward).getByText(down[1]!.body)).toBeOnTheScreen();
   await fireEvent.press(within(transcript().getByTestId('agent-message:answer')).getByRole('button', { name: 'Message from Harden token refresh' }));
   await settle(world.scheduler);
   expect(navigationRef.getCurrentRoute()?.key).toBe(parentKey);
@@ -237,14 +239,15 @@ test('agent sender pills open the other direction and focus a chat already in th
 // lines over the composer, without its sender; offers the user Steer, Remove or Edit over it;
 // loses its body; a text or role heuristic takes the user's envelope-like message for an agent's;
 // or the delivered report vanishes, gains a bubble, or merges its reply into the earlier turn.
-test('an incoming report is a read-only row that expands to its markdown, before and after delivery', async () => {
+test('an incoming report is a one-line bubble that opens to its markdown, before and after delivery', async () => {
   let delivered = false;
   const world = await launchChat({ parent: () => parent(delivered) });
   await world.openChat('parent');
-  const row = transcript().getByRole('button', { name: 'Report from Polish the session sidebar, Done, queued' });
-  expect(row.props.accessibilityState).toMatchObject({ expanded: false });
-  expect(transcript().getByText('Polish the session sidebar')).toBeOnTheScreen();
-  expect(transcript().queryByText(/Research is/)).not.toBeOnTheScreen();
+  expect(transcript().getByText('Not read yet')).toBeOnTheScreen();
+  expect(transcript().getByRole('button', { name: 'Message from Polish the session sidebar, Done' })).toHaveAccessibilityValue({ text: 'Queued for next turn' });
+  const line = transcript().getByRole('button', { name: 'Research is ready.' });
+  expect(within(line).getByTestId('incoming-bubble')).toHaveStyle({ borderStyle: 'dashed' });
+  expect(transcript().queryByText(/^Done$|^Queued/)).toBeNull();
   expect(transcript().queryByText(/Queued · \d of \d/)).not.toBeOnTheScreen();
   expect(transcript().queryByRole('button', { name: /^Steer/ })).not.toBeOnTheScreen();
   expect(transcript().queryByRole('button', { name: /, actions$/ })).not.toBeOnTheScreen();
@@ -253,14 +256,14 @@ test('an incoming report is a read-only row that expands to its markdown, before
   expect(composer().getByText('My follow-up')).toBeOnTheScreen();
   expect(composer().getByRole('button', { name: 'My follow-up, actions' })).toBeOnTheScreen();
 
-  await fireEvent.press(row);
+  await fireEvent.press(line);
   await settle(world.scheduler);
-  expect(transcript().getByRole('button', { name: 'Report from Polish the session sidebar, Done, queued' }).props.accessibilityState).toMatchObject({ expanded: true });
+  expect(transcript().getByText('The sidebar keeps its width.')).toBeOnTheScreen();
   expect(transcript().getByText('ready')).toBeOnTheScreen();
   expect(transcript().queryByText(/\*\*/)).not.toBeOnTheScreen();
-  await fireEvent.press(transcript().getByRole('button', { name: 'Report from Polish the session sidebar, Done, queued' }));
+  await fireEvent.press(transcript().getByRole('button', { name: 'Show less' }));
   await presentSheets(); await settle(world.scheduler);
-  expect(transcript().queryByText(/Research is/)).not.toBeOnTheScreen();
+  expect(transcript().queryByText('The sidebar keeps its width.')).toBeNull();
   expect(screen.queryByRole('button', { name: 'Remove' })).not.toBeOnTheScreen();
   expect(world.called('sessions.queue.steer')).toEqual([]);
   expect(world.called('sessions.queue.remove')).toEqual([]);
@@ -268,13 +271,11 @@ test('an incoming report is a read-only row that expands to its markdown, before
   delivered = true;
   await act(async () => { world.resnapshot(parent(true), '2'); });
   await settle(world.scheduler, 2000);
-  expect(transcript().queryByText('Queued')).not.toBeOnTheScreen();
+  expect(transcript().queryByText('Not read yet')).toBeNull();
   const turn = within(screen.getByTestId('turn:user:report'));
-  const shown = turn.getByRole('button', { name: 'Report from Polish the session sidebar, Done' });
-  expect(shown.props.accessibilityState).toMatchObject({ expanded: false });
-  expect(transcript().queryByText(/Research is/)).not.toBeOnTheScreen();
+  const shown = turn.getByRole('button', { name: 'Research is ready.' });
+  expect(StyleSheet.flatten(within(shown).getByTestId('incoming-bubble').props.style).borderStyle).toBeUndefined();
   expect(transcript().queryByText(/<minicode/)).not.toBeOnTheScreen();
-  // The reply keeps its own turn, after the report's row.
   expect(within(screen.getByTestId('turn:agent:report')).getByText('I will combine the findings.')).toBeOnTheScreen();
   const ids = screen.getAllByTestId(/^turn:/).map(item => item.props.testID);
   expect(ids.slice(ids.indexOf('turn:user:report'))).toEqual(['turn:user:report', 'turn:agent:report']);
@@ -283,14 +284,14 @@ test('an incoming report is a read-only row that expands to its markdown, before
   expect(composer().getByText('My follow-up')).toBeOnTheScreen();
 });
 
-test('a report reads under its sender\'s shown title, without the harness the daemon stores before it', async () => {
+test('a report reads under its sender\'s shown title, without the stored harness or its model and effort', async () => {
   const world = await launchChat({ parent: () => parent(true) });
   const rich = (await world.source.call('sessions.list', { projectId: 'project-minicode' })).find(row => row.id === 'session-rich')!;
-  await act(async () => { await world.source.call('sessions.update', { projectId: rich.projectId, sessionId: 'session-rich', title: 'claude · Polish the session sidebar' }); });
+  await act(async () => { await world.source.call('sessions.update', { projectId: rich.projectId, sessionId: 'session-rich', title: 'claude · Polish the session sidebar (Opus High)' }); });
   await world.openChat('parent');
   await settle(world.scheduler, 2000);
-  expect(transcript().getByRole('button', { name: 'Report from Polish the session sidebar, Done' })).toBeOnTheScreen();
-  expect(transcript().queryByText(/claude · /)).not.toBeOnTheScreen();
+  expect(transcript().getByRole('button', { name: 'Message from Polish the session sidebar, Done' })).toBeOnTheScreen();
+  expect(transcript().queryByText(/claude · |Opus High/)).not.toBeOnTheScreen();
 });
 
 // Desktop D6 on a paused queue. Defects: a queue holding only incoming reports hides its pause and
@@ -304,13 +305,14 @@ test("an agent-only paused queue resumes from the transcript; with the user's me
     child: () => { const value = parent(false, paused('child', false)); return { ...value, session: { ...value.session, parentSessionId: 'session-rich' } }; } });
   await world.openChat('alone');
   expect(transcript().getByText('Queue paused')).toBeOnTheScreen();
-  expect(transcript().getByText('Queued')).toBeOnTheScreen();
+  expect(transcript().queryByText('Not read yet')).toBeNull();
   await fireEvent.press(transcript().getByRole('button', { name: 'Resume the queue' }));
   await settle(world.scheduler);
   expect(world.called('sessions.queue.resume').map(call => call.params)).toEqual([{ sessionId: 'alone' }]);
   await world.openChat('both');
   expect(screen.getAllByText('Queue paused')).toHaveLength(1);
   expect(composer().getByText('Queue paused')).toBeOnTheScreen();
+  expect(transcript().getByText('Not read yet')).toBeOnTheScreen();
   await world.openChat('child');
   await fireEvent.press(transcript().getByRole('button', { name: 'Resume the queue' }));
   await settle(world.scheduler);
@@ -355,7 +357,7 @@ test("an automation's delivered and queued runs read under its stamped name, wit
 // Owner ruling 2026-10-23: agent messages always steer. Defects: the parent's message or a report
 // on its way into the child's running turn shows tagged Queued, as if it waited for the turn to end.
 test("another session's steer into the running turn shows as steered, not queued", async () => {
-  const report: AgentMessage = { version: 1, kind: 'outcome', status: 'settled', from: 'session-rich', to: 'child', body: 'Done.' };
+  const report: AgentMessage = { version: 1, kind: 'outcome', status: 'settled', from: 'session-rich', to: 'child', body: 'The docs match.' };
   const steering = (): HostSession => {
     const value = child();
     return { ...value, session: { ...value.session, queueStatus: 'paused', queuedMessages: [
@@ -365,9 +367,10 @@ test("another session's steer into the running turn shows as steered, not queued
   };
   const world = await launchChat({ child: steering });
   await world.openChat('child');
-  expect(transcript().getByRole('button', { name: 'Message from Polish the session sidebar' })).toBeOnTheScreen();
-  expect(transcript().getByText('Also check the docs.')).toBeOnTheScreen();
-  expect(transcript().getByRole('button', { name: 'Report from Polish the session sidebar, Done' })).toBeOnTheScreen();
+  const sender = () => transcript().getByRole('button', { name: 'Message from Polish the session sidebar, Done' });
+  expect(sender()).toHaveAccessibilityValue({ text: 'Awaiting acceptance' });
+  expect(transcript().getByText('2 updates')).toBeOnTheScreen();
+  expect(transcript().getByRole('button', { name: 'The docs match.' })).toBeOnTheScreen();
   expect(transcript().queryByText('Queued')).not.toBeOnTheScreen();
   expect(transcript().queryByText('Queue paused')).not.toBeOnTheScreen();
   // Left over once the turn ended, they wait for the paused queue like any other.
@@ -375,9 +378,8 @@ test("another session's steer into the running turn shows as steered, not queued
   await act(async () => world.resnapshot({ ...value, revision: 2, status: 'idle', runId: null, session: { ...value.session, busy: false } }, '2', 'child'));
   await settle(world.scheduler);
   expect(transcript().getByText('Queue paused')).toBeOnTheScreen();
-  expect(transcript().getAllByText('Queued')).toHaveLength(1);
   expect(transcript().getByTestId('incoming-bubble')).toHaveStyle({ borderStyle: 'dashed' });
-  expect(transcript().getByRole('button', { name: 'Report from Polish the session sidebar, Done, queued' })).toBeOnTheScreen();
+  expect(sender()).toHaveAccessibilityValue({ text: 'Paused' });
 });
 
 // Backend D282, D214, D298. Defects: another session's message whose delivery is uncertain offers
@@ -437,7 +439,7 @@ test.each(['question', 'approval'] as const)('an open %s renders after a report 
   const world = await launchChat({ parent: () => parent(false, waitsOn(request)) });
   await world.openChat('parent');
   const card = transcript().getByLabelText(request === 'question' ? 'Question' : 'Approval');
-  const report = transcript().getByRole('button', { name: 'Report from Polish the session sidebar, Done, queued' });
+  const report = transcript().getByRole('button', { name: 'Research is ready.' });
   expect(place(transcript().getByText('Started the worker.'))).toBeLessThan(place(report));
   expect(place(report)).toBeLessThan(place(card));
 });
@@ -453,7 +455,7 @@ test('an approval an older turn left undecided keeps its place in that turn', as
   const world = await launchChat({ parent: () => parent(false, stale) });
   await world.openChat('parent');
   const card = within(screen.getByTestId('turn:agent:old')).getByLabelText('Approval');
-  expect(place(card)).toBeLessThan(place(transcript().getByRole('button', { name: 'Report from Polish the session sidebar, Done, queued' })));
+  expect(place(card)).toBeLessThan(place(transcript().getByRole('button', { name: 'Research is ready.' })));
   expect(transcript().getAllByLabelText('Approval')).toHaveLength(1);
 });
 
@@ -553,26 +555,28 @@ test.each(['', 'Typing here'])("discarding the user's own uncertain message with
   } else expect(screen.getByRole('button', { name: 'Remove notes.txt' })).toBeTruthy();
 });
 
-test('pending agent packets show truthful state alongside sender and clear once accepted', async () => {
+const waits = (id: string) => within(transcript().getByTestId(id)).getByLabelText(/^Message from /).props.accessibilityValue?.text;
+
+test('pending agent packets carry their exact state under one heading and clear once accepted', async () => {
   const passive: AgentMessage = {
     version: 1, kind: 'notice', coordination: 'finding', policy: 'passive',
     from: 'agent-token-fixer', to: 'agent-parent', deliveryId: 'passive-1', body: 'Passive report.',
   };
   const queuedPassive: AgentMessage = {
     version: 1, kind: 'notice', coordination: 'finding', policy: 'passive',
-    from: 'agent-token-fixer', to: 'agent-parent', deliveryId: 'passive-queued-1', body: 'Queued passive report.',
+    from: 'queued-passive-sender', to: 'agent-parent', deliveryId: 'passive-queued-1', body: 'Queued passive report.',
   };
   const queuedNext: AgentMessage = {
     version: 1, kind: 'message', coordination: 'finding',
-    from: 'agent-token-fixer', to: 'agent-parent', deliveryId: 'queued-1', body: 'Queued for later.',
+    from: 'queued-sender', to: 'agent-parent', deliveryId: 'queued-1', body: 'Queued for later.',
   };
   const steering: AgentMessage = {
     version: 1, kind: 'message', coordination: 'finding',
-    from: 'agent-token-fixer', to: 'agent-parent', deliveryId: 'steer-1', body: 'Steering now.',
+    from: 'steering-sender', to: 'agent-parent', deliveryId: 'steer-1', body: 'Steering now.',
   };
   const pausedMsg: AgentMessage = {
     version: 1, kind: 'message', coordination: 'finding',
-    from: 'agent-token-fixer', to: 'agent-parent', deliveryId: 'paused-1', body: 'Paused report.',
+    from: 'paused-sender', to: 'agent-parent', deliveryId: 'paused-1', body: 'Paused report.',
   };
   const base = parent(false);
   const runningState: HostSession = {
@@ -594,10 +598,12 @@ test('pending agent packets show truthful state alongside sender and clear once 
   const world = await launchChat({ 'agent-parent': () => runningState }, { scenario: 'agents' });
   await world.openChat('agent-parent', 'project-atlas');
 
-  expect(within(transcript().getByTestId('agent-message:passive-1')).getByText('Passive · next turn')).toBeOnTheScreen();
-  expect(within(transcript().getByTestId('agent-message:passive-queued-1')).getByText('Passive · next turn')).toBeOnTheScreen();
-  expect(within(transcript().getByTestId('agent-message:queued-1')).getByText('Queued for next turn')).toBeOnTheScreen();
-  expect(within(transcript().getByTestId('agent-message:steer-1')).getByText('Awaiting acceptance')).toBeOnTheScreen();
+  expect(transcript().getAllByText('Not read yet')).toHaveLength(1);
+  expect(transcript().queryByText(/next turn|Awaiting/)).toBeNull();
+  expect(waits('agent-message:passive-1')).toBe('Passive · next turn');
+  expect(waits('agent-message:passive-queued-1')).toBe('Passive · next turn');
+  expect(waits('agent-message:queued-1')).toBe('Queued for next turn');
+  expect(waits('agent-message:steer-1')).toBe('Awaiting acceptance');
 
   const pausedState: HostSession = {
     ...runningState,
@@ -615,8 +621,8 @@ test('pending agent packets show truthful state alongside sender and clear once 
   await act(async () => { world.resnapshot(pausedState, '2'); });
   await settle(world.scheduler);
 
-  expect(within(transcript().getByTestId('agent-message:paused-1')).getByText('Paused')).toBeOnTheScreen();
-  expect(within(transcript().getByTestId('agent-message:passive-1')).getByText('Passive · next turn')).toBeOnTheScreen();
+  expect(waits('agent-message:paused-1')).toBe('Paused');
+  expect(waits('agent-message:passive-1')).toBe('Passive · next turn');
 
   const acceptedState: HostSession = {
     ...pausedState,
@@ -636,8 +642,9 @@ test('pending agent packets show truthful state alongside sender and clear once 
   await settle(world.scheduler);
 
   const acceptedRow = transcript().getByTestId('agent-message:passive-1');
-  expect(within(acceptedRow).queryByTestId('pending-agent-status')).toBeNull();
-  expect(within(acceptedRow).queryByText('Passive · next turn')).toBeNull();
+  expect(waits('agent-message:passive-1')).toBeUndefined();
+  expect(acceptedRow).toBeOnTheScreen();
+  expect(transcript().queryByText('Not read yet')).toBeNull();
 });
 
 test('an unacknowledged block yields to a queued uncertain copy and to a later accepted duplicate', async () => {
@@ -727,7 +734,8 @@ test('terminal unknown passive reports show Delivery uncertain and turn settleme
   const world = await launchChat({ 'agent-parent': () => runningState }, { scenario: 'agents' });
   await world.openChat('agent-parent', 'project-atlas');
 
-  expect(within(transcript().getByTestId('agent-message:steer-settled-unacked')).getByText('Awaiting acceptance')).toBeOnTheScreen();
+  expect(waits('agent-message:steer-settled-unacked')).toBe('Awaiting acceptance');
+  expect(transcript().getByText('Not read yet')).toBeOnTheScreen();
 
   const settledUnknownState: HostSession = {
     ...runningState,
