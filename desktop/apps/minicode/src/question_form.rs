@@ -314,6 +314,11 @@ impl QuestionForm {
         cx.notify();
     }
 
+    #[cfg(test)]
+    pub(crate) fn asker(&self) -> Option<&str> {
+        self.from.as_ref().map(|from| from.label.as_str())
+    }
+
     pub fn set_from(&mut self, from: Option<RequestFrom>, cx: &mut Context<Self>) {
         if self.from != from {
             self.from = from;

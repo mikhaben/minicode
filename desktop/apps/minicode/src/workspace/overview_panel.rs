@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use gpui::{AnyElement, AnyView, Context, Focusable, IntoElement, Window};
 use minicode_app_client::rules::agent_tree::{AgentTreeRow, descendants_of, lineage};
 use minicode_connection::minicode_protocol::sessions::HostSessionSummary;
@@ -15,6 +17,11 @@ pub fn agent_listing<'a>(
 ) -> AgentListing {
     let raw = |id: &str| unscoped(id).1;
     let rows: Vec<&HostSessionSummary> = rows.filter(|row| unscoped(&row.id).0 == *env).collect();
+    let asking: HashSet<String> = rows
+        .iter()
+        .filter(|row| row.open_ask.is_some() && !row.archived)
+        .map(|row| raw(&row.id))
+        .collect();
     let rows: Vec<AgentTreeRow> = rows
         .into_iter()
         .map(|row| AgentTreeRow {
@@ -28,9 +35,16 @@ pub fn agent_listing<'a>(
         .filter(|project| project.env == *env)
         .map(|project| (raw(&project.id), project.cwd.clone()))
         .collect();
+    let descendants = descendants_of(&rows, own);
     AgentListing {
         lineage: lineage(&rows, own),
-        job_descendants: descendants_of(&rows, own).into_iter().cloned().collect(),
+        asking: descendants
+            .iter()
+            .map(|row| &row.id)
+            .filter(|id| asking.contains(*id))
+            .cloned()
+            .collect(),
+        job_descendants: descendants.into_iter().cloned().collect(),
         paths,
     }
 }
@@ -122,6 +136,29 @@ mod tests {
             "parentSessionId": parent
         }))
         .expect("a session summary")
+    }
+
+    #[test]
+    fn only_a_sessions_own_agents_with_an_open_async_question_are_listed_as_asking() {
+        let asks = |mut row: HostSessionSummary| {
+            row.open_ask = serde_json::from_value(json!({"kind": "question", "title": "Keep it?"}))
+                .expect("an open question");
+            row
+        };
+        let mut put_away = asks(row("[\"m\",\"put-away\"]", Some("[\"m\",\"root\"]")));
+        put_away.archived = true;
+        let rows = [
+            asks(row("[\"m\",\"root\"]", None)),
+            row("[\"m\",\"middle\"]", Some("[\"m\",\"root\"]")),
+            asks(row("[\"m\",\"nested\"]", Some("[\"m\",\"middle\"]"))),
+            asks(row("[\"m\",\"stranger\"]", None)),
+            asks(row("nested", Some("root"))),
+            put_away,
+        ];
+        let asking = |own| agent_listing(&Some("m".to_owned()), own, rows.iter(), &[]).asking;
+        assert_eq!(asking("root"), ["nested"]);
+        assert_eq!(asking("middle"), ["nested"]);
+        assert!(asking("nested").is_empty());
     }
 
     #[test]

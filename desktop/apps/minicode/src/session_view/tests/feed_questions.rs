@@ -596,6 +596,8 @@ fn waiting_requests_show_one_card_with_a_counter_and_the_next_takes_over_when_on
     assert_eq!(place(&mut opened), None, "a lone request shows no counter");
 }
 
+#[path = "agent_asks.rs"]
+mod agent_asks;
 #[path = "feed_questions_edge.rs"]
 mod edge;
 

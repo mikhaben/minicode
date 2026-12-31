@@ -11,6 +11,7 @@ Native blocking questions (Claude's AskUserQuestion, Codex's request_user_input 
 - `sticky-dismiss`: the user closes any open question without a response; the agent is told nothing, and `sticky list --all` shows it as dismissed.
 - `sticky-row`: while a question is open, the session's list row says so (`openAsk`), so the desktop rail, its tab, the Dock badge and iPhone Home show it as waiting for you although its agent works on.
 - `sticky-notice`: Minicode desktop shows one top-right alert per background session for its oldest open question, subject to project notification rules. **Open session** takes you to the conversation. Closing the alert leaves the question open. **Settings > General > Alerts > Suppress async question notifications** is off by default. Turning it on hides these in-app alerts and keeps sidebar badges and blocking requests visible. Async questions send no OS notification or push.
+- `sticky-parent`: on Minicode desktop a subagent's open question also waits above the composer of every open conversation it descends from on that machine, with the agent's name on the card. Answering or skipping it there answers the agent, and the card leaves both conversations.
 - `sticky-live`: clients follow one session's questions and see every change, whoever made it.
 
 ## How a user gets there
@@ -42,6 +43,8 @@ A prompt, outcome or response holds at most 1,000 characters, a question 2 to 4 
 Preconditions: synthetic isolated data and the fake harness; never add questions in the owner's daemon.
 
 Automated: [backend sticky-note cases](../../backend/server/tests/it/flow/agents/sticky.rs), run with the focused filter `MINICODE_TEST=1 cargo nextest run --workspace --locked --no-tests fail -E 'test(~flow::agents::sticky)'` from `backend/`. They cover choice modes, the live topic, a response that steers a running turn and one that starts an idle turn, idempotent repeats, dismissal and agent resolution, each limit, another session and MiniBot being refused, and questions and delivery across a daemon restart. The [ownership probes](../../backend/server/tests/it/ownership/probes.rs) check that another app's questions answer like unknown ones.
+
+From `desktop/`, `test(an_agents_async_question_is_answered_from_its_parent) | test(only_a_sessions_own_agents_with_an_open_async_question_are_listed_as_asking)` in `minicode-native`'s `--lib` target cover a subagent's question in its parent.
 
 From `desktop/`, run `minicode-cli jobs run -- cargo nextest run --locked -p minicode-native --lib --no-tests fail -E 'test(async_ask) | test(notice::cards::approvals::) | test(workspace::flow::notice_tests::)'` to check the desktop alert, session navigation, dismissal, project rules and suppression preference.
 

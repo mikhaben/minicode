@@ -32,6 +32,7 @@ use minicode_ui::clock::ExecutorClock;
 pub struct AgentListing {
     pub lineage: Vec<AgentTreeRow>,
     pub job_descendants: Vec<AgentTreeRow>,
+    pub asking: Vec<String>,
     pub paths: HashMap<String, String>,
 }
 
@@ -53,7 +54,7 @@ pub struct LiveAgent {
 pub struct AgentFeeds {
     watched: Vec<WatchedSession>,
     active: Vec<ActiveSession>,
-    listing: AgentListing,
+    pub(super) listing: AgentListing,
     pub(super) agents: SessionAgents,
     pub(super) live: HashMap<String, LiveAgent>,
     pub(super) clock: ExecutorClock,
@@ -408,6 +409,7 @@ impl SessionView {
             return;
         }
         self.agent_feeds.listing = listing;
+        self.sync_asking_agents(cx);
         self.refresh_agents(cx);
     }
 

@@ -5,6 +5,7 @@ use std::rc::Rc;
 use gpui::{
     AnyElement, Context, Entity, FontWeight, Role, Subscription, Window, div, prelude::*, px,
 };
+use minicode_app_client::rules::agent_tree::chain_label;
 use minicode_app_client::rules::questions::QuestionAnswer;
 use minicode_connection::machines::MachineId;
 use minicode_connection::minicode_protocol::sessions::{
@@ -17,8 +18,10 @@ use minicode_ui::focus::{Reachable, minicode_outline};
 use minicode_ui::type_scale::{PX_12, TextStep, TypeScaled};
 
 use super::SessionView;
-use crate::pins::{NoteKind, PinAction, PinCall, SessionNote, choices};
-use crate::question_form::{QuestionForm, QuestionFormEvent, Queue};
+use crate::pins::{
+    NoteKind, PinAction, PinCall, SessionNote, SessionPins, choices, follow_session,
+};
+use crate::question_form::{QuestionForm, QuestionFormEvent, Queue, RequestFrom};
 
 pub const SESSION_QUESTIONS: &str = "session-questions";
 pub const STICKY_QUESTIONS_ERROR: &str = "sticky-questions-error";
@@ -34,7 +37,15 @@ const ERROR_TEXT: TextStep = PX_12;
 const RETRY_HEIGHT: f32 = 24.;
 const RETRY_PAD_X: f32 = 8.;
 
+pub(super) struct AskingAgent {
+    id: String,
+    pub(super) pins: Entity<SessionPins>,
+    _changed: Subscription,
+}
+
 pub(super) struct StickyQuestionCard {
+    owner: Option<String>,
+    pins: Entity<SessionPins>,
     note_id: String,
     kind: NoteKind,
     choices: Vec<String>,
@@ -46,6 +57,7 @@ pub(super) struct StickyQuestionCard {
 #[derive(Default)]
 pub(super) struct StickyQuestionsState {
     cards: Vec<StickyQuestionCard>,
+    pub(super) asking: Vec<AskingAgent>,
     answered_notes_synced: Option<(u64, bool)>,
     keys: Vec<String>,
     shown: Option<(String, usize)>,
@@ -142,61 +154,115 @@ impl SessionView {
 
     pub(super) fn sync_sticky_questions(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let has_older = self.history_has_older();
-        let (feed_error, open_notes, notes_to_sync) = {
+        let notes_to_sync = {
             let pins = self.pins.read(cx);
             let stamp = (pins.notes_generation(), has_older);
             let changed = self.sticky_questions.answered_notes_synced != Some(stamp);
-            (
-                pins.feed_error().is_some(),
-                pins.open_feed_notes(),
-                changed.then(|| (stamp, pins.notes().to_vec())),
-            )
+            changed.then(|| (stamp, pins.notes().to_vec()))
         };
         if let Some((stamp, notes)) = notes_to_sync {
             self.sticky_questions.answered_notes_synced = Some(stamp);
             self.transcript.set_answered_notes(&notes, has_older);
         }
-        if feed_error {
-            for card in &self.sticky_questions.cards {
-                card.form.update(cx, |form, cx| form.set_disabled(true, cx));
-            }
-            return;
-        }
+        let sources: Vec<(Option<String>, Entity<SessionPins>)> =
+            std::iter::once((None, self.pins.clone()))
+                .chain(
+                    self.sticky_questions
+                        .asking
+                        .iter()
+                        .map(|agent| (Some(agent.id.clone()), agent.pins.clone())),
+                )
+                .collect();
         let mut kept = std::mem::take(&mut self.sticky_questions.cards);
-        for note in open_notes {
-            let prompt = sticky_note_to_prompt(&note);
-            let note_choices = choices(&note).to_vec();
-            let pending = self.pins.read(cx).is_pending(&note.id);
-            let error = self.pins.read(cx).note_error(&note.id).map(str::to_owned);
-            let card = match kept.iter().position(|card| card.note_id == note.id) {
-                Some(at) => {
-                    let mut card = kept.remove(at);
-                    card.kind = note.kind;
-                    card.choices = note_choices;
-                    card.form.update(cx, |form, cx| {
-                        form.set_prompt(prompt, cx);
-                        form.set_disabled(false, cx);
-                        form.set_pending(pending, cx);
-                        form.set_error(error, cx);
-                    });
-                    card
+        for (owner, pins) in sources {
+            if pins.read(cx).feed_error().is_some() {
+                let (own, others): (Vec<_>, Vec<_>) =
+                    kept.into_iter().partition(|card| card.owner == owner);
+                kept = others;
+                for card in own {
+                    card.form.update(cx, |form, cx| form.set_disabled(true, cx));
+                    self.sticky_questions.cards.push(card);
                 }
-                None => self.new_sticky_question_card(note, pending, error, window, cx),
-            };
-            self.sticky_questions.cards.push(card);
+                continue;
+            }
+            let from = owner.as_deref().map(|owner| RequestFrom {
+                label: self.asking_label(owner),
+            });
+            for note in pins.read(cx).open_feed_notes() {
+                let pending = pins.read(cx).is_pending(&note.id);
+                let error = pins.read(cx).note_error(&note.id).map(str::to_owned);
+                let at = kept
+                    .iter()
+                    .position(|card| card.owner == owner && card.note_id == note.id);
+                let mut card = match at {
+                    Some(at) => kept.remove(at),
+                    None => self.new_sticky_question_card(
+                        owner.clone(),
+                        pins.clone(),
+                        &note,
+                        window,
+                        cx,
+                    ),
+                };
+                card.kind = note.kind;
+                card.choices = choices(&note).to_vec();
+                card.form.update(cx, |form, cx| {
+                    form.set_prompt(sticky_note_to_prompt(&note), cx);
+                    form.set_from(from.clone(), cx);
+                    form.set_disabled(false, cx);
+                    form.set_pending(pending, cx);
+                    form.set_error(error, cx);
+                });
+                self.sticky_questions.cards.push(card);
+            }
+        }
+    }
+
+    fn asking_label(&self, owner: &str) -> String {
+        chain_label(
+            &self.agent_feeds.listing.job_descendants,
+            &self.key.session_id,
+            owner,
+        )
+    }
+
+    pub(super) fn sync_asking_agents(&mut self, cx: &mut Context<Self>) {
+        let mut kept = std::mem::take(&mut self.sticky_questions.asking);
+        self.sticky_questions.asking = self
+            .agent_feeds
+            .listing
+            .asking
+            .iter()
+            .map(|id| match kept.iter().position(|agent| agent.id == *id) {
+                Some(at) => kept.remove(at),
+                None => {
+                    let (pins, _changed) = follow_session(&self.machine, id, cx);
+                    AskingAgent {
+                        id: id.clone(),
+                        pins,
+                        _changed,
+                    }
+                }
+            })
+            .collect();
+        cx.notify();
+    }
+
+    pub(super) fn retry_asking_agents(&self, cx: &mut Context<Self>) {
+        for agent in &self.sticky_questions.asking {
+            agent.pins.update(cx, |pins, cx| pins.retry(cx));
         }
     }
 
     fn new_sticky_question_card(
         &self,
-        note: SessionNote,
-        pending: bool,
-        error: Option<String>,
+        owner: Option<String>,
+        pins: Entity<SessionPins>,
+        note: &SessionNote,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> StickyQuestionCard {
-        let prompt = sticky_note_to_prompt(&note);
-        let note_choices = choices(&note).to_vec();
+        let prompt = sticky_note_to_prompt(note);
         let (pane, dock) = (self.pane_slot.clone(), self.dock_slot.clone());
         let (kinds, labels) = {
             let (_, kinds, labels) = self.composer.read(cx).vocabulary(cx);
@@ -209,17 +275,15 @@ impl SessionView {
             form.local_files = local_files;
             form.host_file_drops();
             form.set_vocabulary(kinds, labels, cx);
-            form.set_pending(pending, cx);
-            form.set_error(error, cx);
             form
         });
-        let note_id = note.id.clone();
+        let (asker, note_id) = (owner.clone(), note.id.clone());
         let events = cx.subscribe_in(
             &form,
             window,
             move |view, _, event, window, cx| match event {
                 QuestionFormEvent::Answer(answer) => {
-                    view.answer_sticky_question(&note_id, answer, cx)
+                    view.answer_sticky_question(asker.as_deref(), &note_id, answer, cx)
                 }
                 QuestionFormEvent::OpenPhoto(gallery) => {
                     view.composer.update(cx, |composer, cx| {
@@ -231,9 +295,11 @@ impl SessionView {
         );
         let observe = cx.observe(&form, |_, _, cx| cx.notify());
         StickyQuestionCard {
-            note_id: note.id,
+            owner,
+            pins,
+            note_id: note.id.clone(),
             kind: note.kind,
-            choices: note_choices,
+            choices: choices(note).to_vec(),
             form,
             _events: events,
             _observe: observe,
@@ -242,6 +308,7 @@ impl SessionView {
 
     fn answer_sticky_question(
         &mut self,
+        owner: Option<&str>,
         note_id: &str,
         answer: &QuestionAnswer<DraftFile>,
         cx: &mut Context<Self>,
@@ -250,7 +317,7 @@ impl SessionView {
             .sticky_questions
             .cards
             .iter()
-            .find(|card| card.note_id == note_id)
+            .find(|card| card.owner.as_deref() == owner && card.note_id == note_id)
         else {
             return;
         };
@@ -261,7 +328,8 @@ impl SessionView {
             QuestionAnswer::Answered { files, .. } => files.get(note_id).cloned(),
             QuestionAnswer::Skipped => None,
         };
-        self.pins.update(cx, |pins, cx| {
+        let pins = card.pins.clone();
+        pins.update(cx, |pins, cx| {
             pins.send(call, files.unwrap_or_default(), cx)
         });
     }
@@ -372,10 +440,18 @@ impl SessionView {
             })
             .collect();
         let show_sticky_error = feed_error.is_some();
-        if feed_error.is_none() {
-            for card in &self.sticky_questions.cards {
-                forms.push((format!("sticky:{}", card.note_id), card.form.clone(), None));
+        for card in &self.sticky_questions.cards {
+            if card.pins.read(cx).feed_error().is_some() {
+                continue;
             }
+            let (key, selector) = match &card.owner {
+                None => (format!("sticky:{}", card.note_id), None),
+                Some(owner) => (
+                    format!("sticky:{owner}:{}", card.note_id),
+                    Some(format!("agent-question-{owner}")),
+                ),
+            };
+            forms.push((key, card.form.clone(), selector));
         }
         if forms.is_empty() && !show_sticky_error {
             return None;

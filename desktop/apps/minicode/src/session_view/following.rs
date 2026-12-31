@@ -160,6 +160,7 @@ impl SessionView {
 
     pub fn read_again(&mut self, cx: &mut Context<Self>) {
         self.pins.update(cx, |pins, cx| pins.retry(cx));
+        self.retry_asking_agents(cx);
         let machine = self.machine.clone();
         self.agent_feeds
             .follow_again(&machine, &self.key.session_id, cx);
