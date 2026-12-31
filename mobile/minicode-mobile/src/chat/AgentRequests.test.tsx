@@ -1,5 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
-import { HostError, type HostDataSource, type SubscriptionHandlers } from '@minicode/host';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { HostError, type HostDataSource, type SubscriptionHandlers, type TopicParams } from '@minicode/host';
+import type { SessionNote } from '@minicode/protocol';
 import { createManualScheduler, createMockHost } from '@minicode/host/mock';
 import { retained } from '../app/types';
 import { getSessionIndex } from '../data/sessionIndex';
@@ -17,17 +18,36 @@ type Calls = { method: string; params: { sessionId?: string; runId?: string } }[
  * `frozen` drops every list and session event after the first snapshot, as when the screen has
  * not heard of a change yet.
  */
-function world({ answer, frozen = false }: { answer?: (source: Mock, params: unknown) => Promise<unknown>; frozen?: boolean } = {}) {
+function world({ answer, frozen = false, asks = [] }: { asks?: SessionNote[]; answer?: (source: Mock, params: unknown) => Promise<unknown>; frozen?: boolean } = {}) {
   const scheduler = createManualScheduler();
   const source = createMockHost({ scenario: 'agents', scheduler });
   const calls: Calls = [];
+  let notes = asks;
+  const asking = <T extends { id: string }>(row: T) => notes.some(note => note.sessionId === row.id) ? { ...row, openAsk: { kind: 'question' as const, title: 'Question' } } : row;
   serveDemo(Object.assign(Object.create(source) as HostDataSource, {
     call: ((method, params, options) => {
       calls.push({ method, params: params as Calls[number]['params'] });
+      if (asks.length && method === 'sessionNotes.list') return Promise.resolve({ sessionId: (params as { sessionId: string }).sessionId, notes });
+      if (asks.length && (method === 'sessionNotes.respond' || method === 'sessionNotes.dismiss')) {
+        const { noteId } = params as { noteId: string };
+        notes = notes.filter(note => note.id !== noteId);
+        return Promise.resolve({});
+      }
       return method === 'sessions.answer' && answer ? answer(source, params) : source.call(method, params, options);
     }) as HostDataSource['call'],
-    subscribe: ((topic, params, handlers, options) => source.subscribe(topic, params, frozen && (topic === 'session' || topic === 'sessions.list')
-      ? { ...(handlers as SubscriptionHandlers<'session'>), event() {} } as never : handlers, options)) as HostDataSource['subscribe'],
+    subscribe: ((topic, params, handlers, options) => {
+      if (asks.length && topic === 'sessionNotes.changed') {
+        const { sessionId } = params as { sessionId: string };
+        queueMicrotask(() => (handlers as SubscriptionHandlers<'sessionNotes.changed'>).snapshot({ sessionId, notes: notes.filter(note => note.sessionId === sessionId) }, '1'));
+        return { close() {}, restart() {}, input() {} };
+      }
+      if (asks.length && topic === 'sessions.list') {
+        const list = handlers as SubscriptionHandlers<'sessions.list'>;
+        return source.subscribe('sessions.list', params as TopicParams<'sessions.list'>, { ...list, snapshot: (rows, cursor) => list.snapshot(Array.isArray(rows) ? rows.map(asking) : rows, cursor) }, options);
+      }
+      return source.subscribe(topic, params, frozen && (topic === 'session' || topic === 'sessions.list')
+      ? { ...(handlers as SubscriptionHandlers<'session'>), event() {} } as never : handlers, options);
+    }) as HostDataSource['subscribe'],
   }));
   return { scheduler, source, calls };
 }
@@ -122,4 +142,26 @@ test("an Operator's chat answers a driven session in another project, labelled b
   await settle(scheduler);
   expect(calls.find(call => call.method === 'sessions.answer')?.params).toMatchObject({ sessionId: created.sessionId });
   expect(screen.queryByText('minicode · question')).toBeNull();
+});
+
+test("a grandchild's async question is answered or skipped from the parent, and its card leaves", async () => {
+  const asker = 'agent-fixture-builder';
+  const { scheduler, calls } = world({ asks: [
+    { id: 'n1', sessionId: asker, kind: 'question', text: 'Which exports stay?', choices: ['CSV', 'PDF', 'JSON'], multiSelect: true, state: 'open', createdAt: 1 },
+    { id: 'n2', sessionId: asker, kind: 'question', text: 'Keep the old fixtures?', choices: ['Keep', 'Drop'], state: 'open', createdAt: 2 },
+  ] });
+  await render(<Requests />);
+  await settle(scheduler);
+  const card = (prompt: string) => within(screen.getAllByLabelText('Question').find(item => within(item).queryByText(prompt))!);
+  expect(card('Which exports stay?').getByText('Token fixer › Fixture builder')).toBeOnTheScreen();
+  await fireEvent.press(card('Which exports stay?').getByRole('checkbox', { name: 'CSV' }));
+  await fireEvent.press(card('Which exports stay?').getByRole('checkbox', { name: 'JSON' }));
+  await fireEvent.press(card('Which exports stay?').getByRole('button', { name: 'Continue' }));
+  await settle(scheduler);
+  expect(calls.find(call => call.method === 'sessionNotes.respond')?.params).toEqual({ noteId: 'n1', action: 'answer', choices: ['CSV', 'JSON'] });
+  expect(screen.queryByText('Which exports stay?')).toBeNull();
+  await fireEvent.press(card('Keep the old fixtures?').getByRole('button', { name: 'Skip' }));
+  await settle(scheduler);
+  expect(calls.find(call => call.method === 'sessionNotes.dismiss')?.params).toEqual({ noteId: 'n2' });
+  expect(screen.queryByText('Keep the old fixtures?')).toBeNull();
 });

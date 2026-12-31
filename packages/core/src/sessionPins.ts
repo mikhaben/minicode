@@ -1,11 +1,11 @@
 import { HostError, type HostDataSource } from "@minicode/host";
-import type { SessionNote } from "@minicode/protocol";
+import type { Attachment, PendingQuestion, QuestionReply, SessionNote } from "@minicode/protocol";
 import { taskListCounts, type TaskList, type TaskListCounts } from "./taskList";
 
 type Host = Pick<HostDataSource, "call">;
 
 export type PinAction = "answer";
-export type PinResponse = { noteId: string; action: PinAction; text?: string; choices?: string[] };
+export type PinResponse = { noteId: string; action: PinAction; text?: string; choices?: string[]; files?: Attachment[] };
 export type PinGroups = { open: SessionNote[]; resolved: SessionNote[] };
 export type PinnedSummary = { tasks?: TaskListCounts & { total: number }; open: number; waiting: number; resolved: number };
 
@@ -103,4 +103,29 @@ export function pinResponse(
   const trimmed = text?.trim() ?? "";
   if (note.kind !== "question" || (!trimmed && !choices.length)) return undefined;
   return { noteId: note.id, action, ...(trimmed ? { text: trimmed } : {}), ...(choices.length ? { choices: [...choices] } : {}) };
+}
+
+const CHOICE_ID = "choice-";
+
+export function pinQuestion(note: SessionNote): PendingQuestion {
+  return {
+    requestId: `sticky-note:${note.id}`,
+    title: "Question",
+    questions: [{
+      id: note.id,
+      header: "Question",
+      prompt: note.text,
+      multiSelect: note.multiSelect === true,
+      allowCustom: true,
+      options: (note.choices ?? []).map((label, index) => ({ id: `${CHOICE_ID}${index}`, label })),
+    }],
+  };
+}
+
+export function pinAnswer(note: SessionNote, reply: Extract<QuestionReply, { kind: "answered" }>): PinResponse | undefined {
+  const picked = (reply.answers[note.id] ?? []).flatMap((id) => note.choices?.[Number(id.slice(CHOICE_ID.length))] ?? []);
+  const files = reply.files?.[note.id] ?? [];
+  const response = pinResponse(note, "answer", reply.custom?.[note.id], picked);
+  if (!files.length || note.state !== "open") return response;
+  return { ...(response ?? { noteId: note.id, action: "answer" }), files };
 }

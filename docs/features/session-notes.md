@@ -11,7 +11,7 @@ Native blocking questions (Claude's AskUserQuestion, Codex's request_user_input 
 - `sticky-dismiss`: the user closes any open question without a response; the agent is told nothing, and `sticky list --all` shows it as dismissed.
 - `sticky-row`: while a question is open, the session's list row says so (`openAsk`), so the desktop rail, its tab, the Dock badge and iPhone Home show it as waiting for you although its agent works on.
 - `sticky-notice`: Minicode desktop shows one top-right alert per background session for its oldest open question, subject to project notification rules. **Open session** takes you to the conversation. Closing the alert leaves the question open. **Settings > General > Alerts > Suppress async question notifications** is off by default. Turning it on hides these in-app alerts and keeps sidebar badges and blocking requests visible. Async questions send no OS notification or push.
-- `sticky-parent`: on Minicode desktop a subagent's open question also waits above the composer of every open conversation it descends from on that machine, with the agent's name on the card. Answering or skipping it there answers the agent, and the card leaves both conversations.
+- `sticky-parent`: on Minicode desktop a subagent's open question also waits above the composer of every open conversation it descends from on that machine, with the agent's name on the card. On Minicode for iPhone the same card ends the parent's chat, beside its agents' other requests. Answering or skipping it there answers the agent, and the card leaves both conversations.
 - `sticky-live`: clients follow one session's questions and see every change, whoever made it.
 
 ## How a user gets there

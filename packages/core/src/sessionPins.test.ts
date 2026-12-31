@@ -5,9 +5,11 @@ import {
   dismissSessionPin,
   pinAlreadyResolved,
   listSessionPins,
+  pinAnswer,
   pinnedPillLabel,
   pinnedSummary,
   pinOutcome,
+  pinQuestion,
   pinResponse,
   pinWaitsOnUser,
   respondSessionPin,
@@ -120,5 +122,23 @@ describe("a pin the agent resolved first", () => {
     expect(pinOutcome(odd)).toBe("Resolved");
     expect(sessionPinGroups([odd]).open).toEqual([]);
     expect(pinWaitsOnUser(odd)).toBe(false);
+  });
+});
+
+describe("a pin answered on a question card", () => {
+  const note = pin("1", "question", "open", { choices: ["CSV", "PDF"], multiSelect: true });
+  const file = { type: "file" as const, blobId: "blob", name: "notes.txt", mimeType: "text/plain", sizeBytes: 3 };
+
+  it("sends the picked labels, the written words and the files", () => {
+    const ids = pinQuestion(note).questions[0].options.map((option) => option.id);
+    expect(pinAnswer(note, { kind: "answered", answers: { [note.id]: [ids[1]] }, custom: { [note.id]: " Later " }, files: { [note.id]: [file] } }))
+      .toEqual({ noteId: "1", action: "answer", text: "Later", choices: ["PDF"], files: [file] });
+    expect(pinAnswer(note, { kind: "answered", answers: { [note.id]: [] }, files: { [note.id]: [file] } }))
+      .toEqual({ noteId: "1", action: "answer", files: [file] });
+  });
+
+  it("sends nothing for an empty answer or a question that is no longer open", () => {
+    expect(pinAnswer(note, { kind: "answered", answers: {} })).toBeUndefined();
+    expect(pinAnswer({ ...note, state: "answered" }, { kind: "answered", answers: { [note.id]: ["choice-0"] }, files: { [note.id]: [file] } })).toBeUndefined();
   });
 });

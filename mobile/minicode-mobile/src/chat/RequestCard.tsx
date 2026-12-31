@@ -76,7 +76,7 @@ function Deadline({ until, operation, disabled, onKeep }: { until: number; opera
  * elsewhere, Other keeps what was written as plain text. The answers' files upload under drafts
  * of their own, emptied once the machine took the reply.
  */
-function QuestionCard({ question, operation, disabled, accepted, answering, answerKey, onReply, deadline, from, machineKey, sessionId }: {
+export function QuestionCard({ question, operation, disabled, accepted, answering, answerKey, onReply, deadline, from, machineKey, sessionId }: {
   question: PendingQuestion; operation: string; disabled: boolean; accepted: boolean; answering: boolean; answerKey: string | undefined; onReply: (reply: QuestionReply) => void;
   deadline?: ReactNode; from?: ReactNode; machineKey: MachineKey; sessionId: string;
 }) {
