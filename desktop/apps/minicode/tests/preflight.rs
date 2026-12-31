@@ -74,7 +74,7 @@ fn a_daemon_removal_hears_every_window_tab_inside_the_worktree(cx: &mut TestAppC
         let machines = cx.new(|_| Machines::new(runtime.handle().clone(), support::options()));
         Machine::local(machines, source, cx)
     });
-    let _answers = cx.update(|cx| preflight::listen(&machine, cx));
+    cx.update(|cx| preflight::answer_for_every_window(&machine, cx));
     let focused = window(cx);
     let second = window(cx);
 

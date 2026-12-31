@@ -416,7 +416,6 @@ pub struct Workspace {
     _driving: Option<Task<()>>,
     _machine_status: Option<Subscription>,
     _fallback_catalog: Subscription,
-    _preflight: Option<Subscription>,
     _preferences: Option<Subscription>,
     terminals: Entity<Terminals>,
     previews: HashMap<String, Entity<ImageFile>>,

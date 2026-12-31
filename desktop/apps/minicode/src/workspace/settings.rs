@@ -29,37 +29,38 @@ impl Workspace {
         };
         let prompts = runtime.prompts.downgrade();
         let id = machine.id.clone();
-        let subscription = machine.machines.update(cx, |machines, cx| {
-            machines.on_client_request::<minicode_connection::minicode_protocol::remote::SshPrompt>(
-                id,
-                move |params, context, cx| {
-                    let question = crate::settings::ssh_prompts::SshQuestion {
-                        request_id: context.request_id,
-                        params,
-                    };
-                    match prompts.update(cx, |prompts, cx| {
-                        prompts.ask(question, context.expires_at, cx)
-                    }) {
-                        Ok(receiver) => cx.spawn(async move |_| {
-                            receiver.await.unwrap_or_else(|_| {
-                                Err(minicode_connection::minicode_protocol::WireError::new(
+        machine.machines.update(cx, |machines, cx| {
+            machines
+                .on_client_request::<minicode_connection::minicode_protocol::remote::SshPrompt>(
+                    id,
+                    move |params, context, cx| {
+                        let question = crate::settings::ssh_prompts::SshQuestion {
+                            request_id: context.request_id,
+                            params,
+                        };
+                        match prompts.update(cx, |prompts, cx| {
+                            prompts.ask(question, context.expires_at, cx)
+                        }) {
+                            Ok(receiver) => cx.spawn(async move |_| {
+                                receiver.await.unwrap_or_else(|_| {
+                                    Err(minicode_connection::minicode_protocol::WireError::new(
                                     minicode_connection::minicode_protocol::ErrorCode::Cancelled,
                                     "SSH dialog closed",
                                 ))
-                            })
-                        }),
-                        Err(_) => gpui::Task::ready(Err(
-                            minicode_connection::minicode_protocol::WireError::new(
-                                minicode_connection::minicode_protocol::ErrorCode::Cancelled,
-                                "SSH window closed",
-                            ),
-                        )),
-                    }
-                },
-                cx,
-            )
+                                })
+                            }),
+                            Err(_) => gpui::Task::ready(Err(
+                                minicode_connection::minicode_protocol::WireError::new(
+                                    minicode_connection::minicode_protocol::ErrorCode::Cancelled,
+                                    "SSH window closed",
+                                ),
+                            )),
+                        }
+                    },
+                    cx,
+                )
+                .detach();
         });
-        cx.on_release(move |_, _| drop(subscription)).detach();
     }
 
     pub fn open_settings_page(

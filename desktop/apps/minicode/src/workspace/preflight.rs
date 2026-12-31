@@ -1,4 +1,4 @@
-use gpui::{App, Global, Subscription, Task};
+use gpui::{App, Global, Task};
 use minicode_app_client::rules::editor_preflight::{BlockerKind, collect_editor_blockers};
 use minicode_app_client::rules::workspace_tabs::FilePaneTab;
 use minicode_connection::minicode_protocol::worktrees::{
@@ -72,16 +72,18 @@ pub fn answer(
     EditorPreflightResult { blockers }
 }
 
-pub fn listen(machine: &Machine, cx: &mut App) -> Subscription {
+pub fn answer_for_every_window(machine: &Machine, cx: &mut App) {
     let id = machine.id.clone();
     machine.machines.update(cx, |machines, cx| {
-        machines.on_client_request::<EditorPreflight>(
-            id,
-            |params, context, cx| {
-                let env = (context.origin != MachineId::local()).then_some(context.origin.0);
-                Task::ready(Ok(answer(&params, env.as_deref(), cx)))
-            },
-            cx,
-        )
-    })
+        machines
+            .on_client_request::<EditorPreflight>(
+                id,
+                |params, context, cx| {
+                    let env = (context.origin != MachineId::local()).then_some(context.origin.0);
+                    Task::ready(Ok(answer(&params, env.as_deref(), cx)))
+                },
+                cx,
+            )
+            .detach();
+    });
 }

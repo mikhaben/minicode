@@ -84,7 +84,7 @@ fn the_delete_dialog_names_each_tab_inside_and_deletes_once_they_close(cx: &mut 
         let machines = cx.new(|_| Machines::new(runtime.handle().clone(), support::options()));
         Machine::local(machines, source, cx)
     });
-    let _answers = cx.update(|cx| preflight::listen(&machine, cx));
+    cx.update(|cx| preflight::answer_for_every_window(&machine, cx));
     let tabs = cx.new(|_| WindowTabs(Vec::new()));
     let weak = tabs.downgrade();
     cx.update(|cx| {
@@ -177,7 +177,7 @@ fn deleting_the_selected_worktree_with_its_sessions_deletes_them_and_returns_to_
         let machines = cx.new(|_| Machines::new(runtime.handle().clone(), support::options()));
         Machine::local(machines, source, cx)
     });
-    let _answers = cx.update(|cx| preflight::listen(&machine, cx));
+    cx.update(|cx| preflight::answer_for_every_window(&machine, cx));
     cx.update(|cx| preflight::add_window(|_| Some(Vec::new()), cx));
     let projects =
         cx.update(|cx| machine.request::<ProjectsList>(ProjectsListParams { app: None }, cx));
@@ -367,7 +367,7 @@ fn the_page_its_rows_and_both_dialogs_work_from_the_keyboard(cx: &mut TestAppCon
         let machines = cx.new(|_| Machines::new(runtime.handle().clone(), support::options()));
         Machine::local(machines, source, cx)
     });
-    let _answers = cx.update(|cx| preflight::listen(&machine, cx));
+    cx.update(|cx| preflight::answer_for_every_window(&machine, cx));
     let tabs = cx.new(|_| WindowTabs(Vec::new()));
     let weak = tabs.downgrade();
     cx.update(|cx| {

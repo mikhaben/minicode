@@ -35,9 +35,9 @@ impl Workspace {
             },
             cx,
         );
-        let answers = machine
-            .as_ref()
-            .map(|machine| preflight::listen(machine, cx));
+        if let Some(machine) = &machine {
+            preflight::answer_for_every_window(machine, cx);
+        }
         let restored_snapshot = snapshot::load(&settings);
         let terminals =
             cx.new(|_| Terminals::new(restored_snapshot.docks, restored_snapshot.last_side));
@@ -189,7 +189,6 @@ impl Workspace {
             _driving: None,
             _machine_status: machine_status,
             _fallback_catalog: fallback_catalog,
-            _preflight: answers,
             terminals,
             _terminal_events: terminal_events,
             previews: HashMap::new(),

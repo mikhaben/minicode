@@ -184,6 +184,58 @@ fn new_window_opens_a_second_workspace_where_that_window_was_last_left(cx: &mut 
     assert_eq!(shown, left);
 }
 
+#[gpui::test]
+fn a_worktree_is_still_removed_after_a_second_window_closes(cx: &mut TestAppContext) {
+    use minicode_connection::minicode_protocol::sessions::{ProjectsList, ProjectsListParams};
+    use minicode_connection::minicode_protocol::worktrees::{
+        WorktreesCreate, WorktreesCreateParams, WorktreesRemove, WorktreesRemoveParams,
+    };
+    let Some((mut flow, _served)) = opened(cx) else {
+        return;
+    };
+    let project_id = flow.call::<ProjectsList>(ProjectsListParams { app: None })[0]
+        .id
+        .clone();
+    let path = flow
+        .call::<WorktreesCreate>(WorktreesCreateParams {
+            project_id: project_id.clone(),
+            branch: "mc/closed-window".into(),
+            ..Default::default()
+        })
+        .worktree
+        .path;
+    let root = tempfile::tempdir().expect("synthetic settings for the second window");
+    let machine = flow
+        .workspace
+        .read_with(flow.cx, |workspace, _| workspace.machine.clone());
+    let second = flow
+        .cx
+        .update(|_, cx| {
+            cx.open_window(gpui::WindowOptions::default(), |window, cx| {
+                let workspace = crate::app::workspace_for(machine, root.path(), false, cx);
+                crate::window::watch(&workspace, "window-1", window, cx);
+                workspace
+            })
+        })
+        .expect("second window");
+    flow.cx.run_until_parked();
+    flow.cx
+        .update(|_, cx| second.update(cx, |_, window, _| window.remove_window()))
+        .expect("the second window closes");
+    flow.cx.run_until_parked();
+    let open = flow.cx.update(|_, cx| crate::window::workspaces(cx).len());
+    assert_eq!(open, 1, "the second window's workspace is gone");
+
+    let removal = flow.call::<WorktreesRemove>(WorktreesRemoveParams {
+        project_id,
+        path,
+        force: Some(false),
+        keep_sessions: Some(true),
+        app: None,
+    });
+    assert!(removal.removed, "{removal:?}");
+}
+
 type ShellFlow<'a> = (Flow<'a>, Entity<crate::offline::Shell>, Served);
 
 fn shell_flow(cx: &mut TestAppContext) -> Option<ShellFlow<'_>> {
