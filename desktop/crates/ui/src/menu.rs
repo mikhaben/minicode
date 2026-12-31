@@ -105,7 +105,7 @@ pub struct MenuItem {
     icon: Option<Glyph>,
     leading: Option<Leading>,
     wrap: Option<Wrap>,
-    icon_dot: Option<(gpui::Hsla, bool)>,
+    icon_dot: Option<Box<(gpui::Hsla, bool)>>,
     label_dot: Option<SharedString>,
     status: Option<Box<MenuStatus>>,
     row_action: Option<Box<RowAction>>,
@@ -178,7 +178,7 @@ impl MenuItem {
     }
 
     pub fn icon_dot(mut self, ink: gpui::Hsla, pulsing: bool) -> Self {
-        self.icon_dot = Some((ink, pulsing));
+        self.icon_dot = Some(Box::new((ink, pulsing)));
         self
     }
 
@@ -666,7 +666,8 @@ fn item_row(
                 .mt(px(1.))
                 .flex_none()
                 .child(Icon::new(glyph, ITEM_ICON, icon_ink))
-                .children(item.icon_dot.map(|(ink, pulsing)| {
+                .children(item.icon_dot.map(|dot| {
+                    let (ink, pulsing) = *dot;
                     status_dot(
                         SharedString::from(format!("{selector_base}-dot")),
                         ink,

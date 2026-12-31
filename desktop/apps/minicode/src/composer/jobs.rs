@@ -336,7 +336,11 @@ impl Composer {
 
     #[cfg(test)]
     pub(crate) fn session_jobs_now(&self, cx: &gpui::App) -> i64 {
-        self.session_jobs.as_ref().unwrap().clock.now_ms(cx)
+        self.session_jobs
+            .as_ref()
+            .expect("session jobs")
+            .clock
+            .now_ms(cx)
     }
 
     pub(crate) fn render_jobs_entry(&self, look: &Theme, cx: &Context<Self>) -> Option<AnyElement> {

@@ -426,7 +426,9 @@ fn a_project_group_lifts_by_its_header_and_the_rows_below_make_room_for_the_whol
         top(&p, cx),
         top(&plan, cx)
     );
-    cx.simulate_mouse_up(to, MouseButton::Left, none);
+    let inside = point(from.x, to.y);
+    cx.simulate_mouse_move(inside, MouseButton::Left, none);
+    cx.simulate_mouse_up(inside, MouseButton::Left, none);
     cx.run_until_parked();
     assert!(
         (top(&q, cx) - p_rest).abs() < 0.5,
