@@ -5,7 +5,7 @@ import type { BuildStamp, DeviceIdentity, TopicName } from '@minicode/protocol';
 import { createConnector, lanRoute, type Connector, type SocketFactory } from '@minicode/host/connector';
 import { pairedConnectInfo, pairedDirectDial, pairWithHost, type FetchLike, type PairedHost } from '@minicode/host/pairing';
 import { createRouter, type Router } from '@minicode/host/router';
-import type { CredentialRepository } from './credentials';
+import { keychainInteractionNotAllowed, type CredentialRepository } from './credentials';
 import { openLanSocket, type LanSocketFactory } from './lanSocket';
 
 type NetworkState = { isConnected?: boolean };
@@ -40,7 +40,7 @@ export const BACKGROUND_RECONNECT_MS = 60_000;
 export const QUICK_PROBE_MS = 3_000;
 export const RESUME_REPLACE_AFTER_MS = 150;
 
-type Machine = { connector: Connector; credential: PairedHost; client: NativeClient; stop: () => void; grace: ConnectionGrace; probing: boolean; dialed?: string };
+type Machine = { connector: Connector; credential: PairedHost; client: NativeClient; stop: () => void; grace: ConnectionGrace; probing: boolean; dialed?: string; lanUnsaved?: boolean };
 
 export function createNativeConnections(options: NativeConnectionOptions) {
   const router = createRouter({ peerOffline: 'queue' });
@@ -182,9 +182,12 @@ export function createNativeConnections(options: NativeConnectionOptions) {
         },
         learned: lan => {
           const machine = runtime?.machines.get(credential.environmentId);
-          if (!machine) return;
+          if (!machine || !machine.lanUnsaved && JSON.stringify(machine.credential.lan) === JSON.stringify(lan)) return;
           machine.credential = { ...machine.credential, lan };
-          options.credentials.saveLan(credential.environmentId, machine.credential.deviceToken, lan).catch(() => {});
+          options.credentials.saveLan(credential.environmentId, machine.credential.deviceToken, lan).then(() => { machine.lanUnsaved = false; }, error => {
+            machine.lanUnsaved = true;
+            if (!keychainInteractionNotAllowed(error)) console.error('Local route not saved');
+          });
         },
       },
       // Fast reconnect D2, owner policy 2026-10-19: discover a returning machine within 10 s plus one dial.

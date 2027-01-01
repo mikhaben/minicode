@@ -72,7 +72,7 @@ function buildRepository({ namespace, storage, randomBytes }: CredentialOptions)
     saveLan(environmentId: string, expectedToken: string, lan: LanRoute | undefined): Promise<void> {
       return serialize(async () => {
         const token = await readToken(environmentId);
-        if (token?.deviceToken !== expectedToken || token.lan?.host === lan?.host && token.lan?.port === lan?.port && token.lan?.certSha256 === lan?.certSha256) return;
+        if (token?.deviceToken !== expectedToken || JSON.stringify(token.lan) === JSON.stringify(lan)) return;
         await writeToken(environmentId, { deviceId: token.deviceId, deviceToken: token.deviceToken, ...(lan ? { lan } : {}) });
       });
     },
