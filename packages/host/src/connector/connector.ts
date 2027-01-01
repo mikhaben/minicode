@@ -556,6 +556,20 @@ export function createConnector(options: ConnectorOptions): Connector {
     commandsAwaitingProbe = false;
     for (const request of [...pending.values()]) sendRequest(request);
   }
+  function openDirect({ url, token }: DirectDial) {
+    return { url, socket: options.openSocket(url, ["minicode.1"], { Authorization: `Bearer ${token}` }) };
+  }
+  function openTicketed({ url, ticket }: ConnectInfo) {
+    return { url, socket: options.openSocket(url, ["minicode.1", `ticket.${ticket}`]) };
+  }
+  function sendHello(opened: SocketLike, url: string, attempt: number, since: number): boolean {
+    const features = options.features.filter(feature => feature !== "deflate-v1");
+    if (options.compress && !isLoopbackUrl(url)) features.push("deflate-v1");
+    const device = options.device?.();
+    const dialReport = { attempt, waitedMs: Math.max(0, Math.round(now() - since)) };
+    try { opened.send(JSON.stringify({ t: "hello", protocol: PROTOCOL_GENERATION, client: device ? { ...options.client, device } : options.client, features, dial: dialReport })); return true; }
+    catch { return false; }
+  }
   async function startReplacement() {
     if (closed || suspended || !online || status.kind !== "open" || probeTimer === undefined || replacement) return;
     const direct = nextDialDirect ? options.direct : undefined;
@@ -571,10 +585,7 @@ export function createConnector(options: ConnectorOptions): Connector {
     };
     let target: () => { url: string; socket: SocketLike };
     if (direct) {
-      target = () => {
-        const { url, token } = direct();
-        return { url, socket: options.openSocket(url, ["minicode.1"], { Authorization: `Bearer ${token}` }) };
-      };
+      target = () => openDirect(direct());
     } else {
       let info: ConnectInfo | ConnectRefusal;
       try { info = await options.connectInfo(rep.abort.signal); }
@@ -585,7 +596,7 @@ export function createConnector(options: ConnectorOptions): Connector {
       if (!isCurrent()) return;
       if ("reason" in info) { fail(info.reason, info.message); return; }
       const ticketed = info;
-      target = () => ({ url: ticketed.url, socket: options.openSocket(ticketed.url, ["minicode.1", `ticket.${ticketed.ticket}`]) });
+      target = () => openTicketed(ticketed);
     }
     try {
       const { url, socket: opened } = target();
@@ -597,12 +608,8 @@ export function createConnector(options: ConnectorOptions): Connector {
         if (!isCurrent()) return;
         scheduler.clearTimeout(rep.openTimer); rep.openTimer = undefined;
         deadline(welcomeDeadlineMs, () => failRep(`No welcome within ${welcomeDeadlineMs} ms`, "welcome_timeout"), handle => { rep.welcomeTimer = handle; });
-        const features = options.features.filter(feature => feature !== "deflate-v1");
-        if (options.compress && !isLoopbackUrl(url)) features.push("deflate-v1");
-        const device = options.device?.();
-        const dialReport = { attempt: 1, waitedMs: Math.max(0, Math.round(now() - started)) };
-        try { opened.send(JSON.stringify({ t: "hello", protocol: PROTOCOL_GENERATION, client: device ? { ...options.client, device } : options.client, features, dial: dialReport })); rep.unwelcomed = true; }
-        catch { failRep("Hello write failed"); }
+        if (sendHello(opened, url, 1, started)) rep.unwelcomed = true;
+        else failRep("Hello write failed");
       };
       const accept = (frame: ServerFrame) => {
         if (!isCurrent()) return;
@@ -665,10 +672,7 @@ export function createConnector(options: ConnectorOptions): Connector {
     };
     let target: () => { url: string; socket: SocketLike };
     if (direct) {
-      target = () => {
-        const { url, token } = direct();
-        return { url, socket: options.openSocket(url, ["minicode.1"], { Authorization: `Bearer ${token}` }) };
-      };
+      target = () => openDirect(direct());
     } else {
       let info: ConnectInfo | ConnectRefusal;
       try { info = await options.connectInfo(dial.abort.signal); }
@@ -679,7 +683,7 @@ export function createConnector(options: ConnectorOptions): Connector {
       if (!active()) return;
       if ("reason" in info) { fail(info.reason, info.message); return; }
       const ticketed = info;
-      target = () => ({ url: ticketed.url, socket: options.openSocket(ticketed.url, ["minicode.1", `ticket.${ticketed.ticket}`]) });
+      target = () => openTicketed(ticketed);
     }
     try {
       const { url, socket: opened } = target();
@@ -695,12 +699,8 @@ export function createConnector(options: ConnectorOptions): Connector {
         for (const other of dials) if (other !== dial) abandon(other);
         dial.opened = now();
         requireWelcomeWithin(welcomeDeadlineMs, dial);
-        const features = options.features.filter(feature => feature !== "deflate-v1");
-        if (options.compress && !isLoopbackUrl(url)) features.push("deflate-v1");
-        const device = options.device?.();
-        const dialReport = { attempt: episodeAttempts, waitedMs: Math.max(0, Math.round(now() - episodeStart)) };
-        try { opened.send(JSON.stringify({ t: "hello", protocol: PROTOCOL_GENERATION, client: device ? { ...options.client, device } : options.client, features, dial: dialReport })); unwelcomed = true; }
-        catch { transient("Hello write failed"); }
+        if (sendHello(opened, url, episodeAttempts, episodeStart)) unwelcomed = true;
+        else transient("Hello write failed");
       };
       opened.onmessage = event => handleOpenMessage(opened, active, event);
       opened.onclose = event => {
