@@ -1,12 +1,12 @@
-import type { ConnectInfo, ConnectRefusal, DirectDial } from "../connector";
+import type { ConnectInfo, ConnectRefusal, DirectDial, LanRoute } from "../connector";
 import { RequestFailure } from "../errors";
 import type { LimitInfo } from "@minicode/protocol";
 import { PairingError, parsePairingLink, socketUrl } from "./link";
 import type { StorageLike } from "./store";
 
 /** `name` and `icon` are the machine's own (`hostName` when it has no name), from the pairing answer. */
-export type PairedHost = { deviceId: string; deviceToken: string; environmentId: string; baseUrl: string; name: string; icon?: string };
-export type WebHost = Omit<PairedHost, "deviceToken">;
+export type PairedHost = { deviceId: string; deviceToken: string; environmentId: string; baseUrl: string; name: string; icon?: string; lan?: LanRoute };
+export type WebHost = Omit<PairedHost, "deviceToken" | "lan">;
 export type FetchLike = (url: string, init: { method: string; headers: Record<string, string>; body?: string; signal?: AbortSignal }) => Promise<{ status: number; json(): Promise<unknown> }>;
 /** The daemon's ticket refusals of a device token (backend/server/src/transport/http.rs:359-361, server/src/auth/devices.rs:218-222). */
 const TOKEN_REFUSALS = new Set(["invalid_device_token", "device_expired"]);

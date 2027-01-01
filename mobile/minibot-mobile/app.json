@@ -16,7 +16,8 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.mikeben.minibot",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSLocalNetworkUsageDescription": "Allow Mini to connect directly to your paired machines on this network"
       }
     },
     "experiments": {

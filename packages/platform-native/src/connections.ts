@@ -2,10 +2,11 @@ import { subscribeRecovering, type MachineAccess, type RecoveringOptions } from 
 import type { HostStatus, Subscription, SubscriptionHandlers, TopicParams } from '@minicode/host';
 import { createConnectionGrace, type ConnectionGrace, type MachineConnection, type MachineRelease } from '@minicode/core';
 import type { BuildStamp, DeviceIdentity, TopicName } from '@minicode/protocol';
-import { createConnector, type Connector, type SocketFactory } from '@minicode/host/connector';
+import { createConnector, lanRoute, type Connector, type SocketFactory } from '@minicode/host/connector';
 import { pairedConnectInfo, pairedDirectDial, pairWithHost, type FetchLike, type PairedHost } from '@minicode/host/pairing';
 import { createRouter, type Router } from '@minicode/host/router';
 import type { CredentialRepository } from './credentials';
+import { openLanSocket, type LanSocketFactory } from './lanSocket';
 
 type NetworkState = { isConnected?: boolean };
 export type NativeIdentity = { read(): DeviceIdentity; adopt?(identity: DeviceIdentity): void };
@@ -15,6 +16,7 @@ export type NativeConnectionOptions = {
   appState: { readonly currentState: string; addEventListener(event: 'change', listener: (state: string) => void): { remove(): void } };
   network: { read(): Promise<NetworkState>; subscribe(listener: (state: NetworkState) => void): { remove(): void } };
   openSocket: SocketFactory;
+  openLan?: LanSocketFactory;
   fetch: FetchLike;
   onUnpaired?: (environmentId: string, live: boolean, deviceToken: string) => void;
   connect?: (credential: PairedHost, client: NativeClient) => Connector;
@@ -172,6 +174,19 @@ export function createNativeConnections(options: NativeConnectionOptions) {
     };
     return createConnector({
       openSocket: options.openSocket, connectInfo: signal => pairedConnectInfo(options.fetch, dialed())(signal), direct: () => pairedDirectDial(dialed()), client, device: deviceHello, features: ['gateway-stream-v1', 'session-append-v1'], expectEnvironmentId: credential.environmentId,
+      lan: {
+        headStartMs: RESUME_REPLACE_AFTER_MS, deadlineMs: QUICK_PROBE_MS,
+        open: () => {
+          const used = dialed(), route = lanRoute(used.lan);
+          return route && (options.openLan ?? openLanSocket)(route, used.deviceToken);
+        },
+        learned: lan => {
+          const machine = runtime?.machines.get(credential.environmentId);
+          if (!machine) return;
+          machine.credential = { ...machine.credential, lan };
+          options.credentials.saveLan(credential.environmentId, machine.credential.deviceToken, lan).catch(() => {});
+        },
+      },
       // Fast reconnect D2, owner policy 2026-10-19: discover a returning machine within 10 s plus one dial.
       maxDelayMs: 10_000, compress: true, online: runtime?.online ?? true,
       onProbeChange: pending => {

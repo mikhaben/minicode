@@ -213,6 +213,46 @@ it("a resume after a suspended local hello tries local first", async () => {
   s.connector.close();
 });
 
+it("a path change right after the local hello keeps that socket, still within its three seconds", async () => {
+  const s = await lanSetup();
+  await s.advance(2_300);
+  s.lanSockets[0].open();
+  s.connector.wake({ probeMs: 3_000 }); await flush();
+  expect([s.lanSockets.length, s.lanSockets[0].readyState]).toEqual([1, 1]);
+  await s.advance(699);
+  expect(s.lanSockets[0].readyState).toBe(1);
+  await s.advance(1);
+  expect(s.lanSockets[0].readyState).toBe(3);
+  await s.advance(150);
+  accept(s.sockets[1]);
+  expect(s.connector.status.kind).toBe("open");
+  expect([...hellos(s.lanSockets), ...hellos(s.sockets)]).toHaveLength(2);
+  s.connector.close();
+});
+
+it("a path change keeps a just-opened saved socket that waits behind the local hello", async () => {
+  const s = await lanSetup();
+  s.lanSockets[0].open();
+  await s.advance(2_300);
+  s.sockets[0].open();
+  s.connector.wake({ probeMs: 3_000 }); await flush();
+  await s.advance(700);
+  expect(s.sockets).toHaveLength(1);
+  s.sockets[0].frame({ t: "welcome", ...upgraded });
+  expect(s.connector.status.kind).toBe("open");
+  s.connector.close();
+});
+
+it("a path change restarts a silent local dial left alone by a failed saved one", async () => {
+  const s = await lanSetup();
+  await s.advance(150);
+  s.sockets[0].onerror?.();
+  await s.advance(1_850);
+  s.connector.wake({ probeMs: 3_000 }); await flush();
+  expect(s.lanSockets.map(socket => socket.readyState)).toEqual([3, 0]);
+  s.connector.close();
+});
+
 it("only an accepted welcome from the saved origin teaches or clears the route", async () => {
   const s = await lanSetup();
   accept(s.lanSockets[0], { ...upgraded, lan: { ...route, host: "evil.local" } });
