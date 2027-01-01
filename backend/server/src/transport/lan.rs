@@ -4,16 +4,16 @@ mod network;
 use std::io;
 use std::net::IpAddr;
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::Duration;
 
 use serde_json::Value;
 use tokio::net::TcpStream;
-use tokio::sync::{oneshot, watch};
+use tokio::sync::watch;
 use tokio::task::JoinSet;
 use tokio::time::Instant;
 use tokio_rustls::TlsAcceptor;
-use tokio_util::sync::CancellationToken;
+use tokio_util::sync::{CancellationToken, DropGuard};
 
 use identity::Identity;
 pub use network::{LanListener, LanNetwork, MachineLan, SYNTHETIC_LAN_FILE, SyntheticLan};
@@ -38,11 +38,25 @@ pub struct LanConfig {
 }
 
 #[derive(Default)]
-pub(super) struct Published(Mutex<Option<LanRoute>>);
+pub(super) struct Published {
+    settings: OnceLock<watch::Receiver<TopicItem>>,
+    route: Mutex<Option<LanRoute>>,
+}
 
 impl Published {
+    pub(super) fn follow(&self, settings: watch::Receiver<TopicItem>) {
+        let _ = self.settings.set(settings);
+    }
+
+    pub(super) fn allowed(&self) -> bool {
+        self.settings
+            .get()
+            .is_some_and(|settings| allows(&settings.borrow()))
+    }
+
     pub(super) fn route(&self) -> Option<LanRoute> {
-        self.held().clone()
+        let route = self.held().clone();
+        route.filter(|_| self.allowed())
     }
 
     fn set(&self, route: Option<LanRoute>) {
@@ -50,7 +64,7 @@ impl Published {
     }
 
     fn held(&self) -> MutexGuard<'_, Option<LanRoute>> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        self.route.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
 
@@ -64,19 +78,27 @@ pub(super) struct Lan<R> {
     pub shutdown: CancellationToken,
 }
 
+#[derive(PartialEq, Eq)]
+struct Failure {
+    stage: &'static str,
+    interface: Option<String>,
+    kind: String,
+}
+
 struct Scope {
     interface: LanInterface,
     port: u16,
     stop: CancellationToken,
-    released: oneshot::Receiver<()>,
+    released: CancellationToken,
 }
 
 #[derive(Default)]
 struct Listening {
     identity: Option<Identity>,
+    host_name: Option<String>,
     scopes: Vec<Scope>,
     serving: JoinSet<()>,
-    failure: Option<(&'static str, String)>,
+    failure: Option<Failure>,
 }
 
 impl<R: Fn(CancellationToken) -> axum::Router> Lan<R> {
@@ -94,22 +116,33 @@ impl<R: Fn(CancellationToken) -> axum::Router> Lan<R> {
                 biased;
                 () = self.shutdown.cancelled() => break,
                 changed = self.config.settings.changed() => if changed.is_err() { break },
+                Some(_) = listening.serving.join_next(), if !listening.serving.is_empty() => {}
                 () = tokio::time::sleep(self.config.recheck), if allowed => {}
             }
-            while listening.serving.try_join_next().is_some() {}
         }
         self.close(&mut listening, |_| true, "stopped").await;
         while listening.serving.join_next().await.is_some() {}
     }
 
     async fn reconcile(&self, listening: &mut Listening) {
-        let wanted = match self.config.network.interfaces() {
-            Ok(wanted) => wanted,
-            Err(error) => return listening.failed("interfaces", format!("{:?}", error.kind())),
+        let read = tokio::select! {
+            biased;
+            () = self.withdrawn() => return,
+            read = self.read_network() => read,
+        };
+        let wanted = match read {
+            Ok((wanted, host_name)) => {
+                listening.host_name = host_name;
+                wanted
+            }
+            Err(error) => {
+                self.close(listening, |_| true, "interfaces_unknown").await;
+                return listening.failed("interfaces", None, format!("{:?}", error.kind()));
+            }
         };
         self.close(
             listening,
-            |scope| !wanted.contains(&scope.interface),
+            |scope| scope.released.is_cancelled() || !wanted.contains(&scope.interface),
             "interface_gone",
         )
         .await;
@@ -125,46 +158,51 @@ impl<R: Fn(CancellationToken) -> axum::Router> Lan<R> {
                 self.close(listening, |_| true, "identity_expired").await;
                 match self.load_identity(now).await {
                     Ok(identity) => identity,
-                    Err(kind) => return listening.failed("identity", kind.to_owned()),
+                    Err(kind) => return listening.failed("identity", None, kind.to_owned()),
                 }
             }
         };
         listening.identity = Some(identity.clone());
-        if !allows(&self.config.settings.borrow()) {
-            return;
-        }
         let mut failure = None;
         for interface in &wanted {
-            if listening
-                .scopes
-                .iter()
-                .any(|scope| scope.interface == *interface)
-            {
+            let served = |scope: &Scope| scope.interface == *interface;
+            if listening.scopes.iter().any(served) {
                 continue;
             }
-            match self
-                .open(interface, &identity, &mut listening.serving)
-                .await
-            {
-                Ok(scope) => {
-                    tracing::info!(
-                        event = "lan.listening",
-                        outcome = "ok",
-                        interface = interface.name.as_str(),
-                        port = scope.port,
-                    );
-                    listening.scopes.push(scope);
-                }
+            let bound = tokio::select! {
+                biased;
+                () = self.withdrawn() => return,
+                bound = self.config.network.bind(interface, self.port) => bound,
+            };
+            match bound.and_then(|listener| {
+                self.open(listener, interface, &identity, &mut listening.serving)
+            }) {
+                Ok(scope) => listening.scopes.push(scope),
                 Err(error) => {
-                    failure = Some(format!("{}: {:?}", interface.name, error.kind()));
+                    failure = Some((interface.name.clone(), format!("{:?}", error.kind())));
                 }
             }
         }
         match failure {
-            Some(failure) => listening.failed("bind", failure),
+            Some((interface, kind)) => listening.failed("bind", Some(interface), kind),
             None => listening.failure = None,
         }
         self.publish(listening);
+    }
+
+    async fn withdrawn(&self) {
+        let mut settings = self.config.settings.clone();
+        tokio::select! {
+            () = self.shutdown.cancelled() => {}
+            _ = settings.wait_for(|settings| !allows(settings)) => {}
+        }
+    }
+
+    async fn read_network(&self) -> io::Result<(Vec<LanInterface>, Option<String>)> {
+        let network = Arc::clone(&self.config.network);
+        tokio::task::spawn_blocking(move || Ok((network.interfaces()?, network.host_name())))
+            .await
+            .map_err(io::Error::other)?
     }
 
     async fn load_identity(&self, now: i64) -> Result<Identity, &'static str> {
@@ -175,21 +213,21 @@ impl<R: Fn(CancellationToken) -> axum::Router> Lan<R> {
             .map_err(|error| error.kind())
     }
 
-    async fn open(
+    fn open(
         &self,
+        listener: Box<dyn LanListener>,
         interface: &LanInterface,
         identity: &Identity,
         serving: &mut JoinSet<()>,
     ) -> io::Result<Scope> {
-        let listener = self.config.network.bind(interface, self.port).await?;
         let port = listener.port()?;
         let stop = self.shutdown.child_token();
-        let (open, released) = oneshot::channel();
+        let released = CancellationToken::new();
         let mut peers = Peers {
             listener,
             interface: interface.clone(),
             warned: None,
-            _open: open,
+            _open: released.clone().drop_guard(),
         };
         let router = (self.router)(stop.clone());
         let tls = TlsAcceptor::from(Arc::clone(&identity.tls));
@@ -201,6 +239,12 @@ impl<R: Fn(CancellationToken) -> axum::Router> Lan<R> {
             drop(peers);
             listen::drain(accepted).await;
         });
+        tracing::info!(
+            event = "lan.listening",
+            outcome = "ok",
+            interface = interface.name.as_str(),
+            port,
+        );
         Ok(Scope {
             interface: interface.clone(),
             port,
@@ -227,7 +271,7 @@ impl<R: Fn(CancellationToken) -> axum::Router> Lan<R> {
             scope.stop.cancel();
         }
         for scope in ended {
-            let _ = scope.released.await;
+            scope.released.cancelled().await;
             tracing::info!(
                 event = "lan.closed",
                 outcome = "ended",
@@ -243,10 +287,9 @@ impl<R: Fn(CancellationToken) -> axum::Router> Lan<R> {
             .first()
             .zip(listening.identity.as_ref())
             .map(|(scope, identity)| LanRoute {
-                host: self
-                    .config
-                    .network
-                    .host_name()
+                host: listening
+                    .host_name
+                    .clone()
                     .unwrap_or_else(|| scope.interface.address.to_string()),
                 port: scope.port,
                 cert_sha256: identity.sha256.clone(),
@@ -256,14 +299,19 @@ impl<R: Fn(CancellationToken) -> axum::Router> Lan<R> {
 }
 
 impl Listening {
-    fn failed(&mut self, stage: &'static str, error_kind: String) {
-        let failure = (stage, error_kind);
+    fn failed(&mut self, stage: &'static str, interface: Option<String>, kind: String) {
+        let failure = Failure {
+            stage,
+            interface,
+            kind,
+        };
         if self.failure.as_ref() != Some(&failure) {
             tracing::warn!(
                 event = "lan.failed",
                 outcome = "error",
                 stage,
-                error_kind = failure.1.as_str(),
+                interface = failure.interface.as_deref(),
+                error_kind = failure.kind.as_str(),
             );
             self.failure = Some(failure);
         }
@@ -284,7 +332,7 @@ struct Peers {
     listener: Box<dyn LanListener>,
     interface: LanInterface,
     warned: Option<Instant>,
-    _open: oneshot::Sender<()>,
+    _open: DropGuard,
 }
 
 impl Incoming for Peers {

@@ -479,6 +479,15 @@ async fn serve_traced(
         via,
         device: device.clone(),
     };
+    if trace.opening.withdrawn(&shared) {
+        return refuse(
+            socket,
+            &shared,
+            ByeReason::Shutdown,
+            trace.opening.closing(),
+        )
+        .await;
+    }
     let stopped = CancellationToken::new();
     let connection = match shared.attach(&client, stopped.clone()) {
         Ok(added) => added.incarnation,
@@ -767,11 +776,8 @@ async fn run(
         part_bytes_for(client.kind),
         client.has_feature(DEFLATE_TEXT),
     );
-    let lan = (client.device.is_some() && client.kind == ClientKind::Mobile)
-        .then(|| shared.lan.route())
-        .flatten();
     out.frame(&ServerFrame::Welcome(Welcome {
-        lan,
+        lan: shared.lan_route(&client),
         device: identity,
         connection_id: Some(trace.opening.id.clone()),
         ..shared.welcome.clone()

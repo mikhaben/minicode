@@ -5,8 +5,11 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use minicode_client::{Admission, ClientOptions, Endpoint};
-use minicode_host::transport::lan::{LanConfig, SYNTHETIC_LAN_FILE, SyntheticLan};
+use minicode_host::transport::lan::{
+    LanConfig, LanListener, LanNetwork, SYNTHETIC_LAN_FILE, SyntheticLan,
+};
 use minicode_kernel::error::ErrorCode;
+use minicode_platform::lan::LanInterface;
 use minicode_protocol::auth::{
     AuthDevicesRevoke, AuthTicket, AuthTicketParams, DeviceRevokeParams,
 };
@@ -19,7 +22,7 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
-use tokio::sync::watch;
+use tokio::sync::{Notify, watch};
 use tokio_rustls::rustls::client::danger::{
     HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier,
 };
@@ -62,6 +65,14 @@ struct LanHost {
 
 impl LanHost {
     async fn start(network: Value, on: bool) -> LanHost {
+        LanHost::start_on(network, on, |synthetic| Arc::new(synthetic)).await
+    }
+
+    async fn start_on(
+        network: Value,
+        on: bool,
+        wrap: impl FnOnce(SyntheticLan) -> Arc<dyn LanNetwork>,
+    ) -> LanHost {
         let logs = Captured::install();
         let sandbox = Sandbox::new();
         let folder = sandbox.root().to_owned();
@@ -69,7 +80,7 @@ impl LanHost {
         let (settings, watched) = watch::channel(allowed(on));
         let config = LanConfig {
             settings: watched,
-            network: Arc::new(SyntheticLan::in_folder(folder.clone())),
+            network: wrap(SyntheticLan::in_folder(folder.clone())),
             identity: folder.join("lan-identity.json"),
             recheck: Duration::from_millis(20),
         };
@@ -488,6 +499,103 @@ async fn a_lost_interface_ends_only_its_own_sessions() {
 }
 
 #[tokio::test]
+async fn unreadable_interfaces_end_the_sessions_and_the_route_until_they_read_again() {
+    let lan = LanHost::start(home(), true).await;
+    let port = lan.listening("en0").await;
+    let phone = lan.host.pair().await;
+    let mut raw = session(port, &phone.device_token, "phone").await;
+    lan.set_network(&json!("unreadable"));
+    assert_eq!(raw.bye().await.0, ByeReason::Shutdown);
+    assert_eq!(lan.advertised(&phone.device_token).await, None);
+    lan.logs
+        .wait_for("lan.failed", |record| record["stage"] == "interfaces")
+        .await;
+    assert!(TcpStream::connect(("127.0.0.1", port)).await.is_err());
+    lan.set_network(&home());
+    let again = lan
+        .logs
+        .wait_for("lan.listening", |record| record["port"] != port)
+        .await;
+    let again = u16::try_from(again["port"].as_u64().unwrap()).unwrap();
+    answers(&mut session(again, &phone.device_token, "again").await, 1).await;
+    lan.host.finish().await;
+}
+
+struct Stuck {
+    synthetic: SyntheticLan,
+    reached: Arc<Notify>,
+    release: Mutex<std::sync::mpsc::Receiver<()>>,
+}
+
+#[async_trait::async_trait]
+impl LanNetwork for Stuck {
+    fn interfaces(&self) -> std::io::Result<Vec<LanInterface>> {
+        if self.synthetic.host_name().as_deref() == Some("stuck.local") {
+            self.reached.notify_one();
+            let _ = self.release.lock().unwrap().recv_timeout(WAIT);
+        }
+        self.synthetic.interfaces()
+    }
+
+    fn host_name(&self) -> Option<String> {
+        self.synthetic.host_name()
+    }
+
+    async fn bind(
+        &self,
+        interface: &LanInterface,
+        port: u16,
+    ) -> std::io::Result<Box<dyn LanListener>> {
+        if interface.name == "en7" {
+            self.reached.notify_one();
+            std::future::pending::<()>().await;
+        }
+        self.synthetic.bind(interface, port).await
+    }
+}
+
+async fn off_while_stuck(network: Value) {
+    let reached = Arc::new(Notify::new());
+    let signal = Arc::clone(&reached);
+    let (release, held) = std::sync::mpsc::channel();
+    let lan = LanHost::start_on(home(), true, |synthetic| {
+        Arc::new(Stuck {
+            synthetic,
+            reached: signal,
+            release: Mutex::new(held),
+        })
+    })
+    .await;
+    let port = lan.listening("en0").await;
+    let phone = lan.host.pair().await;
+    let mut raw = session(port, &phone.device_token, "phone").await;
+    lan.set_network(&network);
+    reached.notified().await;
+    lan.allow(false);
+    assert_eq!(lan.advertised(&phone.device_token).await, None);
+    assert_eq!(raw.bye().await.0, ByeReason::Shutdown);
+    assert!(TcpStream::connect(("127.0.0.1", port)).await.is_err());
+    lan.host.finish().await;
+    assert_eq!(lan.logs.of("lan.listening").len(), 1);
+    drop(release);
+}
+
+#[tokio::test]
+async fn turning_it_off_does_not_wait_for_a_stuck_bind() {
+    let mut network = home();
+    let wired = json!({"name": "en7", "address": "192.168.50.11", "prefix": 24});
+    network["interfaces"].as_array_mut().unwrap().push(wired);
+    off_while_stuck(network).await;
+}
+
+#[tokio::test]
+async fn turning_it_off_does_not_wait_for_a_stuck_interface_read() {
+    let mut network = home();
+    network["hostName"] = json!("stuck.local");
+    off_while_stuck(network).await;
+}
+
+#[tokio::test]
 async fn a_refused_bind_advertises_nothing_and_is_tried_again() {
     let mut network = home();
     network["refuseBind"] = json!(true);
@@ -495,7 +603,9 @@ async fn a_refused_bind_advertises_nothing_and_is_tried_again() {
     let phone = lan.host.pair().await;
     lan.logs
         .wait_for("lan.failed", |record| {
-            record["stage"] == "bind" && record["error_kind"] == "en0: AddrInUse"
+            record["stage"] == "bind"
+                && record["interface"] == "en0"
+                && record["error_kind"] == "AddrInUse"
         })
         .await;
     assert_eq!(lan.advertised(&phone.device_token).await, None);
@@ -566,6 +676,11 @@ async fn an_expired_or_damaged_certificate_is_replaced_and_an_exposed_one_is_ref
     lan.logs
         .wait_for("lan.identity_replaced", |record| {
             record["error_kind"] == "identity_decode"
+        })
+        .await;
+    lan.logs
+        .wait_for("lan.listening", |record| {
+            record["port"] != first && record["port"] != renewed.port
         })
         .await;
 

@@ -42,7 +42,7 @@ use minicode_protocol::auth::{
 use minicode_protocol::backend::NoParams;
 use minicode_protocol::schema::MethodSpec;
 use minicode_protocol::{
-    BuildStamp, ClientKind, DEFLATE_TEXT, DEVICE_UPGRADE, GATEWAY_STREAM, Namespace,
+    BuildStamp, ClientKind, DEFLATE_TEXT, DEVICE_UPGRADE, GATEWAY_STREAM, LanRoute, Namespace,
     PROTOCOL_GENERATION, WS_PATH, Welcome,
 };
 use minicode_runtime::{
@@ -152,6 +152,11 @@ impl Shared {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .remove(&incarnation);
+    }
+
+    fn lan_route(&self, client: &ClientInfo) -> Option<LanRoute> {
+        let phone = client.device.is_some() && client.kind == ClientKind::Mobile;
+        self.lan.route().filter(|_| phone)
     }
 
     fn connection_id(&self) -> String {
@@ -319,6 +324,7 @@ impl Transport {
     }
 
     pub fn with_lan(mut self, config: lan::LanConfig) -> Transport {
+        self.shared.lan.follow(config.settings.clone());
         self.lan = Some(config);
         self
     }
@@ -470,6 +476,10 @@ impl Opening {
         }
     }
 
+    fn withdrawn(&self, shared: &Shared) -> bool {
+        self.entry == LAN_ENTRY && !shared.lan.allowed()
+    }
+
     pub(crate) fn closing(&self) -> String {
         if self.entry == LAN_ENTRY {
             "this machine's local connection closed".to_owned()
@@ -587,6 +597,10 @@ async fn lan_upgrade(
         Ok(binding) => binding,
         Err((status, reason)) => return refused(&app.shared, &opening, status, reason),
     };
+    if opening.withdrawn(&app.shared) {
+        let (status, reason) = (StatusCode::SERVICE_UNAVAILABLE, "lan_off");
+        return refused(&app.shared, &opening, status, reason);
+    }
     upgrade(ws.protocols([WEBVIEW_PROTOCOL]), app, opening, progress)
 }
 

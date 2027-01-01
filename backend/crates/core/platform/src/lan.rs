@@ -153,4 +153,24 @@ mod tests {
             assert_eq!(hotspot.reaches(peer.into()), reached, "{peer:?}");
         }
     }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn the_system_list_is_read_with_its_netmasks_and_never_offers_loopback() {
+        let addresses = crate::os::interface_addresses().unwrap();
+        let loopback = addresses
+            .iter()
+            .find(|address| address.address == Ipv4Addr::LOCALHOST)
+            .expect("lo0 has 127.0.0.1");
+        assert_eq!(
+            (loopback.name.as_str(), loopback.netmask, loopback.ethernet),
+            ("lo0", Ipv4Addr::new(255, 0, 0, 0), false)
+        );
+        assert!(!loopback.active);
+        assert!(
+            eligible(addresses)
+                .iter()
+                .all(|interface| interface.name.starts_with("en"))
+        );
+    }
 }
