@@ -30,7 +30,7 @@ use minicode_ui::theme::theme;
 use crate::composer::{Composer, ComposerEvent, DRAFT_FAILED};
 use crate::drafts::{Draft, DraftStart};
 use crate::machine::Machine;
-use crate::overview::{CONTROLS_RIGHT, CONTROLS_TOP, Counts, overview_button};
+use crate::overview::{Active, CONTROLS_RIGHT, CONTROLS_TOP, Counts, overview_button};
 use crate::project_picker::{PickerLook, PickerProject, ProjectPicker, ProjectPickerEvent};
 use crate::quick_composer::workspace::{
     QuickWorkspace, SendFailure, prepare_draft_launch, prepare_launch, save_draft,
@@ -461,7 +461,7 @@ impl NewSession {
             theme,
             self.overview_open,
             &counts,
-            minicode_app_client::rules::agent_tree::ActiveAgentCounts::default(),
+            Active::default(),
             Rc::new(move |_, cx| {
                 let _ = toggle.update(cx, |_, cx| cx.emit(NewSessionEvent::ToggleOverview));
             }),

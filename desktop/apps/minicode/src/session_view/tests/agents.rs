@@ -91,7 +91,10 @@ fn agents_waiting_on_the_user_lead_and_a_click_opens_the_agent(cx: &mut gpui::Te
     );
     click(opened.cx, "overview-tab-objectives");
     assert!(
-        opened.cx.debug_bounds("overview-tab-running").is_some(),
+        opened
+            .cx
+            .debug_bounds("overview-tab-running-agents")
+            .is_some(),
         "the folded Agents tab leads with how many run"
     );
     click(opened.cx, "overview-tab-agents");
@@ -258,7 +261,7 @@ fn an_agent_whose_turn_ended_with_background_work_keeps_the_overview_pill_workin
         ]))
         .expect("watched sessions");
         view.take_agent_feeds(Some(watched), None, cx);
-        assert_eq!(SessionOverview::active_agents(view).total(), 1);
+        assert_eq!(SessionOverview::active(view, cx).agents.total(), 1);
     });
 }
 
@@ -316,9 +319,9 @@ fn overview_pill_and_tab_show_8_with_breakdown_tooltip_and_keep_idle_total(
         );
         let watched = serde_json::from_value(json!(mixed)).expect("watched sessions");
         view.take_agent_feeds(Some(watched), None, cx);
-        assert_eq!(SessionOverview::active_agents(view).total(), 8);
+        assert_eq!(SessionOverview::active(view, cx).agents.total(), 8);
         assert_eq!(
-            SessionOverview::active_agents(view),
+            SessionOverview::active(view, cx).agents,
             minicode_app_client::rules::agent_tree::ActiveAgentCounts {
                 running: 1,
                 sending: 0,
@@ -378,7 +381,7 @@ fn overview_pill_and_tab_show_8_with_breakdown_tooltip_and_keep_idle_total(
     opened.view.update(opened.cx, |view, cx| {
         let watched = serde_json::from_value(json!(settled)).expect("settled watched");
         view.take_agent_feeds(Some(watched), None, cx);
-        assert_eq!(SessionOverview::active_agents(view).total(), 0);
+        assert_eq!(SessionOverview::active(view, cx).agents.total(), 0);
         assert_eq!(SessionOverview::counts(view, cx).agents, 8);
     });
     click(opened.cx, "overview-close");
@@ -467,14 +470,14 @@ fn overview_and_burst_pending_reports_handle_1000_accumulated_children(
         );
         assert_eq!(SessionOverview::counts(view, cx).agents, 1000);
         assert_eq!(
-            SessionOverview::active_agents(view),
+            SessionOverview::active(view, cx).agents,
             minicode_app_client::rules::agent_tree::ActiveAgentCounts {
                 running: 1,
                 sending: 1,
                 background: 7,
             }
         );
-        assert_eq!(SessionOverview::active_agents(view).total(), 9);
+        assert_eq!(SessionOverview::active(view, cx).agents.total(), 9);
     });
     redraw(opened.cx);
     let controls = opened
@@ -511,7 +514,12 @@ fn overview_and_burst_pending_reports_handle_1000_accumulated_children(
         Some(SessionEvent::OpenSession(id)) if id == "worker-0"
     ));
     click(opened.cx, "overview-tab-objectives");
-    assert!(opened.cx.debug_bounds("overview-tab-running").is_some());
+    assert!(
+        opened
+            .cx
+            .debug_bounds("overview-tab-running-agents")
+            .is_some()
+    );
     click(opened.cx, "overview-tab-agents");
     click(opened.cx, "overview-close");
     redraw(opened.cx);
@@ -527,7 +535,7 @@ fn overview_and_burst_pending_reports_handle_1000_accumulated_children(
             cx,
         );
         assert_eq!(SessionOverview::counts(view, cx).agents, 1000);
-        assert_eq!(SessionOverview::active_agents(view).total(), 0);
+        assert_eq!(SessionOverview::active(view, cx).agents.total(), 0);
     });
 }
 

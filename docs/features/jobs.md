@@ -10,7 +10,7 @@ Minicode owns one job queue per machine. Local jobs run as leases under `minicod
 - Daemon ports and adapters: `backend/server/src/daemon/adapters/jobs.rs`, `backend/server/src/daemon/adapters/remote_agents.rs`, `backend/server/src/daemon/adapters/machines.rs`
 - CLI entry points: `backend/server/src/agent_cli/jobs.rs`, `backend/server/src/agent_cli/jobs/{commands,connect,output,remote}.rs`, `backend/server/src/agent_cli/devices.rs`, `backend/crates/core/platform/src/process/{held,relay}.rs`
 - Machine health actions (`machines list`, `machines status`): `backend/crates/workflows/agents/src/machines.rs`
-- Desktop Jobs, session pill, device preview and Machines settings: `desktop/apps/minicode/src/jobs/`, `desktop/apps/minicode/src/composer/jobs.rs`, `desktop/apps/minicode/src/jobs/device.rs`, `desktop/apps/minicode/src/settings/machines/jobs.rs`
+- Desktop Jobs, Overview Jobs tab, device preview and Machines settings: `desktop/apps/minicode/src/jobs/`, `desktop/apps/minicode/src/session_view/jobs.rs`, `desktop/apps/minicode/src/overview/jobs.rs`, `desktop/apps/minicode/src/jobs/device.rs`, `desktop/apps/minicode/src/settings/machines/jobs.rs`
 - Phone Jobs screen and shared helpers: `packages/core/src/jobs.ts`, `packages/client/src/jobs.ts`, `mobile/minicode-mobile/src/screens/JobsPage.tsx`
 - Battery and idle-sleep assertions: `backend/crates/core/platform/src/power.rs`
 
@@ -18,9 +18,10 @@ Minicode owns one job queue per machine. Local jobs run as leases under `minicod
 
 - Open Jobs in the rail, below Search until you [move it](sessions.md#sub-features), or search for a job in Spotlight. Filter by machine to see its slots and queue. The sidebar is one list without group headers: running jobs first, then waiting jobs in queue order, then finished jobs, newest first. A stopped job has a gray mark.
 - Scroll down to see the daemon's retained finished jobs. The daemon keeps the latest 200 finished jobs per machine once acknowledged and delivered, and keeps pending records until those steps finish. Jobs has no separate archive or retention setting.
-- A Jobs pill appears at the right of the row above the composer, just before the session's badges, while the conversation or its subagents have active or queued jobs. The pill counts those jobs. Its menu also shows successful and failed jobs until 60 seconds after they end. A subagent's name appears below its job title. Select a row to open the job on the machine that owns it.
-- The menu includes descendants on the session's machine and remote children whose machines are directly connected. It matches each remote child by machine and session ID. Agent status stays in Agents, and checkout controls remain on the Jobs page.
-- Stop and Unqueue are visible in the session menu and appear on hover or keyboard focus in the Jobs sidebar. Unqueue sends a stop request even if the job starts while the request is in flight. The daemon's result determines whether the job was removed from the queue, is stopping, or already finished.
+- A conversation's Overview has a Jobs tab when the conversation or its subagents have jobs. It uses the same rows and order as the Jobs page; a row's tooltip also names the subagent that started the job. Select a row to open the Jobs page with that job selected, on the machine that owns it. Finished jobs stay while the daemon still reports them among the machine's 30 most recent.
+- While any of these jobs runs or waits, the Overview pill shows their count with a blue Jobs icon and its running border, as it does for agents.
+- The tab includes descendants on the session's machine and remote children whose machines are directly connected. It matches each remote child by machine and session ID. Agent status stays in Agents, and checkout controls remain on the Jobs page.
+- Stop and Unqueue appear on hover or keyboard focus. Unqueue sends a stop request even if the job starts while the request is in flight. The daemon's result determines whether the job was removed from the queue, is stopping, or already finished.
 - Job details link to the source session and use its usual Copy session ID action. The inspector shows the machine, job timing, folder, and available outcome, lock, and commit information. Captured local and remote output can be searched or copied. Jobs without captured local output point to the source session or terminal.
 
 ## Rules and limits

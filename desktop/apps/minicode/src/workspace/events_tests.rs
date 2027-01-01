@@ -2,6 +2,7 @@ use super::*;
 use crate::settings::flow_tests::{Fixture, until};
 use crate::settings::view::control_tests::{click, press_debug};
 use gpui::{TestAppContext, VisualTestContext};
+use minicode_connection::machines::MachineId;
 use minicode_connection::minicode_protocol::sessions::ProjectsList;
 
 #[path = "project_selection_tests.rs"]
@@ -217,6 +218,33 @@ fn collapsed_page_titles_clear_the_traffic_lights(cx: &mut TestAppContext) {
 }
 
 type OpenPage = fn(&mut Workspace, &mut Window, &mut Context<Workspace>);
+
+#[gpui::test]
+fn a_job_in_the_overview_opens_the_jobs_page_on_that_job(cx: &mut TestAppContext) {
+    use crate::overview::Section;
+    let (fixture, view, cx) = mounted(cx);
+    let workspace = fixture.workspace().clone();
+    let mut jobs = crate::jobs::capture_tests::populated_state();
+    jobs.running[1].session_id = Some("session-rich".into());
+    view.update(cx, |view, cx| {
+        view.jobs()
+            .clone()
+            .update(cx, |held, cx| held.apply(jobs, MachineId::local(), cx))
+    });
+    workspace.update(cx, |workspace, cx| {
+        workspace
+            .overview
+            .update(cx, |overview, cx| overview.show_section(Section::Jobs, cx))
+    });
+    cx.run_until_parked();
+    press_debug(cx, "jobs-row-job-stop-local");
+    workspace.read_with(cx, |workspace, cx| {
+        assert_eq!(
+            workspace.selected_job(cx).as_deref(),
+            Some("job-stop-local")
+        );
+    });
+}
 
 #[gpui::test]
 fn show_agents_opens_the_sessions_overview_on_its_agents(cx: &mut TestAppContext) {

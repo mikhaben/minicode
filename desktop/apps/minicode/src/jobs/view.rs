@@ -40,7 +40,7 @@ pub struct JobsView {
     history_error: Option<String>,
     pub(super) machines: Vec<RemoteMachine>,
     pub(super) remote_agents: Vec<RemoteAgentLink>,
-    pub(super) selected_id: Option<String>,
+    pub(crate) selected_id: Option<String>,
     pub(super) selected_detail: Option<Job>,
     selected_was_ended: bool,
     pub(super) selected_error: Option<String>,

@@ -1,8 +1,6 @@
 use super::*;
-use crate::jobs::capture_tests::populated_state;
 use crate::session_view::FLOATING_ROW;
 use minicode_app_client::rules::BADGE_NAMESPACE;
-use minicode_connection::machines::MachineId;
 use minicode_connection::minicode_protocol::sessions::{AttrValue, Attributes};
 use minicode_ui::settled::bounds;
 
@@ -394,9 +392,7 @@ fn large_plan_bubble_stays_on_one_row_without_overflowing_top_controls(
 }
 
 #[gpui::test]
-fn jobs_sit_right_before_the_badges_and_tasks_float_in_the_top_controls(
-    cx: &mut gpui::TestAppContext,
-) {
+fn badges_end_the_row_and_tasks_float_in_the_top_controls(cx: &mut gpui::TestAppContext) {
     let opened = opened(cx);
     opened.cx.update(|_, cx| cx.set_reduce_motion(true));
     opened.cx.simulate_resize(gpui::size(px(1280.), px(820.)));
@@ -411,26 +407,9 @@ fn jobs_sit_right_before_the_badges_and_tasks_float_in_the_top_controls(
         view.seed(host, cx);
     });
     settle(opened.cx);
-    let input = opened
-        .view
-        .read_with(opened.cx, |view, _| view.composer().clone());
-    let mut jobs = populated_state();
-    jobs.running.truncate(1);
-    jobs.running[0].session_id = Some("s-1".into());
-    jobs.queued.clear();
-    jobs.recent.clear();
-    input.update(opened.cx, |input, cx| {
-        input.apply_session_jobs(jobs, MachineId("atlas".into()), cx)
-    });
-
     let row = bounds(opened.cx, FLOATING_ROW);
-    let jobs = bounds(opened.cx, "composer-jobs");
     let badge = bounds(opened.cx, "composer-badge-role");
     assert_eq!(badge.right(), row.right(), "the badge ends the row");
-    assert!(
-        jobs.right() <= badge.left() && badge.left() - jobs.right() < px(16.),
-        "jobs sit right before the badge: {jobs:?} {badge:?}"
-    );
     let controls = bounds(opened.cx, "transcript-top-controls");
     let tasks = bounds(opened.cx, "pins-pill");
     let overview = bounds(opened.cx, "overview-toggle");
@@ -692,6 +671,10 @@ fn capture_floating_path_and_switch_sheets() {
         capture.app().update(|cx| {
             view.update(cx, |view, cx| {
                 view.step(snap, cx);
+                let mut jobs = crate::jobs::capture_tests::populated_state();
+                jobs.running[0].session_id = Some("s-1".into());
+                let atlas = minicode_connection::machines::MachineId("atlas".into());
+                view.jobs.update(cx, |held, cx| held.apply(jobs, atlas, cx));
                 view.pins.update(cx, |pins, cx| {
                     pins.apply(notes, cx);
                 });

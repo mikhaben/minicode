@@ -516,8 +516,6 @@ impl SessionView {
                 }
             }
         }
-        self.composer.update(cx, |composer, cx| {
-            composer.set_session_job_agents(agents, cx)
-        });
+        self.jobs.update(cx, |jobs, cx| jobs.set_agents(agents, cx));
     }
 }

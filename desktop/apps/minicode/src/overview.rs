@@ -33,6 +33,7 @@ use crate::objective_editor::{
     EDIT_OBJECTIVE, Known, KnownObjective, NEW_OBJECTIVE, ObjectiveEditor, ObjectiveEditorEvent,
 };
 use crate::session_review::{change_path, diff_counts};
+use crate::session_view::jobs::ActiveJobs;
 use crate::session_view::{SessionEvent, SessionView};
 use minicode_ui::type_scale::{PX_10, PX_11, PX_12, TextStep, TypeScaled};
 
@@ -62,6 +63,7 @@ pub(crate) mod agents;
 pub(crate) mod automations;
 mod change_rows;
 pub(crate) mod changes;
+mod jobs;
 mod objectives;
 pub(crate) mod side_panel;
 
@@ -70,13 +72,15 @@ pub enum Section {
     Objectives,
     Automations,
     Agents,
+    Jobs,
     Changes,
 }
 
-pub const SECTIONS: [Section; 4] = [
+pub const SECTIONS: [Section; 5] = [
     Section::Objectives,
     Section::Automations,
     Section::Agents,
+    Section::Jobs,
     Section::Changes,
 ];
 
@@ -86,6 +90,7 @@ impl Section {
             Section::Objectives => "Objectives",
             Section::Automations => "Automations",
             Section::Agents => "Agents",
+            Section::Jobs => "Jobs",
             Section::Changes => "Changes",
         }
     }
@@ -95,6 +100,7 @@ impl Section {
             Section::Objectives => HugeIcon::Target,
             Section::Automations => minicode_ui::icon::AUTOMATION_ICON,
             Section::Agents => HugeIcon::Bot,
+            Section::Jobs => crate::jobs::JOBS_ICON,
             Section::Changes => HugeIcon::FileDiff,
         }
     }
@@ -104,6 +110,7 @@ impl Section {
             Section::Objectives => "objectives",
             Section::Automations => "automations",
             Section::Agents => "agents",
+            Section::Jobs => "jobs",
             Section::Changes => "changes",
         }
     }
@@ -114,6 +121,7 @@ pub struct Counts {
     pub objectives: usize,
     pub automations: usize,
     pub agents: usize,
+    pub jobs: usize,
     pub changes: usize,
 }
 
@@ -123,6 +131,7 @@ impl Counts {
             Section::Objectives => self.objectives,
             Section::Automations => self.automations,
             Section::Agents => self.agents,
+            Section::Jobs => self.jobs,
             Section::Changes => self.changes,
         }
     }
@@ -139,6 +148,38 @@ impl Counts {
             .into_iter()
             .filter(|section| *section == Section::Objectives || self.of(*section) > 0)
             .collect()
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Active {
+    pub agents: ActiveAgentCounts,
+    pub jobs: ActiveJobs,
+}
+
+impl Active {
+    fn of(self, section: Section) -> usize {
+        match section {
+            Section::Agents => self.agents.total() as usize,
+            Section::Jobs => self.jobs.total(),
+            _ => 0,
+        }
+    }
+
+    fn breakdown(self, section: Section) -> Option<String> {
+        match section {
+            Section::Agents => self.agents.breakdown(),
+            Section::Jobs => self.jobs.breakdown(),
+            _ => None,
+        }
+    }
+
+    fn summary(self) -> Option<String> {
+        let parts: Vec<String> = SECTIONS
+            .into_iter()
+            .filter_map(|section| self.breakdown(section))
+            .collect();
+        (!parts.is_empty()).then(|| parts.join(" \u{b7} "))
     }
 }
 
@@ -194,14 +235,14 @@ pub fn overview_button(
     theme: &Theme,
     open: bool,
     counts: &Counts,
-    active_agents: ActiveAgentCounts,
+    active: Active,
     toggle: Run,
     cx: &App,
 ) -> AnyElement {
-    let running = active_agents.total() as usize;
     let sections = counts.non_empty();
     let label = if open { HIDE_OVERVIEW } else { SHOW_OVERVIEW };
-    let breakdown = active_agents.breakdown();
+    let breakdown = active.summary();
+    let working = breakdown.is_some();
     let tip = breakdown.as_ref().map_or_else(
         || label.to_owned(),
         |breakdown| format!("{label} \u{b7} {breakdown}"),
@@ -214,7 +255,8 @@ pub fn overview_button(
         sections
             .into_iter()
             .map(|section| {
-                let live = section == Section::Agents && running > 0;
+                let running = active.of(section);
+                let live = running > 0;
                 let ink = if live {
                     theme.working
                 } else {
@@ -258,7 +300,7 @@ pub fn overview_button(
         })
         .on_click(move |_, window, cx| toggle(window, cx))
         .children(content);
-    glass_pill("overview-pill", running > 0, button, cx).into_any_element()
+    glass_pill("overview-pill", working, button, cx).into_any_element()
 }
 
 #[derive(Default)]
@@ -477,11 +519,15 @@ impl SessionOverview {
             automations: view.linked_automations(cx).len(),
             changes: changed_files(view, cx).1.len(),
             agents: agents::agent_count(view),
+            jobs: view.jobs().read(cx).rows().len(),
         }
     }
 
-    pub fn active_agents(view: &SessionView) -> ActiveAgentCounts {
-        agents::active_agents(view)
+    pub fn active(view: &SessionView, cx: &App) -> Active {
+        Active {
+            agents: agents::active_agents(view),
+            jobs: view.jobs().read(cx).active(),
+        }
     }
 
     fn emit(&self, event: SessionEvent, cx: &mut Context<Self>) {
@@ -504,13 +550,10 @@ impl SessionOverview {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
-        let active_agents = self
+        let active = self
             .view
             .as_ref()
-            .map_or_else(ActiveAgentCounts::default, |view| {
-                Self::active_agents(view.read(cx))
-            });
-        let running = active_agents.total() as usize;
+            .map_or_else(Active::default, |view| Self::active(view.read(cx), cx));
         let still = motion::still(cx).is_some();
         let openness = self
             .labels
@@ -530,6 +573,7 @@ impl SessionOverview {
             .children(tabs.iter().map(|&section| {
                 let selected = section == shown;
                 let count = counts.of(section);
+                let running = active.of(section);
                 let selector = format!("overview-tab-{}", section.key());
                 let icon = Icon::new(
                     section.icon(),
@@ -560,10 +604,10 @@ impl SessionOverview {
                                 .bg(dot),
                         )
                         .into_any_element()
-                } else if section == Section::Agents && !selected && running > 0 {
-                    let selector = "overview-tab-running";
+                } else if !selected && running > 0 {
+                    let selector = format!("overview-tab-running-{}", section.key());
                     div()
-                        .debug_selector(move || selector.to_owned())
+                        .debug_selector(move || selector.clone())
                         .flex()
                         .flex_none()
                         .items_center()
@@ -581,9 +625,7 @@ impl SessionOverview {
                     icon.into_any_element()
                 };
                 let (hover, hover_ink) = (theme.fill_subtle, theme.text_secondary);
-                let tab_breakdown = (section == Section::Agents)
-                    .then(|| active_agents.breakdown())
-                    .flatten();
+                let tab_breakdown = active.breakdown(section);
                 let tab_tip = tab_breakdown.as_ref().map_or_else(
                     || section.label().to_owned(),
                     |breakdown| format!("{} \u{b7} {breakdown}", section.label()),
@@ -782,6 +824,10 @@ impl Render for SessionOverview {
             .when_some(view.filter(|_| shown == Section::Agents), |body, view| {
                 body.child(self.render_agents(&view, &theme, window, cx))
             })
+            .when_some(
+                self.view.as_ref().filter(|_| shown == Section::Jobs),
+                |body, view| body.child(self.render_jobs(view, cx)),
+            )
             .when_some(
                 self.view.clone().filter(|_| shown == Section::Automations),
                 |body, view| body.child(self.render_automations(&view, &theme, cx)),

@@ -1,11 +1,13 @@
-use std::time::Duration;
-
 use minicode_app_client::rules::agent_tree::AgentTreeRow;
 use minicode_connection::machines::{Bridge, MachineId};
 use minicode_connection::minicode_protocol::agent::WatchedRow;
+use minicode_connection::minicode_protocol::jobs::JobsActiveState;
+use minicode_ui::settled::bounds;
 
 use super::*;
 use crate::jobs::capture_tests::populated_state;
+use crate::overview::Section;
+use crate::session_view::jobs::ActiveJobs;
 
 fn agent(id: &str, parent: &str, name: &str) -> AgentTreeRow {
     let row: WatchedRow = serde_json::from_value(json!({
@@ -29,21 +31,46 @@ fn has_control(cx: &mut gpui::VisualTestContext, text: &str) -> bool {
     minicode_launch::testing::render_frame(cx);
     cx.update(|window, _| {
         minicode_ui::a11y::Tree::read(window)
-            .expect("accessible composer")
+            .expect("accessible overview")
             .controls()
             .iter()
             .any(|control| control.name.contains(text))
     })
 }
 
+fn apply(opened: &mut Opened, jobs: JobsActiveState, machine: &str) {
+    let held = opened
+        .view
+        .read_with(opened.cx, |view, _| view.jobs().clone());
+    held.update(opened.cx, |held, cx| {
+        held.apply(jobs, MachineId(machine.into()), cx)
+    });
+    settle(opened.cx);
+}
+
+fn active(opened: &mut Opened) -> ActiveJobs {
+    opened
+        .view
+        .read_with(opened.cx, |view, cx| SessionOverview::active(view, cx).jobs)
+}
+
+fn show_jobs(opened: &mut Opened) {
+    opened.overview.update(opened.cx, |overview, cx| {
+        overview.show_section(Section::Jobs, cx)
+    });
+    settle(opened.cx);
+}
+
+fn has_tab(opened: &mut Opened) -> bool {
+    settle(opened.cx);
+    opened.cx.debug_bounds("overview-tab-jobs").is_some()
+}
+
 #[gpui::test]
 fn session_jobs_follow_idle_nested_agents_and_relabel_without_a_jobs_update(
     cx: &mut gpui::TestAppContext,
 ) {
-    let opened = opened(cx);
-    let input = opened
-        .view
-        .read_with(opened.cx, |view, _| view.composer().clone());
+    let mut opened = opened(cx);
     opened
         .view
         .update(opened.cx, |view, cx| view.step(snapshot(json!([])), cx));
@@ -58,11 +85,9 @@ fn session_jobs_follow_idle_nested_agents_and_relabel_without_a_jobs_update(
         job.session_id = Some(session.into());
         jobs.running.push(job);
     }
-    input.update(opened.cx, |input, cx| {
-        jobs.recent[1].ended_at = Some(input.session_jobs_now(cx));
-        input.apply_session_jobs(jobs, MachineId("atlas".into()), cx)
-    });
-    assert!(!has_control(opened.cx, "Session jobs"));
+    apply(&mut opened, jobs, "atlas");
+    show_jobs(&mut opened);
+    assert!(!has_tab(&mut opened));
 
     let listing = |name| AgentListing {
         lineage: vec![
@@ -85,21 +110,27 @@ fn session_jobs_follow_idle_nested_agents_and_relabel_without_a_jobs_update(
         .expect("a deleted child");
         view.take_agent_feeds(Some(watched), None, cx);
     });
-    assert!(has_control(opened.cx, "Session jobs, 2 active"));
-    minicode_ui::settled::click(opened.cx, "composer-jobs");
+    assert!(has_tab(&mut opened));
+    assert_eq!(
+        active(&mut opened),
+        ActiveJobs {
+            running: 1,
+            waiting: 1
+        }
+    );
     assert!(has_control(opened.cx, "Nested builder"));
     assert!(has_control(opened.cx, "Direct builder"));
     assert!(
         opened
             .cx
-            .debug_bounds(selector("atlas", "chat-job", "job-fail-remote"))
+            .debug_bounds(selector("atlas", "jobs-row", "job-fail-remote"))
             .is_some()
     );
     for id in ["job-stop-local", "ancestor-job", "deleted-job"] {
         assert!(
             opened
                 .cx
-                .debug_bounds(selector("atlas", "chat-job", id))
+                .debug_bounds(selector("atlas", "jobs-row", id))
                 .is_none()
         );
     }
@@ -111,15 +142,12 @@ fn session_jobs_follow_idle_nested_agents_and_relabel_without_a_jobs_update(
     opened.view.update(opened.cx, |view, cx| {
         view.set_agent_listing(AgentListing::default(), cx)
     });
-    assert!(!has_control(opened.cx, "Session jobs"));
+    assert!(!has_tab(&mut opened));
 }
 
 #[gpui::test]
 fn session_jobs_select_the_remote_child_daemon_with_colliding_ids(cx: &mut gpui::TestAppContext) {
-    let opened = opened(cx);
-    let input = opened
-        .view
-        .read_with(opened.cx, |view, _| view.composer().clone());
+    let mut opened = opened(cx);
     let owner = MachineId("atlas".into());
     let remote = MachineId("builder".into());
     opened.machines.update(opened.cx, |machines, cx| {
@@ -149,11 +177,9 @@ fn session_jobs_select_the_remote_child_daemon_with_colliding_ids(cx: &mut gpui:
         jobs.recent.clear();
         jobs
     };
-    input.update(opened.cx, |input, cx| {
-        input.apply_session_jobs(state("shared-id"), owner.clone(), cx);
-        input.apply_session_jobs(state("shared-id"), remote.clone(), cx);
-    });
-    assert!(!has_control(opened.cx, "Session jobs"));
+    apply(&mut opened, state("shared-id"), "atlas");
+    apply(&mut opened, state("shared-id"), "builder");
+    assert_eq!(active(&mut opened).total(), 0);
     opened.machines.update(opened.cx, |machines, cx| {
         machines.inject_bridge(
             remote.clone(),
@@ -164,14 +190,12 @@ fn session_jobs_select_the_remote_child_daemon_with_colliding_ids(cx: &mut gpui:
             cx,
         );
     });
-    assert!(has_control(opened.cx, "Session jobs, 1 active"));
-    input.update(opened.cx, |input, cx| {
-        input.apply_session_jobs(state("s-1"), owner, cx);
-    });
-    assert!(has_control(opened.cx, "Session jobs, 2 active"));
-    minicode_ui::settled::click(opened.cx, "composer-jobs");
+    assert_eq!(active(&mut opened).total(), 1);
+    apply(&mut opened, state("s-1"), "atlas");
+    assert_eq!(active(&mut opened).total(), 2);
+    show_jobs(&mut opened);
     assert!(has_control(opened.cx, "Remote builder"));
-    minicode_ui::settled::click(opened.cx, selector("builder", "chat-job", "job-run-remote"));
+    minicode_ui::settled::click(opened.cx, selector("builder", "jobs-row", "job-run-remote"));
     let selected = crate::scope::Scope {
         env: Some("builder".into()),
     }
@@ -185,19 +209,15 @@ fn session_jobs_select_the_remote_child_daemon_with_colliding_ids(cx: &mut gpui:
 }
 
 #[gpui::test]
-fn docked_job_outcomes_expire_one_minute_after_each_end(cx: &mut gpui::TestAppContext) {
-    let opened = opened(cx);
-    opened.view.update(opened.cx, |view, cx| {
-        view.step(
-            snapshot(json!([{ "id": "u0", "role": "user", "text": "Hi" }])),
-            cx,
-        );
-    });
-    let input = opened
+fn working_jobs_light_the_overview_pill_and_finished_ones_stay_in_the_tab(
+    cx: &mut gpui::TestAppContext,
+) {
+    let mut opened = opened(cx);
+    opened.cx.update(|_, cx| cx.set_reduce_motion(true));
+    opened
         .view
-        .read_with(opened.cx, |view, _| view.composer().clone());
+        .update(opened.cx, |view, cx| view.step(snapshot(json!([])), cx));
     let mut jobs = populated_state();
-    jobs.running.truncate(1);
     for job in jobs
         .running
         .iter_mut()
@@ -206,42 +226,82 @@ fn docked_job_outcomes_expire_one_minute_after_each_end(cx: &mut gpui::TestAppCo
     {
         job.session_id = Some("s-1".into());
     }
-    input.update(opened.cx, |input, cx| {
-        let now = input.session_jobs_now(cx);
-        jobs.recent[0].ended_at = Some(now);
-        jobs.recent[1].ended_at = Some(now - 1);
-        input.apply_session_jobs(jobs, MachineId("atlas".into()), cx);
-    });
+    jobs.recent[1].ended_at = jobs.recent[0].ended_at.map(|ended| ended + 1);
+    let mut finished = jobs.clone();
+    finished.running.clear();
+    finished.queued.clear();
+    apply(&mut opened, jobs, "atlas");
 
-    assert!(has_control(opened.cx, "Session jobs, 2 active"));
-    let pill = minicode_ui::settled::bounds(opened.cx, "composer-jobs");
-    let row = minicode_ui::settled::bounds(opened.cx, FLOATING_ROW);
-    let composer = minicode_ui::settled::bounds(opened.cx, "composer");
-    assert_eq!(row.right() - pill.right(), px(2.), "jobs end the row");
-    assert!(row.contains(&pill.center()) && pill.bottom() <= composer.top());
-    let present = |cx: &mut gpui::VisualTestContext, id| {
-        minicode_launch::testing::render_frame(cx);
-        cx.debug_bounds(selector("atlas", "chat-job", id)).is_some()
+    let hover_shows = |cx: &mut gpui::VisualTestContext, tooltip: &'static str| {
+        cx.simulate_mouse_move(gpui::point(px(1.), px(1.)), None, gpui::Modifiers::none());
+        settle(cx);
+        let pill = bounds(cx, "overview-toggle");
+        cx.simulate_mouse_move(pill.center(), None, gpui::Modifiers::none());
+        settle(cx);
+        cx.executor()
+            .advance_clock(std::time::Duration::from_millis(600));
+        settle(cx);
+        cx.debug_bounds(tooltip).is_some()
     };
+    assert!(hover_shows(
+        opened.cx,
+        "tooltip Show overview \u{b7} 2 jobs running \u{b7} 1 job waiting"
+    ));
+    assert!(opened.cx.debug_bounds("overview-count-jobs").is_some());
 
-    minicode_ui::settled::click(opened.cx, "composer-jobs");
-    let menu = minicode_ui::settled::bounds(opened.cx, "composer-jobs-menu");
-    assert!(menu.left() >= row.left() && menu.right() <= row.right() + px(1.));
-    assert!(present(opened.cx, "job-fail-remote"));
-    assert!(present(opened.cx, "job-pass-remote"));
+    opened.overview.update(opened.cx, |overview, cx| {
+        overview.show_section(Section::Objectives, cx)
+    });
+    settle(opened.cx);
+    assert!(
+        opened
+            .cx
+            .debug_bounds("overview-tab-running-jobs")
+            .is_some(),
+        "the folded Jobs tab leads with how many run"
+    );
+    show_jobs(&mut opened);
+    let tops: Vec<_> = [
+        "job-run-remote",
+        "job-stop-local",
+        "job-wait-local",
+        "job-fail-remote",
+        "job-pass-remote",
+    ]
+    .into_iter()
+    .map(|id| bounds(opened.cx, selector("atlas", "jobs-row", id)).top())
+    .collect();
+    assert!(
+        tops.is_sorted_by(|above, below| above < below),
+        "running, waiting, then finished newest first: {tops:?}"
+    );
+    click(opened.cx, selector("atlas", "jobs-stop", "job-wait-local"));
+    let error = opened.view.read_with(opened.cx, |view, cx| {
+        let held = view.jobs().read(cx);
+        let row = held
+            .rows()
+            .iter()
+            .find(|row| row.job.id == "job-wait-local")
+            .expect("the waiting job");
+        held.actions(&row.machine)
+            .error(&row.job)
+            .map(str::to_owned)
+    });
+    assert!(
+        error.is_some_and(|error| error.starts_with("Unqueue failed")),
+        "an unreachable machine says so on the job"
+    );
+
+    apply(&mut opened, finished, "atlas");
+    assert_eq!(active(&mut opened).total(), 0);
+    bounds(opened.cx, selector("atlas", "jobs-row", "job-pass-remote"));
     opened
-        .cx
-        .executor()
-        .advance_clock(Duration::from_millis(59_998));
-    assert!(present(opened.cx, "job-fail-remote"));
-    opened.cx.executor().advance_clock(Duration::from_millis(1));
-    assert!(!present(opened.cx, "job-fail-remote"));
-    assert!(present(opened.cx, "job-pass-remote"));
-    opened.cx.executor().advance_clock(Duration::from_millis(1));
-    assert!(!present(opened.cx, "job-pass-remote"));
-    assert!(present(opened.cx, "job-wait-local"));
-    assert!(has_control(opened.cx, "Session jobs, 2 active"));
-    opened.cx.simulate_keystrokes("escape");
-    minicode_launch::testing::render_frame(opened.cx);
-    assert!(opened.cx.debug_bounds("composer-jobs-menu").is_none());
+        .overview
+        .update(opened.cx, |overview, cx| overview.close(cx));
+    settle(opened.cx);
+    assert!(
+        hover_shows(opened.cx, "tooltip Show overview"),
+        "finished jobs light nothing"
+    );
+    assert!(opened.cx.debug_bounds("overview-count-jobs").is_some());
 }

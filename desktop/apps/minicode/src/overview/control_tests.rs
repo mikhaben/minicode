@@ -43,6 +43,7 @@ fn overview_visible_tabs_objective_action_and_close_act_on_the_shown_session(
             Section::Objectives => press_debug(cx, "overview-tab-objectives"),
             Section::Automations => press_debug(cx, "overview-tab-automations"),
             Section::Agents => press_debug(cx, "overview-tab-agents"),
+            Section::Jobs => press_debug(cx, "overview-tab-jobs"),
             Section::Changes => press_debug(cx, "overview-tab-changes"),
         }
         assert_eq!(overview.read_with(cx, |overview, _| overview.selected), tab);
@@ -335,6 +336,24 @@ fn capture_orbit_overview_agents() {
         .open_window(size(px(440.), px(700.)), |_, cx| {
             cx.new(|cx| {
                 let mut overview = SessionOverview::new(cx);
+                let mut jobs = crate::jobs::capture_tests::populated_state();
+                for job in jobs
+                    .running
+                    .iter_mut()
+                    .chain(&mut jobs.queued)
+                    .chain(&mut jobs.recent)
+                {
+                    job.session_id = Some("orbit".into());
+                }
+                jobs.running[0].session_id = Some("running-a".into());
+                let held = view.read(cx).jobs().clone();
+                held.update(cx, |held, cx| {
+                    held.apply(
+                        jobs,
+                        minicode_connection::machines::MachineId("synthetic".into()),
+                        cx,
+                    )
+                });
                 overview.show(Some(view), None, Some(("orbit", false)), cx);
                 overview.selected = Section::Agents;
                 overview.set_open(true, cx);
@@ -355,6 +374,21 @@ fn capture_orbit_overview_agents() {
         std::fs::create_dir_all(dir).expect("capture folder");
         image
             .save(dir.join("orbit-overview-agents.png"))
+            .expect("save capture");
+    }
+    window
+        .update(capture.app(), |overview, _, cx| {
+            overview.select(Section::Jobs, cx)
+        })
+        .expect("show jobs");
+    bench::settle(&mut capture, window.into());
+    let image = capture
+        .app()
+        .capture_screenshot(window.into())
+        .expect("Jobs image");
+    if let Some(dir) = &out {
+        image
+            .save(dir.join("orbit-overview-jobs.png"))
             .expect("save capture");
     }
 }

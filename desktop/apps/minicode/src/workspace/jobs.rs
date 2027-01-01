@@ -63,6 +63,11 @@ impl Workspace {
         view
     }
 
+    #[cfg(test)]
+    pub(super) fn selected_job(&self, cx: &App) -> Option<String> {
+        self.jobs.as_ref()?.view.read(cx).selected_id.clone()
+    }
+
     pub(crate) fn jobs_machine_identity(
         &self,
         env: Option<&str>,

@@ -331,8 +331,8 @@ impl JobsView {
             actions: &self.stop_requests,
             offline: self.is_job_machine_offline(job),
             selected: self.selected_id.as_deref() == Some(job.id.as_str()),
-            machine_name: None,
-            footer: false,
+            key: &job.id,
+            agent: None,
         }
         .render(
             cx,

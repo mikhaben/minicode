@@ -102,6 +102,7 @@ mod autoscroll;
 mod delivery;
 mod find;
 mod following;
+pub(crate) mod jobs;
 mod limits;
 mod media;
 mod models_gate;
@@ -323,6 +324,8 @@ pub struct SessionView {
     _preferences: Subscription,
     overview_open: bool,
     agent_feeds: agents::AgentFeeds,
+    jobs: Entity<jobs::SessionJobs>,
+    _jobs_changed: Subscription,
     automations: automations::Feed,
     file_menu: Option<(CodePath, gpui::Point<gpui::Pixels>, Option<FocusHandle>)>,
     empty_project: projects::EmptyProject,
@@ -351,7 +354,6 @@ impl SessionView {
         composer.update(cx, |composer, cx| {
             composer.await_session(cx);
             composer.host_file_drops();
-            composer.follow_session_jobs(&machine, &key.session_id, cx);
         });
         let vocabulary_changes = composer.read(cx).vocabulary_changes().clone();
         let vocabulary = cx.observe(&vocabulary_changes, |view: &mut Self, _, cx| {
@@ -373,18 +375,13 @@ impl SessionView {
                     view.recall_last_turn(cx);
                 }
                 ComposerEvent::GitChanged => cx.emit(SessionEvent::GitChanged),
-                ComposerEvent::QueueStateChanged
-                | ComposerEvent::ModelsPhaseChanged
-                | ComposerEvent::SessionJobsChanged => cx.notify(),
+                ComposerEvent::QueueStateChanged | ComposerEvent::ModelsPhaseChanged => cx.notify(),
                 ComposerEvent::ModelPicked(choice) => {
                     cx.emit(SessionEvent::ModelPicked(choice.clone()))
                 }
                 ComposerEvent::OpenMcpSettings => cx.emit(SessionEvent::OpenMcpSettings),
                 ComposerEvent::OpenModelAccounts => cx.emit(SessionEvent::OpenModelAccounts),
                 ComposerEvent::OpenWorktreeSettings => cx.emit(SessionEvent::OpenWorktreeSettings),
-                ComposerEvent::SelectJob(session, id) => {
-                    cx.emit(SessionEvent::SelectJob(session.clone(), id.clone()))
-                }
                 ComposerEvent::DraftStart(..)
                 | ComposerEvent::SaveDraft { .. }
                 | ComposerEvent::PickMachine { .. } => {}
@@ -451,10 +448,14 @@ impl SessionView {
                 view.refresh_checkpoint(cx);
             }
         });
+        let jobs = jobs::SessionJobs::follow(&machine, &key.session_id, cx);
+        let jobs_changed = cx.observe(&jobs, |_, _, cx| cx.notify());
         let entity_id = cx.entity_id();
         crate::overview::changes::retain(row_id.clone(), entity_id, cx);
         Self {
             agent_feeds: agents::AgentFeeds::follow(&machine, &key.session_id, cx),
+            jobs,
+            _jobs_changed: jobs_changed,
             empty_project: projects::EmptyProject::new(&machine, cx),
             key,
             row_id,
@@ -584,7 +585,7 @@ impl SessionView {
             theme,
             self.overview_open,
             &SessionOverview::counts(self, cx),
-            SessionOverview::active_agents(self),
+            SessionOverview::active(self, cx),
             Rc::new(move |_, cx| {
                 let _ = toggle.update(cx, |_, cx| cx.emit(SessionEvent::ToggleOverview));
             }),
@@ -594,6 +595,10 @@ impl SessionView {
 
     pub fn row_id(&self) -> &str {
         &self.row_id
+    }
+
+    pub(crate) fn jobs(&self) -> &Entity<jobs::SessionJobs> {
+        &self.jobs
     }
 
     pub fn composer(&self) -> &Entity<Composer> {

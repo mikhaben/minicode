@@ -190,14 +190,6 @@ fn capture_composer_states() {
         ),
         ("cards", "", true, false, false, vec![]),
         ("working", "", false, true, false, vec![]),
-        (
-            "session-jobs",
-            "",
-            false,
-            true,
-            false,
-            vec!["composer-jobs"],
-        ),
         ("edit", "Ship it after the gate", false, true, true, vec![]),
         ("model", "", false, false, false, vec!["composer-model"]),
         ("model-recent", "", false, false, false, vec![]),
@@ -232,7 +224,7 @@ fn capture_composer_states() {
         ("armed-edge", "", false, true, false, vec![]),
     ] {
         let (badges, width): (&[(&str, &str)], f32) = match name {
-            "badge" | "session-jobs" => (&[("role", "captain")], 760.),
+            "badge" => (&[("role", "captain")], 760.),
             "badges-narrow" => (
                 &[
                     ("lane", "ui"),
@@ -329,27 +321,6 @@ fn capture_composer_states() {
                 view.seed(host, cx);
             });
         }
-        if name == "session-jobs" {
-            viewed
-                .borrow()
-                .as_ref()
-                .expect("session view")
-                .update(capture.app(), |view, cx| {
-                    view.set_agent_listing(
-                        crate::session_view::AgentListing {
-                            paths: HashMap::from([("p".into(), "/synthetic".into())]),
-                            ..Default::default()
-                        },
-                        cx,
-                    );
-                    let watched = serde_json::from_value(serde_json::json!([{
-                    "sessionId": "build-agent", "relation": "child", "reports": true,
-                    "row": {"projectId": "p", "title": "Build agent", "status": "running",
-                            "needsInput": false, "createdAt": 1, "parentSessionId": "session-rich"}
-                }])).expect("a synthetic build agent");
-                    view.take_agent_feeds(Some(watched), None, cx);
-                });
-        }
         input.update(capture.app(), |input, cx| {
             if name == "inline-mentions" {
                 input.offer_draft(true);
@@ -360,22 +331,6 @@ fn capture_composer_states() {
                 );
             }
             input.busy = busy;
-            if name == "session-jobs" {
-                let mut jobs = crate::jobs::capture_tests::populated_state();
-                for job in jobs
-                    .running
-                    .iter_mut()
-                    .chain(&mut jobs.queued)
-                    .chain(&mut jobs.recent)
-                {
-                    job.session_id = Some("session-rich".into());
-                }
-                jobs.running[0].session_id = Some("build-agent".into());
-                for job in &mut jobs.recent {
-                    job.ended_at = Some(input.session_jobs_now(cx));
-                }
-                input.apply_session_jobs(jobs, MachineId::local(), cx);
-            }
             cx.notify();
         });
         capture.settle(name);

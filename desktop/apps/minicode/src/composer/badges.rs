@@ -44,9 +44,8 @@ impl Composer {
                 pill
             }
         };
-        let jobs = self.render_jobs_entry(theme, cx).map(float);
         if self.queued_editor.is_some() || self.badges.shown.is_empty() {
-            return jobs.map(|jobs| div().ml_auto().flex_none().child(jobs).into_any_element());
+            return None;
         }
         let share = relative(1. / self.badges.shown.len() as f32);
         let mut pills = badge_pills(&self.badges)
@@ -59,11 +58,6 @@ impl Composer {
             .map(|pill| cell(pill).min_w_0().max_w(share))
             .collect();
         let more: Vec<Div> = pills.map(|pill| cell(pill).flex_none()).collect();
-        let label = if jobs.is_some() {
-            "Jobs and badges"
-        } else {
-            "Badges"
-        };
         Some(
             div()
                 .id(BADGES)
@@ -73,14 +67,13 @@ impl Composer {
                 .min_w_0()
                 .items_center()
                 .justify_end()
-                .named(Role::Group, label)
+                .named(Role::Group, "Badges")
                 .child(
                     div()
                         .flex()
                         .flex_1()
                         .min_w_0()
                         .justify_end()
-                        .children(jobs.map(|jobs| cell(jobs).flex_none()))
                         .children(shown),
                 )
                 .children(more)

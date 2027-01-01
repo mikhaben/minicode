@@ -1,4 +1,4 @@
-use gpui::{AnyElement, Context, Entity, IntoElement, div, prelude::*};
+use gpui::{AnyElement, Context, Entity, IntoElement};
 use minicode_app_client::rules::automation_status::is_run_session;
 use minicode_app_client::rules::models::is_effort_setting_id;
 use minicode_app_client::rules::subagents::agent_runtime_label;
@@ -66,16 +66,9 @@ impl SessionView {
             (true, on_stop)
         });
         let finished = running.is_none().then(|| FINISHED.to_owned());
-        let _ = self.composer.read(cx);
-        let jobs = self
-            .composer
-            .update(cx, |composer, cx| composer.render_jobs_entry(theme, cx));
-        [
+        vec![
             runtime_dock(theme, &host.session.harness, &label, stop, finished, false)
                 .into_any_element(),
         ]
-        .into_iter()
-        .chain(jobs.map(|jobs| div().flex().justify_end().child(jobs).into_any_element()))
-        .collect()
     }
 }
