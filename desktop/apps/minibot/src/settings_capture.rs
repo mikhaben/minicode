@@ -1,6 +1,8 @@
-use gpui::Context;
+use gpui::{Context, Entity};
 use minibot_native::machines::MachinesPage;
 use minibot_native::settings::Page;
+use minicode_connection::machines::MachineId;
+use minicode_connection::minicode_protocol::backend::Platform;
 
 use super::SettingsHost;
 
@@ -19,6 +21,11 @@ impl SettingsHost {
         }
         if cx.has_global::<crate::app::capture_home::FixtureMachineNames>() {
             self.capture_peer_metadata(cx);
+            if let Some(page) = self.machines_page(cx) {
+                self.subscriptions.push(cx.observe(&page, |_, page, cx| {
+                    page.update(cx, capture_this_mac);
+                }));
+            }
             if let Some((machines, _)) = self.live.read(cx).settings_connection() {
                 self.subscriptions
                     .push(cx.observe(&machines, |this, _, cx| {
@@ -26,6 +33,12 @@ impl SettingsHost {
                     }));
             }
         }
+    }
+
+    fn machines_page(&self, cx: &Context<Self>) -> Option<Entity<MachinesPage>> {
+        let screen = self.screen.as_ref()?.read(cx);
+        let page = screen.settings.read(cx).pages.get(&Page::Machines)?;
+        page.clone().downcast().ok()
     }
 
     fn capture_peer_metadata(&self, cx: &mut Context<Self>) {
@@ -48,15 +61,7 @@ impl SettingsHost {
                 }
             });
         });
-        let page = screen
-            .read(cx)
-            .settings
-            .read(cx)
-            .pages
-            .get(&Page::Machines)
-            .cloned()
-            .and_then(|page| page.downcast::<MachinesPage>().ok());
-        if let Some(page) = page {
+        if let Some(page) = self.machines_page(cx) {
             page.update(cx, |page, cx| {
                 for tile in &mut page.tiles {
                     if let Some(peer) = peers.iter().find(|peer| peer.machine() == tile.id) {
@@ -68,5 +73,19 @@ impl SettingsHost {
                 cx.notify();
             });
         }
+    }
+}
+
+fn capture_this_mac(page: &mut MachinesPage, cx: &mut Context<MachinesPage>) {
+    let described = page
+        .panels
+        .get_mut(&MachineId::local())
+        .and_then(|panel| panel.description.as_mut())
+        .filter(|description| description.platform != Platform::Darwin);
+    if let Some(description) = described {
+        description.platform = Platform::Darwin;
+        description.arch = "aarch64".into();
+        description.host_name = "studio-mac.local".into();
+        cx.notify();
     }
 }

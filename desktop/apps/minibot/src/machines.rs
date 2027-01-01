@@ -46,8 +46,10 @@ use crate::this_app::{self, ThisApp};
 use minicode_ui::a11y::Named;
 use minicode_ui::type_scale::{PX_13, TypeScaled};
 
+mod local_connections;
 mod monitor;
 mod view;
+pub use local_connections::LocalConnections;
 
 pub const MACHINE_SAMPLE_COUNT: usize = 90;
 const ICON: f32 = 16.;
@@ -267,6 +269,7 @@ pub struct Panel {
     pub description: Option<BackendDescription>,
     pub release: Option<MachineRelease>,
     pub devices: Option<Vec<DeviceView>>,
+    pub local_connections: LocalConnections,
     pub error: Option<String>,
     pub busy: bool,
     pub read_at: i64,
@@ -661,6 +664,7 @@ impl MachinesPage {
         let panel = self.panels.entry(id.clone()).or_default();
         panel.feeds = feeds;
         panel.error = failures.into_iter().next();
+        self.watch_local_connections(machines, id, cx);
     }
 
     fn receive<V>(&mut self, id: &MachineId, step: Feed<V>, apply: impl FnOnce(&mut Panel, V)) {

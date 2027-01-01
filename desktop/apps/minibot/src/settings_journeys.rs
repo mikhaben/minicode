@@ -293,6 +293,9 @@ fn settings_in_world(
         cx.executor().allow_parking();
         let runtime = minicode_connection::runtime().expect("fixture runtime");
         let live = cx.new(|cx| crate::app::capture_home::connect(&endpoint, runtime.handle(), cx));
+        live.update(cx, |live, cx| {
+            crate::app::capture_home::connect_this_mac(live, &endpoint, cx);
+        });
         (live, runtime)
     } else {
         connect(cx, endpoint)
@@ -345,6 +348,7 @@ fn settings_capture_uses_the_browser_peer_identity_and_address(cx: &mut TestAppC
         assert_eq!(atlas.name, "Atlas");
         assert_eq!(atlas.own.as_deref(), Some("synthetic-atlas"));
     });
+    until_drawn(cx, "local-connections");
 }
 
 #[gpui::test]

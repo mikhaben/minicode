@@ -1,3 +1,5 @@
+mod account_support;
+
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -723,4 +725,112 @@ fn every_service_state_offers_its_controls_by_id(cx: &mut TestAppContext) {
             .map(|(_, label)| label);
         assert_eq!(label, start, "{state} {extra}");
     }
+}
+
+fn local_connections<T>(
+    page: &Entity<MachinesPage>,
+    cx: &gpui::App,
+    read: impl Fn(&minibot_native::machines::LocalConnections) -> T,
+) -> T {
+    read(&page.read(cx).panels[&MachineId::local()].local_connections)
+}
+
+#[gpui::test]
+fn local_connections_start_off_and_change_only_once_this_mac_confirms(cx: &mut TestAppContext) {
+    use account_support::{click, machine, themed, until};
+    themed(cx);
+    let fixture = machine(cx);
+    let machines = fixture.machines.clone();
+    let (page, cx) = cx.add_window_view(|_, cx| MachinesPage::connected(machines, cx));
+    cx.simulate_resize(gpui::size(gpui::px(1440.), gpui::px(2400.)));
+    until(cx, "this Mac's settings arrive", |cx| {
+        page.read(cx).panels[&MachineId::local()]
+            .description
+            .is_some()
+            && local_connections(&page, cx, |state| state.loaded())
+    });
+    assert!(!cx.read(|cx| local_connections(&page, cx, |state| state.allowed())));
+
+    let faults = fixture.faults();
+    faults.send(json!({"action": "hold", "method": "settings.set"}));
+    click(cx, "local-connections");
+    until(cx, "the permission is sent", |_| {
+        !fixture.calls("settings.set").is_empty()
+    });
+    assert!(
+        cx.read(|cx| local_connections(&page, cx, |state| state.saving() && !state.allowed())),
+        "an unanswered write is not shown as saved"
+    );
+    click(cx, "local-connections");
+    faults.send(json!({"action": "release", "method": "settings.set"}));
+    until(cx, "the permission is saved", |cx| {
+        local_connections(&page, cx, |state| !state.saving() && state.allowed())
+    });
+    let sent = fixture.calls("settings.set");
+    assert_eq!(sent.len(), 1, "a second press while saving sends nothing");
+    assert_eq!(sent[0]["params"]["key"], "connections.allowLocal");
+    assert_eq!(sent[0]["params"]["value"], true);
+
+    faults.send(json!({
+        "action": "fail", "method": "settings.set", "times": 1,
+        "error": {"code": "forbidden", "message": "Synthetic refusal", "retryable": false, "uncertain": false},
+    }));
+    click(cx, "local-connections");
+    until(cx, "the refusal arrives", |cx| {
+        local_connections(&page, cx, |state| state.error().is_some())
+    });
+    assert!(
+        cx.read(|cx| local_connections(&page, cx, |state| state.allowed())),
+        "a refused turn-off must not look off"
+    );
+    cx.update(|_, cx| {
+        page.update(cx, |page, cx| {
+            page.update_panel(&MachineId::local(), |panel| panel.record_stats(None), cx)
+        })
+    });
+    cx.run_until_parked();
+    assert!(cx.debug_bounds("local-connections-error").is_some());
+    click(cx, "local-connections");
+    until(cx, "the retry turns it off", |cx| {
+        local_connections(&page, cx, |state| {
+            !state.allowed() && state.error().is_none()
+        })
+    });
+}
+
+#[gpui::test]
+fn local_connections_show_only_for_this_mac(cx: &mut TestAppContext) {
+    let (page, _, _, cx) = screen(cx, Vec::new(), service(true, "running"));
+    let description = |platform: &str| {
+        serde_json::from_value(json!({
+            "environmentId": "synthetic", "bootId": "synthetic", "build": "synthetic",
+            "namespace": "dev", "platform": platform, "arch": "aarch64", "capabilities": [],
+            "homeDir": "/synthetic/home", "defaultCwd": "/synthetic", "hostName": "synthetic",
+            "harnesses": []
+        }))
+        .expect("a synthetic description")
+    };
+    let mut shown = |local: bool, platform: &str| {
+        cx.update(|_, cx| {
+            page.update(cx, |page, cx| {
+                page.set_tiles(
+                    vec![MachineTile {
+                        local,
+                        ..self::local()
+                    }],
+                    cx,
+                );
+                page.update_panel(
+                    &MachineId::local(),
+                    |panel| panel.description = Some(description(platform)),
+                    cx,
+                );
+            })
+        });
+        cx.run_until_parked();
+        cx.debug_bounds("local-connections").is_some()
+    };
+    assert!(shown(true, "darwin"));
+    assert!(!shown(true, "linux"));
+    assert!(!shown(false, "darwin"));
 }

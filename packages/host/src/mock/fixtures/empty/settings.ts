@@ -28,6 +28,7 @@ export const settings = wire("SettingsState", {
     "agents.acceptRemote": false,
     "agents.remoteLimit": 1,
     "jobs.slots": null,
+    "connections.allowLocal": false,
     "jobs.battery": { start: 20, stop: 10 },
     "jobs.acceptRemote": false,
     "simulators.acceptRemote": false,

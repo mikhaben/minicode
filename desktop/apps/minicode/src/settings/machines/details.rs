@@ -566,7 +566,10 @@ impl MachinesPage {
                 ),
             );
         }
-        body = body.child(section_label("Monitor", cx)).child(monitor);
+        body = body
+            .children(self.render_local_connections(cx))
+            .child(section_label("Monitor", cx))
+            .child(monitor);
         if let Some(jobs_section) = self.render_jobs_section(cx) {
             body = body.child(jobs_section);
         }
