@@ -1,40 +1,10 @@
 use super::*;
 use crate::jobs::capture_tests::populated_state;
 use crate::session_view::FLOATING_ROW;
-use crate::session_view::feed::FEED;
 use minicode_app_client::rules::BADGE_NAMESPACE;
 use minicode_connection::machines::MachineId;
-use minicode_connection::minicode_protocol::automations::{
-    AUTOMATION_ATTRIBUTES, RUN_AUTOMATION_ID,
-};
 use minicode_connection::minicode_protocol::sessions::{AttrValue, Attributes};
 use minicode_ui::settled::bounds;
-
-fn attribute(opened: &mut Opened, namespace: &str, values: &[(&str, &str)]) {
-    let attributes = Attributes::from([(
-        namespace.to_owned(),
-        values
-            .iter()
-            .map(|(key, text)| ((*key).to_owned(), AttrValue::Text((*text).to_owned())))
-            .collect(),
-    )]);
-    opened.view.update(opened.cx, |view, cx| {
-        let mut host = view.live().value().cloned().expect("a loaded session");
-        host.attributes = attributes;
-        view.seed(host, cx);
-    });
-    settle(opened.cx);
-}
-
-fn floating_tasks(opened: &mut Opened, width: f32, height: f32, count: usize) {
-    opened.cx.update(|_, cx| cx.set_reduce_motion(true));
-    opened.cx.simulate_resize(gpui::size(px(width), px(height)));
-    placed(crate::settings::appearance::TASKS_FLOATING, opened.cx);
-    opened.view.update(opened.cx, |view, cx| {
-        view.step(multi_prompt_snapshot(true, count), cx)
-    });
-    settle(opened.cx);
-}
 
 fn idle_with_tasks_and_changes(busy: bool) -> Result<Step<SessionTopic>, CommandError> {
     Ok(Step::Snapshot {
@@ -107,13 +77,13 @@ fn the_latest_task_list_docks_above_the_changes_card(cx: &mut gpui::TestAppConte
         .cx
         .debug_bounds("pins-toggle")
         .expect("the floating pill");
-    let row = opened
+    let controls = opened
         .cx
-        .debug_bounds(FLOATING_ROW)
-        .expect("the row above the composer");
+        .debug_bounds("transcript-top-controls")
+        .expect("the top controls");
     assert!(
-        row.contains(&pill.center()),
-        "the pill sits above the composer: {pill:?} in {row:?}"
+        controls.contains(&pill.center()),
+        "the pill sits with the top-right pills"
     );
 }
 
@@ -181,7 +151,7 @@ fn multi_prompt_snapshot(
 }
 
 #[gpui::test]
-fn top_right_controls_keep_prompts_and_overview_while_tasks_sit_above_the_composer(
+fn top_right_controls_order_prompts_then_pins_then_overview_with_and_without_absent_controls(
     cx: &mut gpui::TestAppContext,
 ) {
     let opened = opened(cx);
@@ -203,13 +173,8 @@ fn top_right_controls_keep_prompts_and_overview_while_tasks_sit_above_the_compos
         .debug_bounds("overview-toggle")
         .expect("overview toggle");
     assert!(
-        prompt.right() <= overview.left(),
-        "prompt history sits left of overview: {prompt:?} {overview:?}"
-    );
-    let row = opened.cx.debug_bounds(FLOATING_ROW).expect("floating row");
-    assert!(
-        row.contains(&pins.center()) && pins.right() == row.right(),
-        "without badges the tasks pill ends the row above the composer: {pins:?} {row:?}"
+        prompt.right() <= pins.left() && pins.right() <= overview.left(),
+        "top-right order must be prompt history, tasks, overview: {prompt:?} {pins:?} {overview:?}"
     );
 
     opened.view.update(opened.cx, |view, cx| {
@@ -220,10 +185,14 @@ fn top_right_controls_keep_prompts_and_overview_while_tasks_sit_above_the_compos
         opened.cx.debug_bounds("prompt-history").is_none(),
         "single prompt hides prompt history pill"
     );
+    let pins = opened.cx.debug_bounds("pins-pill").expect("pins pill");
+    let overview = opened
+        .cx
+        .debug_bounds("overview-toggle")
+        .expect("overview toggle");
     assert!(
-        opened.cx.debug_bounds("pins-pill").is_some()
-            && opened.cx.debug_bounds("overview-toggle").is_some(),
-        "the tasks pill and overview stay without prompt history"
+        pins.right() <= overview.left(),
+        "without prompt history, pins sits left of overview: {pins:?} {overview:?}"
     );
 
     opened.view.update(opened.cx, |view, cx| {
@@ -233,10 +202,6 @@ fn top_right_controls_keep_prompts_and_overview_while_tasks_sit_above_the_compos
     assert!(
         opened.cx.debug_bounds("pins-pill").is_none(),
         "absent tasks hide pins pill"
-    );
-    assert!(
-        opened.cx.debug_bounds(FLOATING_ROW).is_none(),
-        "the row above the composer goes with its only pill"
     );
     let prompt = opened
         .cx
@@ -253,7 +218,9 @@ fn top_right_controls_keep_prompts_and_overview_while_tasks_sit_above_the_compos
 }
 
 #[gpui::test]
-fn floating_popover_opens_upwards_inside_a_small_session_pane(cx: &mut gpui::TestAppContext) {
+fn floating_popover_stays_above_the_composer_dock_in_a_small_session_pane(
+    cx: &mut gpui::TestAppContext,
+) {
     let opened = opened(cx);
     opened.cx.update(|_, cx| cx.set_reduce_motion(true));
     opened.cx.simulate_resize(gpui::size(px(520.), px(420.)));
@@ -269,7 +236,10 @@ fn floating_popover_opens_upwards_inside_a_small_session_pane(cx: &mut gpui::Tes
         .cx
         .debug_bounds("session-feed")
         .expect("session feed bounds");
-    let pill = opened.cx.debug_bounds("pins-pill").expect("tasks pill");
+    let dock = opened
+        .cx
+        .debug_bounds("session-dock")
+        .expect("composer dock bounds");
     let sheet = opened
         .cx
         .debug_bounds("pins-list")
@@ -279,8 +249,8 @@ fn floating_popover_opens_upwards_inside_a_small_session_pane(cx: &mut gpui::Tes
         "floating sheet fits inside narrow session pane: {sheet:?} {feed:?}"
     );
     assert!(
-        sheet.bottom() <= pill.top() && sheet.top() >= feed.top(),
-        "floating sheet fills the room between the feed's top and its pill: {sheet:?} {pill:?} {feed:?}"
+        sheet.bottom() <= dock.top() + px(1.),
+        "floating sheet caps above composer dock: {sheet:?} {dock:?}"
     );
 }
 
@@ -348,7 +318,9 @@ fn async_questions_render_in_sticky_feed_area_and_not_in_pill(cx: &mut gpui::Tes
 }
 
 #[gpui::test]
-fn large_plan_bubble_stays_on_one_row_above_the_composer(cx: &mut gpui::TestAppContext) {
+fn large_plan_bubble_stays_on_one_row_without_overflowing_top_controls(
+    cx: &mut gpui::TestAppContext,
+) {
     let opened = opened(cx);
     opened.cx.update(|_, cx| cx.set_reduce_motion(true));
     opened.cx.simulate_resize(gpui::size(px(1280.), px(820.)));
@@ -393,18 +365,22 @@ fn large_plan_bubble_stays_on_one_row_above_the_composer(cx: &mut gpui::TestAppC
     for (w, h) in [(1280., 820.), (520., 420.)] {
         opened.cx.simulate_resize(gpui::size(px(w), px(h)));
         settle(opened.cx);
-        let row = opened.cx.debug_bounds(FLOATING_ROW).expect("floating row");
-        let composer = opened.cx.debug_bounds("composer").expect("composer");
+        let controls = opened
+            .cx
+            .debug_bounds("transcript-top-controls")
+            .expect("top controls");
         let pill = opened.cx.debug_bounds("pins-pill").expect("pins pill");
+        let overview = opened
+            .cx
+            .debug_bounds("overview-toggle")
+            .expect("overview toggle");
         assert!(
             pill.size.height <= px(34.),
             "large plan bubble must stay single-row at {w}x{h}: {pill:?}"
         );
         assert!(
-            pill.left() >= row.left()
-                && pill.right() <= row.right()
-                && pill.bottom() <= composer.top(),
-            "large plan bubble must fit the row above the composer at {w}x{h}: pill={pill:?} row={row:?} composer={composer:?}"
+            pill.left() >= controls.left() - px(1.) && pill.right() <= overview.left() + px(1.),
+            "large plan bubble must fit inside top controls without colliding with overview at {w}x{h}: pill={pill:?} controls={controls:?} overview={overview:?}"
         );
         let progress = opened
             .cx
@@ -418,12 +394,23 @@ fn large_plan_bubble_stays_on_one_row_above_the_composer(cx: &mut gpui::TestAppC
 }
 
 #[gpui::test]
-fn the_tasks_pill_sits_right_before_the_badges_with_jobs_at_the_far_left(
+fn jobs_sit_right_before_the_badges_and_tasks_float_in_the_top_controls(
     cx: &mut gpui::TestAppContext,
 ) {
-    let mut opened = opened(cx);
-    floating_tasks(&mut opened, 1280., 820., 5);
-    attribute(&mut opened, BADGE_NAMESPACE, &[("role", "captain")]);
+    let opened = opened(cx);
+    opened.cx.update(|_, cx| cx.set_reduce_motion(true));
+    opened.cx.simulate_resize(gpui::size(px(1280.), px(820.)));
+    placed(crate::settings::appearance::TASKS_FLOATING, opened.cx);
+    opened.view.update(opened.cx, |view, cx| {
+        view.step(multi_prompt_snapshot(true, 5), cx);
+        let mut host = view.live().value().cloned().expect("a loaded session");
+        host.attributes = Attributes::from([(
+            BADGE_NAMESPACE.to_owned(),
+            [("role".to_owned(), AttrValue::Text("captain".to_owned()))].into(),
+        )]);
+        view.seed(host, cx);
+    });
+    settle(opened.cx);
     let input = opened
         .view
         .read_with(opened.cx, |view, _| view.composer().clone());
@@ -438,88 +425,18 @@ fn the_tasks_pill_sits_right_before_the_badges_with_jobs_at_the_far_left(
 
     let row = bounds(opened.cx, FLOATING_ROW);
     let jobs = bounds(opened.cx, "composer-jobs");
-    let tasks = bounds(opened.cx, "pins-pill");
     let badge = bounds(opened.cx, "composer-badge-role");
-    assert!(
-        jobs.left() - row.left() < px(8.) && jobs.right() < row.center().x,
-        "jobs start the row: {jobs:?} {row:?}"
-    );
     assert_eq!(badge.right(), row.right(), "the badge ends the row");
-    assert_eq!(
-        badge.left() - tasks.right(),
-        px(6.),
-        "the tasks pill sits right before the badge: {tasks:?} {badge:?}"
-    );
-    assert_eq!(
-        (tasks.top(), tasks.size.height),
-        (badge.top(), badge.size.height),
-        "the tasks pill lines up with the badge"
-    );
-}
-
-#[gpui::test]
-fn long_badges_leave_the_count_whole_and_the_task_list_inside_the_pane(
-    cx: &mut gpui::TestAppContext,
-) {
-    let mut opened = opened(cx);
-    floating_tasks(&mut opened, 520., 420., 18);
-    let whole = bounds(opened.cx, "pins-pill").size;
-    attribute(
-        &mut opened,
-        BADGE_NAMESPACE,
-        &[
-            ("a", "a-thirty-two-character-badge-001"),
-            ("b", "a-thirty-two-character-badge-002"),
-            ("c", "a-thirty-two-character-badge-003"),
-        ],
-    );
-    let row = bounds(opened.cx, FLOATING_ROW);
-    let tasks = bounds(opened.cx, "pins-pill");
-    let first = bounds(opened.cx, "composer-badge-a");
-    let last = bounds(opened.cx, "composer-badge-c");
-    assert_eq!(tasks.size, whole, "badges never squeeze the count");
     assert!(
-        tasks.left() >= row.left() && tasks.right() <= first.left() && last.right() <= row.right(),
-        "the row holds the pill and every badge: {tasks:?} {first:?} {last:?} {row:?}"
-    );
-
-    click(opened.cx, "pins-toggle");
-    let feed = bounds(opened.cx, FEED);
-    let sheet = bounds(opened.cx, "pins-list");
-    assert!(
-        sheet.left() >= feed.left()
-            && sheet.right() <= feed.right()
-            && sheet.top() >= feed.top()
-            && sheet.bottom() <= tasks.top(),
-        "the list stays inside the pane above its pill: {sheet:?} {feed:?} {tasks:?}"
-    );
-}
-
-#[gpui::test]
-fn an_automation_run_keeps_its_tasks_pill_in_the_top_controls(cx: &mut gpui::TestAppContext) {
-    let mut opened = opened(cx);
-    floating_tasks(&mut opened, 1280., 820., 5);
-    attribute(
-        &mut opened,
-        AUTOMATION_ATTRIBUTES,
-        &[(RUN_AUTOMATION_ID, "nightly")],
-    );
-    assert!(
-        opened.cx.debug_bounds(FLOATING_ROW).is_none(),
-        "a run without a composer has no row above it"
+        jobs.right() <= badge.left() && badge.left() - jobs.right() < px(16.),
+        "jobs sit right before the badge: {jobs:?} {badge:?}"
     );
     let controls = bounds(opened.cx, "transcript-top-controls");
-    let pill = bounds(opened.cx, "pins-pill");
+    let tasks = bounds(opened.cx, "pins-pill");
     let overview = bounds(opened.cx, "overview-toggle");
     assert!(
-        controls.contains(&pill.center()) && pill.right() <= overview.left(),
-        "the pill falls back beside Overview: {pill:?} {controls:?} {overview:?}"
-    );
-    click(opened.cx, "pins-toggle");
-    let sheet = bounds(opened.cx, "pins-list");
-    assert!(
-        sheet.top() >= pill.bottom(),
-        "the fallback list opens downwards: {sheet:?} {pill:?}"
+        controls.contains(&tasks.center()) && tasks.right() <= overview.left(),
+        "tasks float beside Overview: {tasks:?} {controls:?} {overview:?}"
     );
 }
 

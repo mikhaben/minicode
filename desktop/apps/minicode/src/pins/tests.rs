@@ -39,13 +39,7 @@ impl Render for Host {
             .size_full()
             .flex()
             .flex_col()
-            .children(pins_pill(
-                &self.pins,
-                PillPlace::TopControls,
-                None,
-                window,
-                cx,
-            ))
+            .children(pins_pill(&self.pins, None, window, cx))
             .child(self.pins.clone())
     }
 }
@@ -262,7 +256,7 @@ fn pending_only_tasks_show_a_count_and_open_the_list(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn the_pill_keeps_its_icon_and_stays_still_while_a_task_runs(cx: &mut TestAppContext) {
+fn the_pill_keeps_its_icon_and_runs_its_border_only_while_a_task_works(cx: &mut TestAppContext) {
     let (pins, cx) = mount(cx, TASKS_FLOATING, Recorder::default());
     cx.update(|_, cx| cx.set_reduce_motion(false));
     pins.update(cx, |pins, cx| {
@@ -271,8 +265,8 @@ fn the_pill_keeps_its_icon_and_stays_still_while_a_task_runs(cx: &mut TestAppCon
     assert!(shown(cx, "pins-progress 1/3"));
     assert!(shown(cx, PINS_ICON));
     assert!(
-        !cx.update(|_, cx| minicode_ui::motion::running(cx)),
-        "the closed pill keeps the animation clock parked while a task runs"
+        cx.update(|_, cx| minicode_ui::motion::running(cx)),
+        "the border runs while a task works"
     );
     for (statuses, progress) in [
         (["completed", "pending", "pending"], "pins-progress 1/3"),
@@ -283,6 +277,13 @@ fn the_pill_keeps_its_icon_and_stays_still_while_a_task_runs(cx: &mut TestAppCon
         });
         assert!(shown(cx, progress), "{progress} shows");
         assert!(shown(cx, PINS_ICON), "{progress} keeps the icon");
+        cx.executor()
+            .advance_clock(std::time::Duration::from_secs(2));
+        cx.run_until_parked();
+        assert!(
+            !cx.update(|_, cx| minicode_ui::motion::running(cx)),
+            "{progress} has nothing working, so its border rests"
+        );
     }
 }
 

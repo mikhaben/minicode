@@ -16,6 +16,7 @@ pub enum HugeIcon {
     Check,
     CheckCheck,
     CheckCircle,
+    CheckList,
     ChevronDown,
     ChevronLeft,
     ChevronRight,
@@ -151,7 +152,7 @@ pub enum HugeIcon {
     TestTube,
 }
 
-const HUGE_ICON_PATHS: [&str; 146] = [
+const HUGE_ICON_PATHS: [&str; 147] = [
     "icons/hugeicons/alert-circle.svg",
     "icons/hugeicons/apple-finder.svg",
     "icons/hugeicons/app-window.svg",
@@ -165,6 +166,7 @@ const HUGE_ICON_PATHS: [&str; 146] = [
     "icons/hugeicons/tick-02.svg",
     "icons/hugeicons/tick-double-02.svg",
     "icons/hugeicons/checkmark-circle-02.svg",
+    "icons/hugeicons/check-list.svg",
     "icons/hugeicons/arrow-down-01.svg",
     "icons/hugeicons/arrow-left-01.svg",
     "icons/hugeicons/arrow-right-01.svg",
@@ -300,7 +302,7 @@ const HUGE_ICON_PATHS: [&str; 146] = [
     "icons/hugeicons/test-tube-01.svg",
 ];
 
-const HUGE_ICON_SVGS: [&[u8]; 146] = [
+const HUGE_ICON_SVGS: [&[u8]; 147] = [
     include_bytes!("../../assets/icons/hugeicons/alert-circle.svg"),
     include_bytes!("../../assets/icons/hugeicons/apple-finder.svg"),
     include_bytes!("../../assets/icons/hugeicons/app-window.svg"),
@@ -314,6 +316,7 @@ const HUGE_ICON_SVGS: [&[u8]; 146] = [
     include_bytes!("../../assets/icons/hugeicons/tick-02.svg"),
     include_bytes!("../../assets/icons/hugeicons/tick-double-02.svg"),
     include_bytes!("../../assets/icons/hugeicons/checkmark-circle-02.svg"),
+    include_bytes!("../../assets/icons/hugeicons/check-list.svg"),
     include_bytes!("../../assets/icons/hugeicons/arrow-down-01.svg"),
     include_bytes!("../../assets/icons/hugeicons/arrow-left-01.svg"),
     include_bytes!("../../assets/icons/hugeicons/arrow-right-01.svg"),
@@ -450,7 +453,7 @@ const HUGE_ICON_SVGS: [&[u8]; 146] = [
 ];
 
 impl HugeIcon {
-    pub const ALL: [HugeIcon; 146] = [
+    pub const ALL: [HugeIcon; 147] = [
         HugeIcon::AlertCircle,
         HugeIcon::AppleFinder,
         HugeIcon::AppWindow,
@@ -464,6 +467,7 @@ impl HugeIcon {
         HugeIcon::Check,
         HugeIcon::CheckCheck,
         HugeIcon::CheckCircle,
+        HugeIcon::CheckList,
         HugeIcon::ChevronDown,
         HugeIcon::ChevronLeft,
         HugeIcon::ChevronRight,

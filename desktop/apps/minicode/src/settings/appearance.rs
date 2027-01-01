@@ -602,7 +602,7 @@ impl Render for AppearancePage {
                             &[(TASKS_DOCKED, "Docked"), (TASKS_FLOATING, "Floating")],
                             |p, value| p.tasks_placement = value,
                             cx,
-                        ).description("Docked shows the agent's tasks under the conversation. Floating keeps them behind a pill above the composer.")),
+                        ).description("Docked shows the agent's tasks under the conversation. Floating keeps them behind a pill at the top right.")),
                 )
                 .into_any_element();
         }

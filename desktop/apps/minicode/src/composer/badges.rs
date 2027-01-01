@@ -1,4 +1,6 @@
-use gpui::{AnyElement, App, Div, FontWeight, Role, SharedString, div, prelude::*, px, relative};
+use gpui::{
+    AnyElement, App, Context, Div, FontWeight, Role, SharedString, div, prelude::*, px, relative,
+};
 use minicode_app_client::rules::{SessionBadges, session_badges};
 use minicode_connection::minicode_protocol::sessions::HostSession;
 use minicode_theme::Theme;
@@ -29,35 +31,36 @@ impl Composer {
         self.badges = session_badges(&host.attributes);
     }
 
-    pub(super) fn render_right_group(
+    pub(super) fn render_badges(
         &self,
-        tasks: Option<AnyElement>,
         theme: &Theme,
         floats: bool,
-        cx: &App,
+        cx: &Context<Self>,
     ) -> Option<AnyElement> {
+        let float = |pill: AnyElement| {
+            if floats {
+                minicode_ui::orb::occluding(pill).into_any_element()
+            } else {
+                pill
+            }
+        };
+        let jobs = self.render_jobs_entry(theme, cx).map(float);
         if self.queued_editor.is_some() || self.badges.shown.is_empty() {
-            return tasks.map(|tasks| div().ml_auto().child(tasks).into_any_element());
+            return jobs.map(|jobs| div().ml_auto().flex_none().child(jobs).into_any_element());
         }
         let share = relative(1. / self.badges.shown.len() as f32);
         let mut pills = badge_pills(&self.badges)
             .into_iter()
             .map(|(id, text)| pill(id, text, theme, cx))
-            .map(|pill| {
-                if floats {
-                    minicode_ui::orb::occluding(pill).into_any_element()
-                } else {
-                    pill
-                }
-            });
+            .map(float);
         let shown: Vec<Div> = pills
             .by_ref()
             .take(self.badges.shown.len())
             .map(|pill| cell(pill).min_w_0().max_w(share))
             .collect();
         let more: Vec<Div> = pills.map(|pill| cell(pill).flex_none()).collect();
-        let label = if tasks.is_some() {
-            "Tasks and badges"
+        let label = if jobs.is_some() {
+            "Jobs and badges"
         } else {
             "Badges"
         };
@@ -77,7 +80,7 @@ impl Composer {
                         .flex_1()
                         .min_w_0()
                         .justify_end()
-                        .children(tasks.map(|tasks| cell(tasks).flex_none()))
+                        .children(jobs.map(|jobs| cell(jobs).flex_none()))
                         .children(shown),
                 )
                 .children(more)

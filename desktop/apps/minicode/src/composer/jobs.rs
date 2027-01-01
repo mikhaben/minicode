@@ -400,7 +400,7 @@ impl Composer {
                     picker_popover("composer-jobs-menu", Anchor::Slot(jobs.anchor.clone()))
                         .options(PopoverOptions {
                             side: Side::Top,
-                            align: Align::Start,
+                            align: Align::End,
                             width: Some(px(340.)),
                             max_height: Some(px(MAX_POPOVER_HEIGHT)),
                             ..PopoverOptions::default()

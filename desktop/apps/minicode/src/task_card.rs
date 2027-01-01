@@ -165,7 +165,7 @@ fn title(theme: &Theme, marks: Option<&FindMarks>) -> Div {
         .child(find_marked(TASKS_TITLE, marks))
 }
 
-pub(crate) const TASKS_ICON: HugeIcon = HugeIcon::ListEnd;
+pub(crate) const TASKS_ICON: HugeIcon = HugeIcon::CheckList;
 
 fn header_icon(theme: &Theme) -> Div {
     div()

@@ -89,7 +89,6 @@ pub(crate) use model::save_last_access;
 pub use model::{LOADING_MODELS, RETRY, models_unavailable};
 pub use stop::{STOP_ALL, STOP_ALL_TITLE, UNDO_SEND};
 pub use workspace::WORKSPACE_BUBBLE;
-pub(crate) use workspace::{BUBBLE_HEIGHT, BUBBLE_PAD, BUBBLE_TEXT, bubble_glass};
 
 pub const DROP_MISSED: &str =
     "Nothing to attach from that drop — the file may have been moved, renamed, or deleted.";
@@ -107,7 +106,7 @@ const TOOLBAR_GAP: f32 = 6.;
 const NOTICE_GAP: f32 = 8.;
 pub(crate) const FLOATING_GAP: f32 = NOTICE_GAP;
 const ABOVE_GAP: f32 = 6.;
-pub(crate) const FLOATING_ABOVE: f32 = BUBBLE_HEIGHT + NOTICE_GAP;
+pub(crate) const FLOATING_ABOVE: f32 = workspace::BUBBLE_HEIGHT + NOTICE_GAP;
 pub const STOP_EDITING: &str = "Stop editing last message";
 pub const FOLDER_NEEDS_LOCAL: &str = "Folder attachments require local file access";
 
@@ -819,17 +818,12 @@ impl Composer {
         self.above_floats = floats;
     }
 
-    pub(crate) fn render_above(
-        &mut self,
-        tasks: Option<AnyElement>,
-        cx: &mut Context<Self>,
-    ) -> Option<AnyElement> {
+    pub(crate) fn render_above(&mut self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let theme = *theme(cx);
         let floats = self.above_floats;
         let above: Vec<AnyElement> = self
-            .render_jobs_entry(&theme, cx)
+            .render_bubble(&theme, cx)
             .into_iter()
-            .chain(self.render_bubble(&theme, cx))
             .chain(self.render_removed_worktree())
             .chain(self.render_plugin_buttons(&theme, cx))
             .map(|part| {
@@ -840,8 +834,8 @@ impl Composer {
                 }
             })
             .collect();
-        let right = self.render_right_group(tasks, &theme, floats, cx);
-        (!above.is_empty() || right.is_some()).then(|| {
+        let badges = self.render_badges(&theme, floats, cx);
+        (!above.is_empty() || badges.is_some()).then(|| {
             div()
                 .id("composer-above")
                 .debug_selector(|| "composer-above".to_owned())
@@ -850,7 +844,7 @@ impl Composer {
                 .items_center()
                 .gap(px(ABOVE_GAP))
                 .children(above)
-                .children(right)
+                .children(badges)
                 .into_any_element()
         })
     }
@@ -898,7 +892,7 @@ impl Render for Composer {
         let operator_confirm = self.render_operator_confirm(&theme, cx);
         let objective_editor = self.objective_editor();
         let above = (!self.above_floats)
-            .then(|| self.render_above(None, cx))
+            .then(|| self.render_above(cx))
             .flatten();
         let pill = self.render_pill(window, cx);
         let frame = div()

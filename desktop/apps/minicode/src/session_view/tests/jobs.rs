@@ -217,7 +217,7 @@ fn docked_job_outcomes_expire_one_minute_after_each_end(cx: &mut gpui::TestAppCo
     let pill = minicode_ui::settled::bounds(opened.cx, "composer-jobs");
     let row = minicode_ui::settled::bounds(opened.cx, FLOATING_ROW);
     let composer = minicode_ui::settled::bounds(opened.cx, "composer");
-    assert!(pill.right() < row.center().x);
+    assert_eq!(row.right() - pill.right(), px(2.), "jobs end the row");
     assert!(row.contains(&pill.center()) && pill.bottom() <= composer.top());
     let present = |cx: &mut gpui::VisualTestContext, id| {
         minicode_launch::testing::render_frame(cx);
@@ -225,6 +225,8 @@ fn docked_job_outcomes_expire_one_minute_after_each_end(cx: &mut gpui::TestAppCo
     };
 
     minicode_ui::settled::click(opened.cx, "composer-jobs");
+    let menu = minicode_ui::settled::bounds(opened.cx, "composer-jobs-menu");
+    assert!(menu.left() >= row.left() && menu.right() <= row.right() + px(1.));
     assert!(present(opened.cx, "job-fail-remote"));
     assert!(present(opened.cx, "job-pass-remote"));
     opened
