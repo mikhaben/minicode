@@ -60,13 +60,6 @@ export interface ConnectorOptions {
 export type UncertainCommand = { entry: OutboxEntry; method: MethodName; params: MethodParams<MethodName>; signature: string };
 export interface Connector extends HostDataSource {
   reconnect(): void; setOnline(online: boolean): void; close(): void;
-  /**
-   * Redials a waiting connection now, and probes an open one that heard nothing for `probeAfterMs`.
-   * With `probeMs`, an open connection is probed at once whatever it last heard, and dropped when
-   * nothing arrives within `probeMs`, and a dial round whose newest dial started 2 s or more ago is
-   * replaced by a fresh one: for when the device's path may have changed, as after it changed
-   * networks or slept. Ends a `suspend`.
-   */
   wake(options?: { probeMs?: number; replaceAfterMs?: number }): void;
   /**
    * The app is being suspended, its timers frozen with it: no deadline armed before decides the
@@ -89,7 +82,7 @@ type Pending = {
   commandId?: string; key?: string; signature: string; sent: boolean; read?: { have?: string };
   promise: Promise<unknown>; resolve(value: unknown): void; reject(error: HostError): void; cleanup(): void; abort(): void;
 };
-type Dial = { socket?: SocketLike; openTimer?: unknown; started: number; abort: AbortController; direct: boolean };
+type Dial = { socket?: SocketLike; openTimer?: unknown; started: number; opened?: number; fail(message: string, reason: string): void; abort: AbortController; direct: boolean };
 type Replacement = { id: number; socket?: SocketLike; openTimer?: unknown; welcomeTimer?: unknown; abort: AbortController; direct: boolean; unwelcomed: boolean };
 const DELIVERY_BUDGET_MS = 8;
 /**
@@ -142,6 +135,7 @@ export function createConnector(options: ConnectorOptions): Connector {
   const dials = new Set<Dial>();
   let hedgeTimer: unknown;
   let welcomeTimer: unknown;
+  let welcomeDue = 0;
   let silenceTimer: unknown;
   let probeTimer: unknown;
   let replacementTimer: unknown;
@@ -355,6 +349,11 @@ export function createConnector(options: ConnectorOptions): Connector {
     abandonedHellos--;
     dropped(message, "replaced");
   }
+  function requireWelcomeWithin(ms: number, dial: Dial) {
+    if (welcomeTimer !== undefined && welcomeDue <= now() + ms) return;
+    scheduler.clearTimeout(welcomeTimer);
+    deadline(ms, () => dial.fail(`No welcome within ${ms} ms`, "welcome_timeout"), handle => { welcomeTimer = handle; welcomeDue = now() + ms; });
+  }
   function armSilence() {
     scheduler.clearTimeout(silenceTimer);
     if (status.kind === "open" && !suspended) silenceTimer = scheduler.setTimeout(() => probe(probeDeadlineMs), probeAfterMs);
@@ -407,9 +406,13 @@ export function createConnector(options: ConnectorOptions): Connector {
       }
       return;
     }
-    if (!waiting && wakeOptions.probeMs !== undefined && dials.size && [...dials].every(each => now() - each.started >= STALE_DIAL_MS)) {
-      retire("The network changed");
-      waiting = true;
+    if (!waiting && wakeOptions.probeMs !== undefined && dials.size) {
+      if ([...dials].every(each => now() - (each.opened ?? each.started) >= STALE_DIAL_MS)) {
+        retire("The network changed");
+        waiting = true;
+      } else {
+        for (const each of dials) if (each.opened !== undefined) requireWelcomeWithin(wakeOptions.probeMs, each);
+      }
     }
     if (waiting) { scheduler.clearTimeout(reconnectTimer); delay = 250; void dial(); }
   }
@@ -650,7 +653,7 @@ export function createConnector(options: ConnectorOptions): Connector {
   async function startDial(current: number) {
     episodeAttempts++;
     const direct = nextDialDirect ? options.direct : undefined;
-    const dial: Dial = { started: now(), abort: new AbortController(), direct: direct !== undefined };
+    const dial: Dial = { started: now(), fail: (message, reason) => transient(message, reason), abort: new AbortController(), direct: direct !== undefined };
     dials.add(dial);
     const active = () => current === generation && dials.has(dial) && !closed;
     const transient = (message: string, reason = "disconnected") => {
@@ -690,7 +693,8 @@ export function createConnector(options: ConnectorOptions): Connector {
         scheduler.clearTimeout(dial.openTimer); dial.openTimer = undefined;
         scheduler.clearTimeout(hedgeTimer); hedgeTimer = undefined;
         for (const other of dials) if (other !== dial) abandon(other);
-        deadline(welcomeDeadlineMs, () => transient(`No welcome within ${welcomeDeadlineMs} ms`, "welcome_timeout"), handle => { welcomeTimer = handle; });
+        dial.opened = now();
+        requireWelcomeWithin(welcomeDeadlineMs, dial);
         const features = options.features.filter(feature => feature !== "deflate-v1");
         if (options.compress && !isLoopbackUrl(url)) features.push("deflate-v1");
         const device = options.device?.();

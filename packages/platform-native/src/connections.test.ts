@@ -289,6 +289,37 @@ test('a list the machine ends reports its failure by kind, and acquiring it agai
   } finally { world.dispose(); jest.useRealTimers(); }
 });
 
+test('a background refresh keeps the socket its slow dial opened when the VPN reports a path change before the welcome', async () => {
+  jest.useFakeTimers();
+  const sockets: TestSocket[] = [];
+  let appListener: ((state: string) => void) | undefined;
+  let networkListener: ((state: { isConnected?: boolean }) => void) | undefined;
+  const storage: SecureStorage = { getItemAsync: async () => null, setItemAsync: async () => {}, deleteItemAsync: async () => {} };
+  const controller = createNativeConnections({
+    credentials: createCredentialRepository({ namespace: 'minicode', storage, randomBytes: () => new Uint8Array(16) }),
+    identity: { read: () => ({ name: 'Synthetic phone' }) }, app: 'minicode', fetch: jest.fn(),
+    appState: { currentState: 'background', addEventListener: (_event, listener) => { appListener = listener; return { remove() {} }; } },
+    network: { read: async () => ({ isConnected: true }), subscribe: listener => { networkListener = listener; return { remove() {} }; } },
+    openSocket: () => { const socket = new TestSocket(); sockets.push(socket); return socket; },
+  });
+  try {
+    appListener?.('background');
+    controller.setMachines([credential('a')]);
+    const wake = controller.wakeInBackground();
+    await jest.advanceTimersByTimeAsync(2_900);
+    const dialed = sockets.length;
+    const socket = sockets.at(-1)!;
+    socket.readyState = 1; socket.onopen?.();
+    networkListener?.({ isConnected: true });
+    await jest.advanceTimersByTimeAsync(0);
+    expect(socket.readyState).toBe(1);
+    expect(sockets).toHaveLength(dialed);
+    socket.frame({ t: 'welcome', ...WELCOME });
+    expect(controller.machines.status('a').kind).toBe('open');
+    wake.release();
+  } finally { controller.dispose(); jest.useRealTimers(); }
+});
+
 test('foreground return races a replacement at 150 ms while keeping a responsive socket intact', async () => {
   jest.useFakeTimers();
   const sockets: TestSocket[] = [];

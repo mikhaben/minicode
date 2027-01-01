@@ -199,6 +199,47 @@ it("a path change during a stalled hello replaces the dial and ignores its late 
   connector.close();
 });
 
+it("a path change right after a slow dial opened keeps its socket, which delivers the queued send once", async () => {
+  const { connector, sockets, clock } = setup({ hedgeAfterMs: 60_000 });
+  const sent = connector.call("sessions.send", { sessionId: "s", text: "While dialing" }, { commandId: "queued-send" });
+  await flush();
+  clock.advance(4_300);
+  const first = sockets[0]!;
+  first.open();
+  connector.wake({ probeMs: 3_000 });
+  clock.advance(40);
+  connector.wake({ probeMs: 3_000 });
+  await flush();
+  expect(sockets).toHaveLength(1);
+  first.frame({ t: "welcome", ...welcome });
+  expect(connector.status.kind).toBe("open");
+  clock.advance(9_000);
+  expect(connector.status.kind).toBe("open");
+  const sends = first.frames().filter(frame => frame.commandId === "queued-send");
+  expect(sends).toHaveLength(1);
+  first.frame({ t: "res", id: sends[0]!.id, ok: {} });
+  await sent;
+  connector.close();
+});
+
+it("a just-opened dial the new path silenced is dropped at the probe deadline, which later path changes never extend", async () => {
+  const { connector, sockets, clock } = setup({ hedgeAfterMs: 60_000 });
+  await flush();
+  clock.advance(4_300);
+  sockets[0]!.open();
+  connector.wake({ probeMs: 3_000 });
+  clock.advance(1_900);
+  connector.wake({ probeMs: 3_000 });
+  clock.advance(1_099);
+  expect(sockets[0]!.readyState).toBe(1);
+  clock.advance(1);
+  expect(sockets[0]!.readyState).toBe(3);
+  expect(connector.status).toMatchObject({ kind: "reconnecting", lastError: { reason: "welcome_timeout" } });
+  clock.advance(250); await flush();
+  expect(sockets).toHaveLength(2);
+  connector.close();
+});
+
 it("welcome_deadline", async () => {
   const { connector, sockets, clock } = setup(); await flush(); sockets[0].open();
   clock.advance(9_999); expect(sockets[0].readyState).toBe(1);
