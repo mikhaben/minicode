@@ -71,6 +71,13 @@ impl RemoteService {
                         close.clone(),
                         finished.clone(),
                     ));
+                    let learning = lan::supported().then(|| {
+                        self.clone().learn_local_host(
+                            machine_id.to_owned(),
+                            client.clone(),
+                            close.clone(),
+                        )
+                    });
                     state.parked.remove(machine_id);
                     state.links.insert(
                         machine_id.to_owned(),
@@ -85,6 +92,9 @@ impl RemoteService {
                     );
                     state.tasks.retain(|task| !task.is_finished());
                     state.tasks.push(task);
+                    if let Some(learning) = learning {
+                        state.tasks.push(tokio::spawn(learning));
+                    }
                     None
                 }
             }
@@ -127,11 +137,7 @@ impl RemoteService {
                     .as_ref()
                     .is_some_and(|active| active.machine_id.as_deref() == Some(machine_id));
                 if cancel.is_cancelled() || setup || state.links.contains_key(machine_id) {
-                    return Err(BackendError::new(
-                        ErrorCode::Cancelled,
-                        "the automatic connection gave way to a setup or a removal",
-                    )
-                    .with_reason("reconnect_cancelled"));
+                    return Err(reconnect_cancelled());
                 }
             }
         }

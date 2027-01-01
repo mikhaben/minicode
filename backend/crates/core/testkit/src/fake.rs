@@ -45,9 +45,15 @@ pub fn run(invoked: Option<&OsStr>, args: &[OsString]) -> i32 {
         }
         _ if vars.name.as_deref() == Some("ssh")
             && std::env::var_os(BRIDGE_ROOT_ENV).is_some()
+            && std::env::var_os(BRIDGE_LOCAL_ENV).is_some() =>
+        {
+            routed_ssh(&vars, args)
+        }
+        _ if vars.name.as_deref() == Some("ssh")
+            && std::env::var_os(BRIDGE_ROOT_ENV).is_some()
             && runs_bridge(&args) =>
         {
-            bridge()
+            bridge(BRIDGE_ROOT_ENV)
         }
         _ => replay(&vars, args),
     }
@@ -55,18 +61,61 @@ pub fn run(invoked: Option<&OsStr>, args: &[OsString]) -> i32 {
 
 pub const BRIDGE_HOST_ENV: &str = "MINICODE_FAKE_BRIDGE_HOST";
 pub const BRIDGE_ROOT_ENV: &str = "MINICODE_FAKE_BRIDGE_ROOT";
+pub const BRIDGE_LOCAL_ENV: &str = "MINICODE_FAKE_BRIDGE_LOCAL_ROOT";
+pub const SSH_CONFIG_ENV: &str = "MINICODE_FAKE_SSH_CONFIG";
+
+fn routed_ssh(vars: &Vars, args: Vec<String>) -> i32 {
+    let asks_config = args.iter().any(|arg| arg == "-G");
+    let local = args.iter().any(|arg| arg.starts_with("ProxyCommand="));
+    let refused = vars
+        .get(SCENARIO_ENV)
+        .is_some_and(|scenario| Path::new(&scenario).is_file());
+    if !asks_config && (!runs_bridge(&args) || (local && refused)) {
+        return replay(vars, args);
+    }
+    let log = match Log::open(vars.get(LOG_ENV)) {
+        Ok(log) => log,
+        Err(error) => return fail(SETUP_EXIT, &error),
+    };
+    log.write(&started(args, false, false));
+    if asks_config {
+        let config = std::env::var(SSH_CONFIG_ENV).unwrap_or_else(|_| "hostname box".to_owned());
+        return match emit(&config) {
+            Ok(()) => 0,
+            Err(error) => fail(1, &format!("stdout: {error}")),
+        };
+    }
+    bridge(if local {
+        BRIDGE_LOCAL_ENV
+    } else {
+        BRIDGE_ROOT_ENV
+    })
+}
+
+fn started(args: Vec<String>, text_run: bool, catalog: bool) -> FakeLogRecord {
+    FakeLogRecord::Started {
+        pid: std::process::id(),
+        args,
+        env: logged_env(),
+        text_run,
+        catalog,
+        cwd: std::env::var_os(LOG_CWD_ENV)
+            .and_then(|_| std::env::current_dir().ok())
+            .map(|cwd| cwd.to_string_lossy().into_owned()),
+    }
+}
 
 fn runs_bridge(args: &[String]) -> bool {
     args.last()
         .is_some_and(|command| command.ends_with(" bridge"))
 }
 
-fn bridge() -> i32 {
+fn bridge(root: &str) -> i32 {
     use std::os::unix::process::CommandExt;
 
     let (Some(host), Some(root)) = (
         std::env::var_os(BRIDGE_HOST_ENV).map(PathBuf::from),
-        std::env::var_os(BRIDGE_ROOT_ENV).map(PathBuf::from),
+        std::env::var_os(root).map(PathBuf::from),
     ) else {
         return fail(SETUP_EXIT, "the bridge needs its host and root");
     };
@@ -167,16 +216,7 @@ fn replay(vars: &Vars, args: Vec<String>) -> i32 {
     };
     let marker = std::env::var(TEXT_RUN_ENV).ok();
     let text_run = scenario::is_text_run(marker.as_deref(), &args);
-    log.write(&FakeLogRecord::Started {
-        pid,
-        args: args.clone(),
-        env: logged_env(),
-        text_run,
-        catalog,
-        cwd: std::env::var_os(LOG_CWD_ENV)
-            .and_then(|_| std::env::current_dir().ok())
-            .map(|cwd| cwd.to_string_lossy().into_owned()),
-    });
+    log.write(&started(args.clone(), text_run, catalog));
     let configured = if catalog {
         vars.get(scenario::CATALOG_SCENARIO_ENV)
             .or_else(|| vars.get(SCENARIO_ENV))

@@ -40,11 +40,18 @@ async fn rh_failed_machine_delete_keeps_the_cleanup_fence_and_keeper() {
     let root = Scratch::new();
     let store = Store::open(
         &root.0.join("host.db"),
-        &[minicode_platform::store::ModuleSchema {
-            id: "remote",
-            schema: super::super::SCHEMA,
-            migrations: &[],
-        }],
+        &[
+            minicode_platform::store::ModuleSchema {
+                id: "backend",
+                schema: minicode_runtime::backend::SCHEMA,
+                migrations: &[],
+            },
+            minicode_platform::store::ModuleSchema {
+                id: "remote",
+                schema: super::super::SCHEMA,
+                migrations: &[],
+            },
+        ],
     )
     .unwrap();
     store.write(|tx| {
@@ -120,6 +127,11 @@ pub(super) async fn service_with(root: &Scratch, disconnected: bool) -> (RemoteS
     let store = Store::open(
         &root.0.join("host.db"),
         &[
+            minicode_platform::store::ModuleSchema {
+                id: "backend",
+                schema: minicode_runtime::backend::SCHEMA,
+                migrations: &[],
+            },
             minicode_platform::store::ModuleSchema {
                 id: "remote",
                 schema: super::super::SCHEMA,
@@ -653,4 +665,115 @@ async fn rh_attach_wakes_backoff_once_without_bookkeeping_wakes() {
     }
     stop.cancel();
     assert_eq!(retry_pause(&stop, &mut seen, RETRY_MAX).await, None);
+}
+
+#[tokio::test]
+async fn a_local_name_belongs_to_the_saved_machine_and_leaves_with_it() {
+    let root = Scratch::new();
+    let (service, store) = service_with(&root, false).await;
+    let machines = &service.inner.machines;
+    let known =
+        |environment: &'static str| async move { machines.local_host(environment).await.unwrap() };
+    assert!(
+        !machines
+            .learn_local_host("m1", "env-2", "wrong.local")
+            .await
+            .unwrap()
+    );
+    assert!(
+        !machines
+            .learn_local_host("gone", "env-1", "late.local")
+            .await
+            .unwrap()
+    );
+    assert_eq!((known("env-1").await, known("env-2").await), (None, None));
+    for (id, environment, host) in [
+        ("m1", "env-1", "old.local"),
+        ("m1", "env-1", "box.local"),
+        ("m2", "env-2", "other.local"),
+    ] {
+        assert!(
+            machines
+                .learn_local_host(id, environment, host)
+                .await
+                .unwrap()
+        );
+    }
+
+    let save = |ssh: &str, environment: &str| {
+        machines.save(NewMachine {
+            existing: Some("m1".into()),
+            name: "renamed".into(),
+            ssh: SshTarget {
+                target: ssh.into(),
+                port: None,
+            },
+            environment_id: environment.into(),
+            target: "aarch64-apple-darwin".into(),
+        })
+    };
+    save("user@box", "env-1").await.unwrap();
+    assert_eq!(known("env-1").await.as_deref(), Some("box.local"));
+    save("user@moved", "env-1").await.unwrap();
+    assert_eq!(known("env-1").await, None);
+    assert!(
+        machines
+            .learn_local_host("m1", "env-1", "box.local")
+            .await
+            .unwrap()
+    );
+    save("user@moved", "env-3").await.unwrap();
+    assert_eq!((known("env-1").await, known("env-3").await), (None, None));
+
+    service.remove("m2").await.unwrap();
+    assert_eq!(known("env-2").await, None);
+    assert!(
+        !machines
+            .learn_local_host("m2", "env-2", "other.local")
+            .await
+            .unwrap()
+    );
+    assert_eq!(known("env-2").await, None);
+    service.stop().await;
+    store.close().await.unwrap();
+}
+
+#[tokio::test]
+async fn only_a_known_mac_without_a_held_password_is_dialed_locally() {
+    let root = Scratch::new();
+    let (service, store) = service_with(&root, false).await;
+    let machines = &service.inner.machines;
+    let mut mac = machines.stored("m1").await.unwrap();
+    mac.target = "aarch64-apple-darwin".into();
+    assert_eq!(service.local_host(&mac).await, None);
+    machines
+        .learn_local_host("m1", "env-1", "box.local")
+        .await
+        .unwrap();
+    let host = LocalHost::parse("box.local");
+    assert_eq!(service.local_host(&mac).await, host);
+
+    let mut linux = mac.clone();
+    linux.target = "x86_64-unknown-linux-musl".into();
+    assert_eq!(service.local_host(&linux).await, None);
+
+    service.state().saved_next.insert("m1".into());
+    assert_eq!(service.local_host(&mac).await, None);
+    assert_eq!(service.local_host(&mac).await, host);
+
+    service
+        .state()
+        .passwords
+        .insert("m1".into(), Password::new("p:", "synthetic"));
+    assert_eq!(service.local_host(&mac).await, None);
+    assert!(service.state().passwords.contains_key("m1"));
+
+    service.state().passwords.clear();
+    machines
+        .learn_local_host("m1", "env-1", "box.local; id")
+        .await
+        .unwrap();
+    assert_eq!(service.local_host(&mac).await, None);
+    service.stop().await;
+    store.close().await.unwrap();
 }

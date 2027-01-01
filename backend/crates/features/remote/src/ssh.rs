@@ -26,6 +26,9 @@ use minicode_protocol::{
     BRIDGE_READY_LINE, ByeReason, ClientKind, EDITOR_PREFLIGHT_FEATURE, GATEWAY_STREAM,
 };
 use minicode_runtime::{BINARY_FEATURE, TERMINAL_FEATURE};
+pub(crate) mod lan;
+#[cfg(test)]
+mod lan_tests;
 #[cfg(test)]
 mod limit_tests;
 
@@ -84,6 +87,8 @@ const MASTER_POLL: Duration = Duration::from_millis(50);
 #[derive(Clone, Copy)]
 enum Mux<'a> {
     Alone,
+    Config,
+    Local(&'a lan::LocalHost),
     Master(&'a Path),
     Through(&'a Path),
 }
@@ -458,15 +463,7 @@ impl SshRunner {
         prompts: Option<&PromptRoute>,
         cancel: &CancellationToken,
     ) -> Result<CommandRun, SshError> {
-        let Started {
-            askpass,
-            stdin,
-            mut stdout,
-            mut handle,
-            drain,
-            tail,
-            printed: _,
-        } = self
+        let started = self
             .start(
                 connection,
                 target,
@@ -476,31 +473,7 @@ impl SshRunner {
                 cancel,
             )
             .await?;
-        let deadline = tokio::time::Instant::now() + COMMAND_WITHIN;
-        let outcome = {
-            let work = async {
-                let ((), printed) =
-                    tokio::try_join!(write_input(stdin, input), read_stdout(&mut stdout))?;
-                let exit = handle
-                    .wait_checked()
-                    .await
-                    .map_err(|error| SshFailure::Unconfirmed(error.to_string()))?;
-                Ok::<_, SshFailure>((printed, exit))
-            };
-            tokio::select! {
-                biased;
-                () = cancel.cancelled() => Err(SshFailure::Cancelled),
-                () = tokio::time::sleep_until(deadline) => Err(SshFailure::TimedOut),
-                done = work => done,
-            }
-        };
-        finish(askpass, handle, drain, tail, outcome)
-            .await
-            .map(|(printed, exit, stderr)| CommandRun {
-                stdout: printed,
-                exit,
-                stderr,
-            })
+        started.run(input, cancel).await
     }
 
     pub(crate) fn control_path(&self) -> Result<PathBuf, BackendError> {
@@ -590,15 +563,7 @@ impl SshRunner {
         answers: Option<Answers>,
         cancel: &CancellationToken,
     ) -> Result<OpenedBridge, SshError> {
-        let Started {
-            askpass,
-            stdin,
-            mut stdout,
-            mut handle,
-            drain,
-            tail,
-            printed,
-        } = self
+        let started = self
             .start(
                 connection,
                 target,
@@ -608,6 +573,68 @@ impl SshRunner {
                 cancel,
             )
             .await?;
+        started.open(cancel).await
+    }
+}
+
+struct Started {
+    askpass: Option<AskpassRun>,
+    stdin: Option<ChildStdin>,
+    stdout: ChildStdout,
+    handle: SupervisedHandle,
+    drain: Option<JoinHandle<()>>,
+    tail: Arc<Mutex<Tail>>,
+    printed: watch::Receiver<()>,
+}
+
+impl Started {
+    async fn run(self, input: Input, cancel: &CancellationToken) -> Result<CommandRun, SshError> {
+        let Started {
+            askpass,
+            stdin,
+            mut stdout,
+            mut handle,
+            drain,
+            tail,
+            printed: _,
+        } = self;
+        let deadline = tokio::time::Instant::now() + COMMAND_WITHIN;
+        let outcome = {
+            let work = async {
+                let ((), printed) =
+                    tokio::try_join!(write_input(stdin, input), read_stdout(&mut stdout))?;
+                let exit = handle
+                    .wait_checked()
+                    .await
+                    .map_err(|error| SshFailure::Unconfirmed(error.to_string()))?;
+                Ok::<_, SshFailure>((printed, exit))
+            };
+            tokio::select! {
+                biased;
+                () = cancel.cancelled() => Err(SshFailure::Cancelled),
+                () = tokio::time::sleep_until(deadline) => Err(SshFailure::TimedOut),
+                done = work => done,
+            }
+        };
+        finish(askpass, handle, drain, tail, outcome)
+            .await
+            .map(|(printed, exit, stderr)| CommandRun {
+                stdout: printed,
+                exit,
+                stderr,
+            })
+    }
+
+    async fn open(self, cancel: &CancellationToken) -> Result<OpenedBridge, SshError> {
+        let Started {
+            askpass,
+            stdin,
+            mut stdout,
+            mut handle,
+            drain,
+            tail,
+            printed,
+        } = self;
         let deadline = tokio::time::Instant::now() + COMMAND_WITHIN;
         let ready = tokio::select! {
             biased;
@@ -663,16 +690,6 @@ impl SshRunner {
             Err(failure) => Err(stop(askpass, &mut handle, drain, &tail, failure).await),
         }
     }
-}
-
-struct Started {
-    askpass: Option<AskpassRun>,
-    stdin: Option<ChildStdin>,
-    stdout: ChildStdout,
-    handle: SupervisedHandle,
-    drain: Option<JoinHandle<()>>,
-    tail: Arc<Mutex<Tail>>,
-    printed: watch::Receiver<()>,
 }
 
 async fn finish(
@@ -786,6 +803,14 @@ fn ssh_args(
     let mut args: Vec<OsString> = vec!["-T".into()];
     let sharing: &[&str] = match mux {
         Mux::Alone => &["ControlMaster=no", "ControlPath=none"],
+        Mux::Config => {
+            args.push("-G".into());
+            &["ControlMaster=no", "ControlPath=none"]
+        }
+        Mux::Local(host) => {
+            args.extend(host.ssh_options());
+            &["ControlMaster=no", "ControlPath=none"]
+        }
         Mux::Master(path) => {
             args.extend(["-M".into(), "-N".into(), "-S".into(), control_arg(path)]);
             &["ControlMaster=yes", "ControlPersist=no"]
