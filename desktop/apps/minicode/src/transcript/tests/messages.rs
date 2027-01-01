@@ -914,6 +914,36 @@ fn a_compaction_shows_its_status_line_from_its_metadata(cx: &mut TestAppContext)
 }
 
 #[gpui::test]
+fn only_the_users_own_failed_compaction_draws_a_failure_card(cx: &mut TestAppContext) {
+    let error = "Error running remote compact task: workspace routing discovery timed out";
+    let compacted = |origin: &str| {
+        session(json!([
+            { "role": "user", "id": "u1", "text": "Fix it", "turn": { "runId": "r0", "state": "settled" } },
+            { "role": "assistant", "id": "a1", "text": "Fixed." },
+            { "role": "user", "id": "u2", "text": "/compact", "compaction": { "origin": origin }, "durationMs": 1000,
+              "turn": { "runId": "r1", "state": "failed", "error": error, "dispatchedAt": 1 } },
+            { "role": "system", "id": "e1", "text": error, "notice": "error" }
+        ]))
+    };
+    let mut transcript = Transcript::default();
+    transcript.sync(&compacted("automatic"));
+    let (host, cx) = mount_host(transcript, cx);
+    assert!(cx.debug_bounds("compaction-agent:u2").is_some());
+    assert!(cx.debug_bounds("feed-failure-card-agent:u2").is_none());
+    assert!(
+        cx.debug_bounds("notice-agent:u2-0").is_none(),
+        "the error does not return as a notice row"
+    );
+    host.update(cx, |host, cx| {
+        host.transcript.sync(&compacted("user"));
+        cx.notify();
+    });
+    minicode_launch::testing::render_frame(cx);
+    assert!(cx.debug_bounds("compaction-agent:u2").is_some());
+    assert!(cx.debug_bounds("feed-failure-card-agent:u2").is_some());
+}
+
+#[gpui::test]
 fn a_failure_card_suppresses_duplicate_or_blank_detail(cx: &mut TestAppContext) {
     let reason = "Minicode didn't continue this Antigravity conversation by itself because it runs on the machine's own Google login, which may have changed. Send a message to continue it.";
     let failed = |error: &str, detail: &str| {

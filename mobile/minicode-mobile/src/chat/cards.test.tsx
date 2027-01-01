@@ -4,6 +4,7 @@ import { AppState, Linking } from 'react-native';
 import { fireEvent, screen, within } from '@testing-library/react-native';
 import { CONTINUE_PROMPT } from '@minicode/core';
 import type { Block, HostSession } from '@minicode/protocol';
+import { DEFAULT_APPEARANCE, deriveTheme } from '@minicode/theme';
 import { navigationRef } from '../app/AppNavigator';
 import { disposeMachineData } from '../data/sourceData';
 import { loadPrefsSync, updatePrefs } from '../data/prefs';
@@ -221,4 +222,19 @@ test('a failed card suppresses duplicate trimmed detail text', async () => {
   await world.openChat('dup');
   const card = screen.getByLabelText('Turn failed');
   expect(within(card).getAllByText(reason)).toHaveLength(1);
+});
+
+test.each([['automatic', 0], ['user', 1]] as const)('a failed %s compaction leaves its line and %i failure cards', async (origin, cards) => {
+  const error = 'Error running remote compact task: workspace routing discovery timed out';
+  const blocks: Block[] = [ask('failed', { text: '/compact', compaction: { origin }, durationMs: 3000, turn: { runId: 'run-1', state: 'failed', error } } as Partial<Block>),
+    { id: 'err', role: 'system', text: error, notice: 'error' }];
+  const world = await launchChat({ compacted: served('compacted', blocks) });
+  await world.openChat('compacted');
+  const red = { color: deriveTheme(DEFAULT_APPEARANCE).failed };
+  const line = within(screen.getByTestId('compaction')).getByText('Compaction failed');
+  if (origin === 'automatic') expect(line).toHaveStyle(red);
+  else expect(line).not.toHaveStyle(red);
+  expect(screen.queryAllByLabelText('Turn failed')).toHaveLength(cards);
+  expect(screen.queryAllByText(error)).toHaveLength(cards);
+  expect(screen.queryAllByRole('button', { name: 'Retry' })).toHaveLength(cards);
 });

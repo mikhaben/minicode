@@ -1,6 +1,6 @@
 import { Fragment, memo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { compactionLine, stoppedBeforeSending, turnFoot, wakeLine } from '@minicode/core';
+import { compactionLine, isAutomaticCompactionFailure, stoppedBeforeSending, turnFoot, wakeLine } from '@minicode/core';
 import type { ThemeTokens } from '@minicode/theme';
 import { useClock } from '@minicode/ui-native';
 import { Caret } from '../motion/Caret';
@@ -42,6 +42,7 @@ export const AgentTurn = memo(function AgentTurn({ turn, noteId, inStepWith }: {
   const [updatesOpen, setUpdatesOpen] = useState(false);
   const running = turn.state === 'running';
   const compaction = turn.compact && turn.user && !turn.continuation ? compactionLine(turn.user, running) : undefined;
+  const quietFailure = !!turn.user && isAutomaticCompactionFailure(turn.user);
   const notSent = stoppedBeforeSending(turn.user?.turn);
   const orb: TurnOrb | undefined = inStepWith !== undefined && !running && !turn.continues && !turn.background && !notSent
     ? { state: feedOrbState(turn, turnStatus(turn)), inStepWith } : undefined;
@@ -65,7 +66,7 @@ export const AgentTurn = memo(function AgentTurn({ turn, noteId, inStepWith }: {
     {turn.streaming && <Caret />}
   </View>;
   return <View style={styles.turn}>
-    {compaction && <FeedDivider testID="compaction">{compaction}</FeedDivider>}
+    {compaction && <FeedDivider testID="compaction" failed={quietFailure}>{compaction}</FeedDivider>}
     {turn.wake && !turn.continuation && <Text testID="wake" numberOfLines={1} style={styles.wake}>{wakeLine(turn.wake)}</Text>}
     {!worked && earlier.length > 0 && <>
       <Pressable accessibilityRole="button" accessibilityLabel={updatesLabel}
@@ -82,7 +83,7 @@ export const AgentTurn = memo(function AgentTurn({ turn, noteId, inStepWith }: {
       {request && <RequestCard request={request} />}
       {turn.authRequired && <NoticeCard harness={turn.harness} />}
       {turn.limit && <UsageLimitCard limit={turn.limit} harness={turn.harness} />}
-      {(turn.error || notSent) && <FailedCard turn={turn} {...(orb && turn.state === 'failed' ? { orb } : {})} />}
+      {(turn.error || notSent) && !quietFailure && <FailedCard turn={turn} {...(orb && turn.state === 'failed' ? { orb } : {})} />}
       {worked && <TurnFooter turn={turn} foot={worked} copyText={copyText} noteId={noteId}
         history={earlier.length ? { expanded: updatesOpen, label: updatesLabel, toggle: toggleUpdates } : undefined}
         {...(orb && !ended && turn.state !== 'failed' ? { orb } : {})} />}

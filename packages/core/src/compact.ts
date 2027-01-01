@@ -56,6 +56,10 @@ export function compactionHasMessage(block: CompactionBlock): boolean {
   return !isCompactCommand(block.text) || !!block.attachments?.length || !!block.noteCard;
 }
 
+export function isAutomaticCompactionFailure(block: Pick<CompactionBlock, "draft" | "compaction" | "turn">): boolean {
+  return isCompactionTurn(block) && block.compaction?.origin === "automatic" && block.turn?.state === "failed";
+}
+
 export function compactionLine(block: CompactionBlock, live: boolean): string | undefined {
   switch (block.turn?.state) {
     case "submitted":

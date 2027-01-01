@@ -831,6 +831,7 @@ impl Transcript {
                     line.to_owned(),
                     theme,
                 )
+                .when(quiet_failure(turn), |line| line.text_color(theme.failed))
             });
         let column = div()
             .w_full()
@@ -883,6 +884,12 @@ impl Transcript {
             .children(after)
             .into_any_element()
     }
+}
+
+pub(super) fn quiet_failure(turn: &AgentTurnView) -> bool {
+    turn.user
+        .as_deref()
+        .is_some_and(minicode_app_client::rules::session_turns::is_automatic_compaction_failure)
 }
 
 fn plain_notice(item: &TurnItem) -> bool {

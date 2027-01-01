@@ -8,7 +8,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { host } from '@minicode/host';
 import { machineStatus } from '../app/hostRuntime';
 import { FeedLinkScope, FileOpenProvider, useFeedLinkScope } from '@minicode/ui-native';
-import { builtinRunsReader, canEditLastTurn, fileFromReference, HARNESS_TITLE, hostSessionBusy, isCompactingSession, runningTurnHarness, sentPlace, sessionDisplayTitle, SIGN_IN_NOT_ACTIVATED_READ_MS, signInNotActivated, sessionMascot, type BuiltinRun, type FilePreviewFile, type FilePreviewLocation, type HarnessId, type SessionRow } from '@minicode/core';
+import { builtinRunsReader, canEditLastTurn, fileFromReference, HARNESS_TITLE, hostSessionBusy, isAutomaticCompactionFailure, isCompactingSession, runningTurnHarness, sentPlace, sessionDisplayTitle, SIGN_IN_NOT_ACTIVATED_READ_MS, signInNotActivated, sessionMascot, type BuiltinRun, type FilePreviewFile, type FilePreviewLocation, type HarnessId, type SessionRow } from '@minicode/core';
 import type { ThemeTokens } from '@minicode/theme';
 import { isKnownBlock, type Block, type HostSession, type SessionSendParams, type WatchedSession, type WatchedTombstone } from '@minicode/protocol';
 import { openAutomation } from '../app/AppNavigator';
@@ -108,7 +108,7 @@ const SETTLED = /:(settled|failed|stopped|interrupted)$/;
 function failureOf(state: LoadState<HostSession>): string | undefined {
   if (state.kind !== 'ready') return undefined;
   const last = lastUserTurnWithTurn(state.data.session.blocks);
-  return last?.turn?.state === 'failed' ? last.turn.error || 'Turn failed' : undefined;
+  return last?.turn?.state === 'failed' && !isAutomaticCompactionFailure(last) ? last.turn.error || 'Turn failed' : undefined;
 }
 
 

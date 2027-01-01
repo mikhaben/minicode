@@ -841,7 +841,10 @@ impl Transcript {
         last: bool,
         paint: &Paint,
     ) -> Option<AnyElement> {
-        let error = turn.error.clone()?;
+        let error = turn
+            .error
+            .clone()
+            .filter(|_| !super::turns::quiet_failure(turn))?;
         let (title, detail, unsent) = if error.start_timed_out {
             let harness = harness_title(&turn.harness).unwrap_or("The agent");
             (

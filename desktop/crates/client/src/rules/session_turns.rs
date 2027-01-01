@@ -10,10 +10,10 @@ use std::sync::Arc;
 
 use minicode_protocol::HarnessId;
 use minicode_protocol::sessions::{
-    AgentMessage, AgentMessageKind, Attachment, AutomationSender, Block, HostSession, JobSender,
-    LatestTurn, NoteCard, NoticeKind, PendingQuestion, SendingMessage, SendingMethod, Session,
-    SessionStatus, SystemBlock, TaskStatus, TurnQuotaReason, TurnState, UsageLimit, UserBlock,
-    Wake,
+    AgentMessage, AgentMessageKind, Attachment, AutomationSender, Block, CompactionOrigin,
+    HostSession, JobSender, LatestTurn, NoteCard, NoticeKind, PendingQuestion, SendingMessage,
+    SendingMethod, Session, SessionStatus, SystemBlock, TaskStatus, TurnQuotaReason, TurnState,
+    UsageLimit, UserBlock, Wake,
 };
 use minicode_protocol::settings::FollowUpBehavior;
 
@@ -119,6 +119,18 @@ pub fn is_compaction_turn(block: &UserBlock) -> bool {
 
 pub fn compaction_has_message(block: &UserBlock) -> bool {
     !is_compact_command(&block.text) || !block.attachments.is_empty() || block.note_card.is_some()
+}
+
+pub fn is_automatic_compaction_failure(block: &UserBlock) -> bool {
+    is_compaction_turn(block)
+        && block
+            .compaction
+            .as_ref()
+            .is_some_and(|compaction| compaction.origin == CompactionOrigin::Automatic)
+        && block
+            .turn
+            .as_ref()
+            .is_some_and(|turn| turn.state == TurnState::Failed)
 }
 
 pub fn compaction_line(block: &UserBlock, live: bool) -> Option<&'static str> {

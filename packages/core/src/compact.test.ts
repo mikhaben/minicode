@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CompactionOrigin } from "@minicode/protocol";
-import { compactionHasMessage, compactionLine, isAutomaticCompactionRun, isCompactCommand, isCompactionTurn } from "./compact";
+import { compactionHasMessage, compactionLine, isAutomaticCompactionFailure, isAutomaticCompactionRun, isCompactCommand, isCompactionTurn } from "./compact";
 
 describe("compact command", () => {
   it("matches a standalone /compact command", () => {
@@ -47,6 +47,15 @@ describe("compaction turn", () => {
     expect(line("automatic", "idle")).toBe("Compaction not confirmed");
     expect(line("automatic")).toBe("Compaction not confirmed");
     expect(line("user", undefined, true)).toBeUndefined();
+  });
+
+  it("is an automatic failure only when the daemon started it and it failed", () => {
+    const failed = { state: "failed" as const };
+    expect(isAutomaticCompactionFailure({ compaction: { origin: "automatic" }, turn: failed })).toBe(true);
+    expect(isAutomaticCompactionFailure({ compaction: { origin: "automatic" }, turn: { state: "settled" } })).toBe(false);
+    expect(isAutomaticCompactionFailure({ compaction: { origin: "user" }, turn: failed })).toBe(false);
+    expect(isAutomaticCompactionFailure({ compaction: { origin: "unknown" }, turn: failed })).toBe(false);
+    expect(isAutomaticCompactionFailure({ turn: failed })).toBe(false);
   });
 });
 

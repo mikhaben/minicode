@@ -217,7 +217,7 @@ pub(super) fn conversation_line(
     icon: Option<AnyElement>,
     text: String,
     theme: &Theme,
-) -> impl IntoElement {
+) -> gpui::Div {
     div()
         .debug_selector(move || selector.clone())
         .flex()
