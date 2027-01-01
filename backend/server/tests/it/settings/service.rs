@@ -25,7 +25,7 @@ fn binary_paths(entries: &[(HarnessId, &str)]) -> SettingChange {
 async fn every_default_is_the_products() {
     let dir = tempfile::tempdir().unwrap();
     let service = SettingsService::new(open_store(dir.path()), Clock::system(), known_ids());
-    let expected = json!({
+    let mut expected = json!({
         "worktrees.branchNamingMode": "static",
         "worktrees.branchPrefix": "mc",
         "worktrees.branchInstructions": "",
@@ -68,10 +68,11 @@ async fn every_default_is_the_products() {
         "agents.remoteLimit": 1,
         "simulators.acceptRemote": false,
     });
+    expected["connections.allowLocal"] = json!(false);
 
     let snapshot = service.snapshot().await.unwrap();
     assert_eq!(serde_json::to_value(&snapshot).unwrap(), expected);
-    assert_eq!(SettingKey::ALL.len(), 41);
+    assert_eq!(SettingKey::ALL.len(), 42);
     for key in SettingKey::ALL {
         assert_eq!(
             service.get(*key).await.unwrap(),

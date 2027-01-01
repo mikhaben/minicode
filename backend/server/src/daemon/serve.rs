@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use tokio::net::TcpListener;
 use tokio::signal::unix::{Signal, SignalKind, signal};
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, watch};
 use tokio_util::sync::CancellationToken;
 
 use super::cli::Place;
@@ -17,6 +17,7 @@ use super::lifecycle::StopRequests;
 use super::maintenance::Maintenance;
 use super::payload::{self, build_label, build_version};
 use super::{compose, lifecycle, logging};
+use crate::transport::lan::{self, LanConfig, LanNetwork, MachineLan, SyntheticLan};
 use crate::transport::{self, Transport, TransportConfig, bind_loopback, bind_socket};
 use minicode_client::EndpointRecord;
 use minicode_kernel::error::{BackendError, ErrorCode};
@@ -34,8 +35,8 @@ use minicode_runtime::backend::meta::load_identity;
 use minicode_runtime::blobs::BlobStore;
 use minicode_runtime::storage::{HomeVolume, Storage, SyntheticVolume};
 use minicode_runtime::{
-    ClientRequests, Clients, DesktopPresence, GrantVerifier, ModuleContext, Registry, WorkFence,
-    start_modules,
+    ClientRequests, Clients, DesktopPresence, GrantVerifier, ModuleContext, Registry, TopicItem,
+    WorkFence, start_modules,
 };
 
 const ENDPOINT_WRITTEN: &str = "serve.endpoint_written";
@@ -422,6 +423,7 @@ async fn serve_store(
         manager,
         remote,
         notifications,
+        settings,
     } = compose::modules(&compose::Deps {
         stop: stop_requests,
         boot: Arc::clone(boot),
@@ -505,6 +507,7 @@ async fn serve_store(
         clock: clock.clone(),
     };
     let listeners = Listeners {
+        settings,
         devices: (*devices).clone(),
         tcp,
         boot_id: boot.boot_id.clone(),
@@ -524,6 +527,7 @@ async fn serve_store(
 }
 
 struct Listeners {
+    settings: watch::Receiver<TopicItem>,
     devices: crate::auth::DeviceStore,
     tcp: TcpListener,
     boot_id: String,
@@ -543,6 +547,7 @@ async fn serve_listeners(
 ) -> Result<String, Boot> {
     let data = &place.data;
     let Listeners {
+        settings,
         devices,
         tcp,
         boot_id,
@@ -581,6 +586,12 @@ async fn serve_listeners(
         clock,
         gateway: Some(gateway),
         grants: Some(grants),
+    })
+    .with_lan(LanConfig {
+        settings,
+        network: lan_network().map_err(|error| Boot::Failed(error.cause(), error.message))?,
+        identity: data.lan_identity(),
+        recheck: lan::RECHECK,
     });
     let shutdown = CancellationToken::new();
     let serving = tokio::spawn({
@@ -691,6 +702,13 @@ impl Stops {
             Some(requester) = self.requested.recv() => Some(requester),
         }
     }
+}
+
+fn lan_network() -> Result<Arc<dyn LanNetwork>, BackendError> {
+    if testing::test_mode() {
+        return Ok(Arc::new(SyntheticLan::in_folder(testing::test_root()?)));
+    }
+    Ok(Arc::new(MachineLan))
 }
 
 fn machine_storage() -> Result<Storage, BackendError> {

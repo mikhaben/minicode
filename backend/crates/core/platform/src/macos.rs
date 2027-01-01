@@ -13,27 +13,12 @@ pub(crate) fn disk_purgeable(path: &std::path::Path) -> io::Result<u64> {
     Ok(important.saturating_sub(available))
 }
 
-pub(crate) fn bonjour_label() -> Option<String> {
-    names::bonjour_label()
-}
-
-#[allow(unsafe_code, reason = "SystemConfiguration's Bonjour name is a C call")]
-mod names {
-    use std::ffi::c_void;
-    use std::ptr::{self, NonNull};
-
-    use objc2_core_foundation::{CFRetained, CFString};
-
-    #[link(name = "SystemConfiguration", kind = "framework")]
-    unsafe extern "C" {
-        fn SCDynamicStoreCopyLocalHostName(store: *const c_void) -> *mut CFString;
-    }
-
-    pub(super) fn bonjour_label() -> Option<String> {
-        let name = NonNull::new(unsafe { SCDynamicStoreCopyLocalHostName(ptr::null()) })?;
-        Some(unsafe { CFRetained::from_raw(name) }.to_string())
-    }
-}
+#[allow(
+    unsafe_code,
+    reason = "SystemConfiguration's Bonjour name and getifaddrs are C calls"
+)]
+mod network;
+pub(crate) use network::{bonjour_label, interface_addresses};
 
 #[allow(
     unsafe_code,

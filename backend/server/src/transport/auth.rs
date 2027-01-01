@@ -145,8 +145,17 @@ pub(crate) fn admitted_credential(
     namespace: Namespace,
     tickets: &Tickets,
 ) -> Result<Credential, (StatusCode, &'static str)> {
+    match device_token(headers)? {
+        Some(token) => Ok(Credential::DeviceToken(token)),
+        None => admitted_ticket(headers, namespace, tickets).map(Credential::Ticket),
+    }
+}
+
+pub(crate) fn device_token(
+    headers: &HeaderMap,
+) -> Result<Option<String>, (StatusCode, &'static str)> {
     let Some(authorization) = headers.get(header::AUTHORIZATION) else {
-        return admitted_ticket(headers, namespace, tickets).map(Credential::Ticket);
+        return Ok(None);
     };
     let offered = offered_protocols(headers);
     if !offered.contains(&WEBVIEW_PROTOCOL) {
@@ -159,7 +168,7 @@ pub(crate) fn admitted_credential(
         .to_str()
         .ok()
         .and_then(|value| value.strip_prefix("Bearer "))
-        .map(|token| Credential::DeviceToken(token.to_owned()))
+        .map(|token| Some(token.to_owned()))
         .ok_or((StatusCode::UNAUTHORIZED, "token_invalid"))
 }
 

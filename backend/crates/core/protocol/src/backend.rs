@@ -80,8 +80,6 @@ pub struct BackendDescription {
     pub default_cwd: String,
     /// The machine's host name, as `uname` reports it.
     pub host_name: String,
-    /// The machine's Bonjour name, one lowercase DNS label ending in `.local`, which other
-    /// machines on its network resolve; absent on a machine without one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub local_host_name: Option<String>,
     /// The name `backend.identity.set` gave this machine; absent until one is set.

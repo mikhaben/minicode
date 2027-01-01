@@ -53,6 +53,7 @@ export function defaultBackendSettings(): SettingValues {
     "agents.acceptRemote": false,
     "agents.remoteLimit": 1,
     "simulators.acceptRemote": false,
+    "connections.allowLocal": false,
   };
 }
 

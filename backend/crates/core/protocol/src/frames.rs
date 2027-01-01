@@ -225,6 +225,16 @@ pub struct Welcome {
     /// outside a git checkout.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stamp: Option<BuildStamp>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lan: Option<LanRoute>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct LanRoute {
+    pub host: String,
+    pub port: u16,
+    pub cert_sha256: String,
 }
 
 /// A build's commit: its committer time in Unix seconds, its hash, and whether the tree it was

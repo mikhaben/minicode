@@ -285,6 +285,7 @@ pub(super) fn service_payload(args: &[OsString]) -> ExitCode {
                 .to_owned(),
         ),
         stamp: None,
+        lan: None,
     };
     let _lock = FileLock::acquire(&data.join("server/lock")).expect("payload lock");
     let state =

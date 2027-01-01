@@ -40,6 +40,10 @@ impl DataDir {
         self.server().join("host.sock")
     }
 
+    pub(crate) fn lan_identity(&self) -> PathBuf {
+        self.server().join("lan-identity.json")
+    }
+
     pub(crate) fn stop_request(&self) -> PathBuf {
         self.server().join("stop-request")
     }

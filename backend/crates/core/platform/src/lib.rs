@@ -4,6 +4,7 @@ pub mod folder_access;
 pub mod fs;
 pub mod gpu;
 pub mod http;
+pub mod lan;
 pub mod payload;
 pub mod power;
 pub mod process;

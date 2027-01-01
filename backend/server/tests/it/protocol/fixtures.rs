@@ -80,6 +80,7 @@ pub fn expected_welcome() -> Welcome {
         connection_id: None,
         version: None,
         stamp: None,
+        lan: None,
     }
 }
 

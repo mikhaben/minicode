@@ -2969,7 +2969,6 @@
           ]
         },
         "localHostName": {
-          "description": "The machine's Bonjour name, one lowercase DNS label ending in `.local`, which other\nmachines on its network resolve; absent on a machine without one.",
           "type": [
             "string",
             "null"
@@ -11224,6 +11223,28 @@
       "required": [
         "id",
         "revision"
+      ],
+      "type": "object"
+    },
+    "LanRoute": {
+      "properties": {
+        "certSha256": {
+          "type": "string"
+        },
+        "host": {
+          "type": "string"
+        },
+        "port": {
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "host",
+        "port",
+        "certSha256"
       ],
       "type": "object"
     },
@@ -21559,6 +21580,22 @@
             "value"
           ],
           "type": "object"
+        },
+        {
+          "properties": {
+            "key": {
+              "const": "connections.allowLocal",
+              "type": "string"
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "key",
+            "value"
+          ],
+          "type": "object"
         }
       ]
     },
@@ -21609,7 +21646,8 @@
             "worktrees.keepUnpushed",
             "accounts.rotationExcluded",
             "plugins.enabled",
-            "plugins.settings"
+            "plugins.settings",
+            "connections.allowLocal"
           ],
           "type": "string"
         },
@@ -21823,6 +21861,10 @@
           "format": "uint32",
           "minimum": 0,
           "type": "integer"
+        },
+        "connections.allowLocal": {
+          "default": false,
+          "type": "boolean"
         },
         "inbox.scope": {
           "anyOf": [
@@ -22845,6 +22887,22 @@
           "properties": {
             "key": {
               "const": "simulators.acceptRemote",
+              "type": "string"
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "key",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "key": {
+              "const": "connections.allowLocal",
               "type": "string"
             },
             "value": {
@@ -26022,6 +26080,16 @@
         "environmentId": {
           "description": "Stable for the daemon's data dir; requests and subscriptions name it in `env`.",
           "type": "string"
+        },
+        "lan": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LanRoute"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "methods": {
           "description": "Every registered method, sorted.",

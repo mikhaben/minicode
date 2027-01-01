@@ -8,7 +8,8 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::task::{Context, Poll};
 use std::time::Duration;
 
-use tokio::net::{TcpListener, UnixListener, UnixStream};
+use tokio::io::{AsyncRead, AsyncWrite};
+use tokio::net::{TcpListener, TcpStream, UnixListener, UnixStream};
 use tokio::sync::Semaphore;
 use tokio_util::sync::CancellationToken;
 
@@ -166,12 +167,43 @@ async fn write_stalled(progress: &Progress) {
     }
 }
 
+const SECURE_DEADLINE: Duration = super::connection::BYE_TIMEOUT;
+
+pub(super) trait Incoming: Send {
+    fn next(&mut self) -> impl Future<Output = io::Result<TcpStream>> + Send;
+}
+
+impl Incoming for TcpListener {
+    async fn next(&mut self) -> io::Result<TcpStream> {
+        self.accept().await.map(|(stream, _)| stream)
+    }
+}
+
 pub async fn serve_tcp(
-    listener: TcpListener,
+    mut listener: TcpListener,
     router: axum::Router,
     cap: usize,
     shutdown: CancellationToken,
 ) -> io::Result<()> {
+    let plain = |stream| std::future::ready(Ok::<Metered<TcpStream>, io::Error>(stream));
+    let connections = accept(&mut listener, router, cap, shutdown, plain).await;
+    drain(connections).await;
+    Ok(())
+}
+
+pub(super) async fn accept<L, F, Secured, S>(
+    listener: &mut L,
+    router: axum::Router,
+    cap: usize,
+    shutdown: CancellationToken,
+    secure: F,
+) -> tokio::task::JoinSet<()>
+where
+    L: Incoming,
+    F: Fn(Metered<TcpStream>) -> Secured,
+    Secured: Future<Output = io::Result<S>> + Send + 'static,
+    S: AsyncRead + AsyncWrite + Unpin + Send + 'static,
+{
     use axum::extract::ConnectInfo;
     use hyper_util::rt::{TokioIo, TokioTimer};
     use hyper_util::service::TowerToHyperService;
@@ -186,9 +218,9 @@ pub async fn serve_tcp(
             biased;
             () = shutdown.cancelled() => break,
             Some(_) = connections.join_next(), if !connections.is_empty() => continue,
-            accepted = listener.accept() => accepted,
+            accepted = listener.next() => accepted,
         };
-        let (stream, _) = match accepted {
+        let stream = match accepted {
             Ok(accepted) => accepted,
             Err(error) => {
                 tracing::warn!(event = "listener.accept_failed", outcome = "error", error_kind = ?error.kind());
@@ -269,8 +301,22 @@ pub async fn serve_tcp(
                 hyper::service::Service::call(&service, request)
             });
         let stopping = shutdown.clone();
+        let secured = tokio::time::timeout(SECURE_DEADLINE, secure(io));
         connections.spawn(async move {
             let _member = member;
+            let secured = tokio::select! {
+                biased;
+                secured = secured => secured.unwrap_or_else(|_| Err(io::ErrorKind::TimedOut.into())),
+                () = stopping.cancelled() => return,
+                () = expired.cancelled() => return,
+            };
+            let io = match secured {
+                Ok(io) => io,
+                Err(error) => {
+                    tracing::debug!(event = "listener.secure_failed", outcome = "error", error_kind = ?error.kind());
+                    return;
+                }
+            };
             let mut builder = hyper::server::conn::http1::Builder::new();
             builder.timer(TokioTimer::new()).header_read_timeout(Duration::from_secs(30));
             let connection = builder.serve_connection(TokioIo::new(io), service).with_upgrades();
@@ -295,6 +341,10 @@ pub async fn serve_tcp(
             }
         });
     }
+    connections
+}
+
+pub(super) async fn drain(mut connections: tokio::task::JoinSet<()>) {
     let drained = tokio::time::timeout(HTTP_DRAIN, async {
         while connections.join_next().await.is_some() {}
     })
@@ -309,7 +359,6 @@ pub async fn serve_tcp(
         connections.abort_all();
         while connections.join_next().await.is_some() {}
     }
-    Ok(())
 }
 
 fn http_error_kind(error: &hyper::Error) -> &'static str {
