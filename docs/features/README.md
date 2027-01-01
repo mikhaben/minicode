@@ -20,7 +20,7 @@ the running app, and its traps. The tools that drive the app are in
 | Minicode session list: filters and archive | [sessions.md](sessions.md) | the session list, its filters or archiving changes |
 | MiniBot phone Archive: archived chats per machine in Settings > Chats, their row sheet and Delete all | [sessions.md](sessions.md) | MiniBot's archive listing, paging, row actions or bulk deletion changes |
 | Automations and MiniBot routines: the Automations page, results in chats, run sessions, Run history, the rail dot, `@@` mentions, palette search and `minicode-cli automations` | [automations.md](automations.md) | how an automation runs, delivers, pauses or reports, or any of its entry points change |
-| Recover native source, paired-peer and SSH connections | [connections.md](connections.md) | ticketed peer transport, network return, wake, window activation or liveness changes |
+| Connect locally or recover paired phones and SSH machines | [connections.md](connections.md) | LAN permission, certificate pinning, SSH route selection, ticketed peer transport, network return, wake or liveness changes |
 | Name, protect and clean up a machine's worktrees | [worktrees.md](worktrees.md) | branch naming, cleanup rules, local-file policy or removal activity changes |
 | Open and edit files from Explorer, preview documents and images | [files.md](files.md) | file opening, source/preview mode, language recognition or unreadable files change |
 | Give a Minicode project a name, colour and None, Icon, Mascot or Logo mark, or drag projects into order on desktop | [projects.md](projects.md) | the Project appearance popover, any place that draws a project mark, the project pickers or the saved project order changes |

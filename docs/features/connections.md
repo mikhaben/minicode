@@ -3,7 +3,7 @@
 Both native desktops ask the local daemon to retry waiting SSH connections when their window
 gains focus or becomes visible. On macOS, returning network reachability also asks for a retry.
 Paired machines follow network availability and wake signals independently of the local daemon.
-A paired peer link dials first with its device token on the upgrade, skipping the ticket
+A desktop peer link dials first with its device token on the upgrade, skipping the ticket
 request; after a direct dial ends before its welcome, whether it failed or a stale-path restart or
 an offline report cancelled it, it dials with a ticket, and goes direct again
 only once a ticket welcome names `device-upgrade-v1`. Peer connections preserve their remote WS or
@@ -126,6 +126,24 @@ On both phones, a dropped conversation stays stale until its feed answers on the
 A phone probes its paired daemon on foreground return or a network-path change; on foreground return from under a minute away it races a replacement dial after 150 ms so a live socket keeps its subscriptions while a dead socket reconnects without waiting out the three-second probe deadline. An unanswered probe shows “Checking connection” after two seconds. A reply clears it. A missed deadline starts reconnection, and a send that waited for the probe goes over the recovered socket. The phone checks even if its network disappeared during suspension. An idle foreground socket with no network event still uses ten seconds of silence followed by a six-second probe.
 
 On a network-path change the phone's [connector](../../packages/host/src/connector/connector.ts) treats a connection by how far it got, in the foreground and in a background widget refresh alike. One waiting out its backoff redials at once. A dial whose socket has not opened two seconds after it started, or has had no welcome two seconds after it opened, is replaced, unless a second dial racing it is younger than that. A younger dial stays; if its socket has opened, its welcome must arrive within three seconds of the change, and further changes never extend that. So a dial that took several seconds to open while the VPN came up keeps its socket when the VPN then reports its new path. Returning to the foreground redials a waiting connection too, but leaves a dial in flight alone. Proof: the [liveness tests](../../packages/host/src/connector/liveness.test.ts), [dial tests](../../packages/host/src/connector/dial.test.ts) and the background refresh case in the [phone connection tests](../../packages/platform-native/src/connections.test.ts).
+
+## Local connections between trusted devices
+
+### Phones
+
+1. On the Mac running the daemon, enable **Allow local connections** under Settings → Connections → This Mac → Phones in Minicode, or Settings → Machines → This Mac in MiniBot. This permission belongs to the Mac and covers both phone apps. A Mac can receive local connections only on a private IPv4 Wi-Fi or Ethernet subnet.
+2. Connect the phone once through its usual Tailscale or HTTPS address while the Mac has a local route. If already connected, reopen the phone app to get a new handshake. Pair new devices through the usual QR code. Allow Local Network access on iOS.
+3. Reopen the phone app on the same network with the original route unavailable. Projects and chats should still load. Leave Wi-Fi with the saved route available and the phone should recover there. The daemon log marks a local `connection.opened` with `via=lan`.
+
+The [daemon](../../backend/server/src/transport/lan.rs) tells a paired phone which address and certificate to expect. The [native adapter](../../packages/platform-native/src/lanSocket.ts) verifies the certificate before sending a device token. A changed certificate, denied permission or a network that isolates clients sends the phone back to its saved address. After certificate replacement the phone needs one successful connection through that address to learn the new certificate. Turning permission off closes local phone connections and leaves pairing intact.
+
+### SSH between Macs
+
+Add the remote Mac once through its normal SSH address. The [keeper](../../backend/crates/features/remote/src/setup/keeper.rs) learns its Bonjour name over a verified bridge. On subsequent automatic connections, including Connect, it can use that name with the original SSH host identity. It leaves healthy links alone. Local SSH requires noninteractive login, a known host key and the same SSH port. A held password, configured proxy, jump host or bound interface keeps the saved route. The phone permission does not control SSH.
+
+To check recovery, connect a saved Mac on the same LAN with its normal route unavailable. Check for `remote.reconnect` with outcome `local` and open a project. Move off the LAN and restore the original route. When the old link goes down, the keeper should reconnect through the saved address. Setup, Reconnect and Update still use that address. Automatic installs wait for a verified connection over it.
+
+The [phone tests](../../packages/host/src/connector/lan.test.ts), [listener tests](../../backend/server/tests/it/transport/lan.rs) and [SSH tests](../../backend/server/tests/it/remote/keeper_local.rs) cover failure, cancellation and identity changes with isolated peers.
 
 ## Remote job consents
 

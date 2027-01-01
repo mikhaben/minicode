@@ -4,6 +4,8 @@ MiniBot's phone client pairs directly with Minicode daemons. It is a separate ap
 
 ## Live and demo
 
+[Local connections](../../docs/features/connections.md#local-connections-between-trusted-devices) use the shared native LanSocket module in both builds. A JavaScript update alone cannot add the module. If the OS cannot resolve the Mac's local name or denies local access, the phone retains its saved origin.
+
 Installed builds use live paired machines and never fall back to fixtures. Development builds can select a separate interactive demo or protocol-shaped synthetic source using the live screens. Their exact cases and destinations are owned by [MOBILE_SYNTHETIC_CASES](src/app/source.synthetic.ts), not a copied list here.
 
 For an onboarded empty home, open `minibot://dev?source=host-mock&case=home` after Metro loads. `EXPO_PUBLIC_MINIBOT_SOURCE=host-mock` selects it at startup; `EXPO_PUBLIC_MINIBOT_CASE` selects the case. `source=demo` and `scenario=needs-you` select the separate fixture demo. Release builds ignore development selectors.
