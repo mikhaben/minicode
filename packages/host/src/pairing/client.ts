@@ -1,6 +1,6 @@
-import type { ConnectInfo, ConnectRefusal, DirectDial, LanRoute } from "../connector";
+import type { ConnectInfo, ConnectRefusal, DirectDial } from "../connector";
 import { RequestFailure } from "../errors";
-import type { LimitInfo } from "@minicode/protocol";
+import type { LanRoute, LimitInfo } from "@minicode/protocol";
 import { PairingError, parsePairingLink, socketUrl } from "./link";
 import type { StorageLike } from "./store";
 

@@ -1,6 +1,7 @@
 import { WHEN_UNLOCKED_THIS_DEVICE_ONLY } from 'expo-secure-store';
 import type * as SecureStore from 'expo-secure-store';
-import { lanRoute, type LanRoute } from '@minicode/host/connector';
+import { lanRoute } from '@minicode/host/connector';
+import type { LanRoute } from '@minicode/protocol';
 import type { NativeConnectionOptions } from './connections';
 
 export type SecureStorage = Pick<typeof SecureStore, 'getItemAsync' | 'setItemAsync' | 'deleteItemAsync'>;

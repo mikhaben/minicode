@@ -1,5 +1,5 @@
 import { METHOD_ATTRS, olderSide, PROTOCOL_GENERATION } from "@minicode/protocol";
-import type { BuildStamp, ClientKind, DeviceIdentity, MethodName, ServerFrame, Welcome } from "@minicode/protocol";
+import type { BuildStamp, ClientKind, DeviceIdentity, LanRoute, MethodName, ServerFrame, Welcome } from "@minicode/protocol";
 import { HostError, limitError, RequestFailure, serverError } from "../errors";
 import { PROTOCOL_MISMATCH_TEXT, VALUE_UNCHANGED, type CallOptions, type HostDataSource, type HostStatus, type MethodParams, type MethodResult, type OutboxEntry, type ReadOptions, type ReadResult, type SubscribePriority } from "../types";
 import { createReassembler, decodeDeflateText, FrameFailure, parseFrame, stableJSON } from "./frames";
@@ -7,7 +7,7 @@ import { isLoopbackUrl } from "../pairing/link";
 import { decodeBinary } from "./binary";
 import { createSubscriptions } from "./subscriptions";
 import { createClientRequests } from "./clientRequests";
-import { lanRoute, type LanRoute } from "./lan";
+import { lanRoute } from "./lan";
 
 export interface SocketLike {
   binaryType: "arraybuffer";
@@ -554,7 +554,7 @@ export function createConnector(options: ConnectorOptions): Connector {
   }
   function acceptedSaved(frame: Welcome) {
     nextDialDirect = options.direct !== undefined && (socketOpenedDirect || frame.capabilities.includes(DEVICE_UPGRADE_CAPABILITY));
-    options.lan?.learned(lanRoute("lan" in frame ? frame.lan : undefined));
+    options.lan?.learned(lanRoute(frame.lan));
   }
   function adopt(next: SocketLike, frame: Welcome) {
     const probed = probeTimer !== undefined;

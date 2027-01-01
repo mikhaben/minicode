@@ -1,4 +1,4 @@
-export type LanRoute = { host: string; port: number; certSha256: string };
+import type { LanRoute } from "@minicode/protocol";
 
 const OCTET = "(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)";
 const LAN_HOST = new RegExp(`^(?:[a-z\\d](?:[a-z\\d-]{0,61}[a-z\\d])?\\.local|(?:10\\.${OCTET}|192\\.168|172\\.(?:1[6-9]|2\\d|3[01]))\\.${OCTET}\\.${OCTET})$`, "i");

@@ -1,5 +1,6 @@
 import { requireOptionalNativeModule } from 'expo';
-import type { LanRoute, OpenedSocket, SocketLike } from '@minicode/host/connector';
+import type { OpenedSocket, SocketLike } from '@minicode/host/connector';
+import type { LanRoute } from '@minicode/protocol';
 
 type NativeEvents = { open: () => void; text: (data: string) => void; binary: (data: Uint8Array) => void; close: (event: { code: number; reason: string }) => void };
 type NativeLanSocket = {
