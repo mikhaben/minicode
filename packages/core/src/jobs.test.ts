@@ -7,6 +7,7 @@ import {
   emptyJobLogText,
   jobStateLabel,
   machineSlotsSummary,
+  sessionJobs,
 } from "./jobs";
 
 function makeJob(overrides: Partial<Job> = {}): Job {
@@ -25,6 +26,62 @@ function makeJob(overrides: Partial<Job> = {}): Job {
 }
 
 describe("jobs core rules", () => {
+  it("lists a session's own and subsession jobs across machines: running, waiting in queue order, then newest finished", () => {
+    const active = (jobs: Partial<JobsActiveState>): JobsActiveState => ({
+      slots: 2,
+      paused: false,
+      running: [],
+      queued: [],
+      recent: [],
+      otherAppsRunning: 0,
+      otherAppsQueued: 0,
+      updateReserved: false,
+      acceptRemote: false,
+      battery: { kind: "none" },
+      remoteMachines: [],
+      ...jobs,
+    });
+    const job = (id: string, sessionId: string | undefined, overrides: Partial<Job> = {}) =>
+      makeJob({ id, sessionId, ...overrides });
+    const listed = sessionJobs([
+      {
+        machine: "mac",
+        sessionId: "root",
+        names: new Map([["child", "Builder"]]),
+        active: active({
+          running: [
+            job("own", "root"),
+            job("stranger", "elsewhere"),
+            job("terminal", undefined),
+            job("hosted", "root", { role: "runner" }),
+          ],
+          queued: [
+            job("third", "child", { status: "queued", queuePosition: 3 }),
+            job("first", "root", { status: "queued", queuePosition: 1 }),
+          ],
+          recent: [
+            job("older", "root", { status: "ended", endedAt: 5 }),
+            job("newer", "child", { status: "ended", endedAt: 9 }),
+          ],
+        }),
+      },
+      {
+        machine: "studio",
+        names: new Map([["root", "Remote builder"]]),
+        active: active({ running: [job("own", "root"), job("other", "elsewhere")] }),
+      },
+      { machine: "loading", names: new Map(), active: undefined },
+    ]);
+    expect(listed.map(({ machine, job: { id }, agent }) => [machine, id, agent])).toEqual([
+      ["mac", "own", undefined],
+      ["studio", "own", "Remote builder"],
+      ["mac", "first", undefined],
+      ["mac", "third", "Builder"],
+      ["mac", "newer", "Builder"],
+      ["mac", "older", undefined],
+    ]);
+  });
+
   it("classifies active, offline and ended states without treating offline as finished", () => {
     const waiting = makeJob({ status: "queued", queuePosition: 3 });
     expect(jobStateLabel(classifyJob(waiting, false))).toBe("Waiting #3");

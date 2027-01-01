@@ -84,6 +84,45 @@ export function classifyJob(job: Job, machineOffline: boolean): JobDisplayState 
   }
 }
 
+export function isJobMachineOffline(job: Job, active: JobsActiveState | undefined): boolean {
+  if (job.role !== "origin" || !job.machineId) return false;
+  const remote = active?.remoteMachines?.find((m) => m.environmentId === job.machineId);
+  return remote ? !remote.online : false;
+}
+
+export type SessionJob = { machine: string; job: Job; agent?: string; offline: boolean };
+
+export type SessionJobSource = {
+  machine: string;
+  active: JobsActiveState | undefined;
+  names: ReadonlyMap<string, string>;
+  sessionId?: string;
+};
+
+export function sessionJobs(sources: readonly SessionJobSource[]): SessionJob[] {
+  const running: SessionJob[] = [];
+  const queued: SessionJob[] = [];
+  const recent: SessionJob[] = [];
+  for (const { machine, active, names, sessionId } of sources) {
+    const collect = (jobs: readonly Job[] | undefined, into: SessionJob[]) => {
+      for (const job of jobs ?? []) {
+        if (!job.sessionId || job.role === "runner") continue;
+        const agent = names.get(job.sessionId);
+        if (agent === undefined && job.sessionId !== sessionId) continue;
+        into.push({ machine, job, agent, offline: isJobMachineOffline(job, active) });
+      }
+    };
+    collect(active?.running, running);
+    collect(active?.queued, queued);
+    collect(active?.recent, recent);
+  }
+  const position = ({ job }: SessionJob) => job.queuePosition ?? Number.MAX_SAFE_INTEGER;
+  const ended = ({ job }: SessionJob) => job.endedAt ?? job.updatedAt;
+  queued.sort((a, b) => position(a) - position(b));
+  recent.sort((a, b) => ended(b) - ended(a));
+  return [...running, ...queued, ...recent];
+}
+
 export function jobStateLabel(state: JobDisplayState): string {
   switch (state.kind) {
     case "waiting":

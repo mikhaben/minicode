@@ -1,5 +1,5 @@
 import { createContext, memo, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { AGENT_DONE, agentLiveStatus, agentRowStatus, backgroundWorkOf, harnessTitle, type AgentStatusFields, type AgentRowOutcome, type BuiltinRun, type SessionRowStatus, type SubAgentStatus, type WorkStatus, type SessionRow } from '@minicode/core';
 import type { ThemeTokens } from '@minicode/theme';
 import type { WatchedTombstone } from '@minicode/protocol';
@@ -7,13 +7,14 @@ import { retained } from '../app/types';
 import { useTurnChildSessions } from '../data/agents';
 import type { MachineKey } from '../data/machines';
 import { followSession, useSessionSelector, type SessionState } from '../data/sessionStore';
-import { font, radius, size } from '../theme/type';
+import { font, size } from '../theme/type';
 import { useStyles, useTheme } from '../theme/ThemeProvider';
 import { Orb } from '../orb/Orb';
 import type { OrbState } from '../orb/orbModel';
 import { HarnessLogo } from '../ui/HarnessLogo';
-import { STATUS_LABEL, StatusDot } from '../ui/StatusDot';
-import { RowLine, withoutTrailingDots } from '../features/home/RowBody';
+import { STATUS_LABEL } from '../ui/StatusDot';
+import { withoutTrailingDots } from '../features/home/RowBody';
+import { SheetRow } from './SheetRow';
 import { SignatureLine } from './SignatureLine';
 import { turnsOfSession, turnStatus, type AgentTurnView, type Turn } from './turns';
 import { TICKER_LINE, WorkTicker } from './WorkTicker';
@@ -169,7 +170,6 @@ const AGENT_ORB_STATE: Record<SessionRowStatus, OrbState> = {
   working: 'working', sending: 'sending', background: 'background', needs: 'attention', failed: 'error', unseen: 'idle', idle: 'idle',
 };
 const QUESTION_KEYS = new Set(['question', 'sub-question']);
-const SHEET_STATUS_MAX_WIDTH = '52%';
 
 function CrewRow({ title, status, ended, tag, agent, asks, variant, onPress }: {
   title: string; status: WorkStatus; variant: 'chat' | 'sheet';
@@ -190,16 +190,7 @@ function CrewRow({ title, status, ended, tag, agent, asks, variant, onPress }: {
         {words && <><Text style={styles.dot}>·</Text>{words}</>}
       </> : words} />
   </View>;
-  const shown = withoutTrailingDots(status.label);
-  const body = <RowLine title={title} trailMaxWidth={SHEET_STATUS_MAX_WIDTH} trail={<>
-    {tag && <Text numberOfLines={1} style={styles.meta}>{tag}</Text>}
-    {indicator === 'idle' ? <Text numberOfLines={1} style={styles.meta}>{shown}</Text>
-      : <StatusDot status={indicator} label={shown} accessibilityLabel={shown} />}
-  </>} />;
-  const label = [title, tag, shown].filter(Boolean).join(', ');
-  return onPress ? <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
-    style={({ pressed }) => [styles.sheetRow, pressed && styles.sheetPressed]}>{body}</Pressable>
-    : <View accessibilityLabel={label} style={styles.sheetRow}>{body}</View>;
+  return <SheetRow title={title} tag={tag} indicator={indicator} shown={withoutTrailingDots(status.label)} onPress={onPress} />;
 }
 
 /** A harness logo in a built-in run's footer. */
@@ -310,8 +301,6 @@ const makeStyles = (theme: ThemeTokens) => StyleSheet.create({
   rows: { marginHorizontal: -8 },
   // Approved mobile feed .crow: 40 pt minimum with 5/8 pt insets.
   chatRow: { minHeight: 40, paddingVertical: 5, paddingHorizontal: 8 },
-  sheetRow: { marginTop: 2, borderRadius: radius.md },
-  sheetPressed: { backgroundColor: theme.surfacePress },
   dot: { color: theme.textFaint },
   meta: { flexShrink: 1, color: theme.textTertiary, fontSize: font.meta, fontVariant: ['tabular-nums'] },
   text: { fontSize: font.bodySmall, lineHeight: TICKER_LINE },

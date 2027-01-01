@@ -605,6 +605,8 @@ function Chat({ route, navigation, projectId, machineKey }: ChatProps & { projec
   const openRunRow = useCallback((run: BuiltinRun) => openRun(run.id), [openRun]);
   const openAgents = useCallback(() => { void present('agents', { machineKey, sessionId, onOpenSession: openSession, onOpenRun: openRun }); },
     [present, machineKey, sessionId, openSession, openRun]);
+  const openJobs = useCallback(() => { void present('jobs', { machineKey, sessionId, onOpenJob: (machine, jobId) => { closeSheet(); latest.current.navigation.push('JobDetail', { machine, jobId }); } }); },
+    [present, machineKey, sessionId]);
   const showObjectives = useCallback(() => { void openObjectives(); }, [openObjectives]);
   const showPrompts = useCallback(() => {
     const prompts = promptsOf(retained(sessionState(machineKey, sessionId))?.session.blocks ?? []);
@@ -687,7 +689,7 @@ function Chat({ route, navigation, projectId, machineKey }: ChatProps & { projec
           </>}
         </View>
       </KeyboardStickyView>
-      <AgentBubble machineKey={machineKey} sessionId={sessionId} composerHeight={composerHeight} keyboardOffset={keyboardOffset} bubbleRow={bubbleRow} onAgents={openAgents} onObjectives={showObjectives} onPrompts={showPrompts} onPinned={showPinned} />
+      <AgentBubble machineKey={machineKey} sessionId={sessionId} composerHeight={composerHeight} keyboardOffset={keyboardOffset} bubbleRow={bubbleRow} onAgents={openAgents} onJobs={openJobs} onObjectives={showObjectives} onPrompts={showPrompts} onPinned={showPinned} />
     </View>
   </Profiler></CommandKindsContext.Provider></ChatModelsContext.Provider></ChatContext.Provider></FileOpenProvider>;
 }

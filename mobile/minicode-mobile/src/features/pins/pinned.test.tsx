@@ -449,7 +449,7 @@ function Pill({ onPinned }: { onPinned: () => void }) {
   const composer = useSharedValue(0);
   const row = useSharedValue<LayoutRectangle | null>(null);
   return <AgentBubble machineKey={DEMO} sessionId={SESSION} composerHeight={composer} keyboardOffset={0} bubbleRow={row}
-    onAgents={() => {}} onObjectives={() => {}} onPrompts={() => {}} onPinned={onPinned} />;
+    onAgents={() => {}} onJobs={() => {}} onObjectives={() => {}} onPrompts={() => {}} onPinned={onPinned} />;
 }
 
 test('the pill shows working and completed counts over all tasks, alongside waiting pins', async () => {

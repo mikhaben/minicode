@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { createJobsFeed, type JobsFeed, type JobsFeedState } from '@minicode/client/jobs';
 import { formatRelative } from '@minicode/core';
 import {
   canDiscardCheckout,
@@ -11,6 +10,7 @@ import {
   classifyJob,
   emptyJobLogText,
   isDiscardingCheckout,
+  isJobMachineOffline,
   jobStateLabel,
   machineSlotsSummary,
   remoteChildStateLabel,
@@ -24,8 +24,8 @@ import type {
   RemoteMachineJobsStatus,
 } from '@minicode/protocol';
 import type { ThemeTokens } from '@minicode/theme';
-import { machineSubscribe } from '../app/hostRuntime';
 import { errorMessage, type Routes } from '../app/types';
+import { jobsFeed, useJobsFeed } from '../data/jobs';
 import type { MachineKey } from '../data/machines';
 import { useMinute } from '../features/automations/AutomationRow';
 import { font, fontFamily, lineHeight, radius, space } from '../theme/type';
@@ -41,60 +41,12 @@ import { useMachinePicker } from '../ui/MachinePickerLabel';
 import { PageHeader, useScreenInsets } from '../ui/PageHeader';
 import { Row } from '../ui/Row';
 
-const EMPTY_FEED_STATE: JobsFeedState = { remoteAgents: [], loaded: false };
 const LOG_POLL_MS = 2000;
-
-type ActiveFeed = {
-  feed: JobsFeed;
-  refs: number;
-};
-
-const activeFeeds = new Map<MachineKey, ActiveFeed>();
-
-function acquireFeed(machine: MachineKey): JobsFeed {
-  const existing = activeFeeds.get(machine);
-  if (existing) return existing.feed;
-  const created = createJobsFeed(host, { subscribe: machineSubscribe }, machine);
-  activeFeeds.set(machine, { feed: created, refs: 0 });
-  return created;
-}
-
-function subscribeJobs(machine: MachineKey, listener: () => void): () => void {
-  acquireFeed(machine);
-  const entry = activeFeeds.get(machine)!;
-  entry.refs += 1;
-  const off = entry.feed.subscribe(listener);
-  return () => {
-    off();
-    entry.refs -= 1;
-    if (entry.refs <= 0 && activeFeeds.get(machine) === entry) {
-      entry.feed.dispose();
-      activeFeeds.delete(machine);
-    }
-  };
-}
-
-function readJobs(machine: MachineKey): JobsFeedState {
-  return activeFeeds.get(machine)?.feed.getSnapshot() ?? EMPTY_FEED_STATE;
-}
-
-function useJobsFeed(machine: MachineKey): JobsFeedState {
-  return useSyncExternalStore(
-    useCallback((listener) => subscribeJobs(machine, listener), [machine]),
-    () => readJobs(machine),
-  );
-}
 
 function batteryLabel(battery: JobBatteryState | undefined): string | undefined {
   if (!battery || battery.kind === 'none') return undefined;
   if (battery.kind === 'unknown') return 'Unknown';
   return battery.charging ? `${battery.percent}% charging` : `${battery.percent}%`;
-}
-
-function isJobMachineOffline(job: Job, active: JobsActiveState | undefined): boolean {
-  if (job.role !== 'origin' || !job.machineId) return false;
-  const remote = active?.remoteMachines?.find((m) => m.environmentId === job.machineId);
-  return remote ? !remote.online : false;
 }
 
 function remoteMachineValue(machine: RemoteMachineJobsStatus, now: number): string {
@@ -190,7 +142,7 @@ function MachineJobs({
     setDiscardingId(child.childId);
     setActionError(undefined);
     try {
-      const feed = activeFeeds.get(machine)?.feed;
+      const feed = jobsFeed(machine);
       if (feed) {
         await feed.discardRemoteCheckout(child.childId);
       } else {
@@ -408,7 +360,7 @@ export function JobDetailScreen({ machine, jobId }: { machine: string; jobId: st
 
   useEffect(() => {
     let cancelled = false;
-    const feed = activeFeeds.get(machine)?.feed;
+    const feed = jobsFeed(machine);
     const req = feed ? feed.getJob(jobId) : host.call('jobs.get', { jobId }, { env: machine });
     void req.then(
       (result) => {
@@ -448,7 +400,7 @@ export function JobDetailScreen({ machine, jobId }: { machine: string; jobId: st
     };
     const readOnce = () => {
       if (cancelled) return;
-      const feed = activeFeeds.get(machine)?.feed;
+      const feed = jobsFeed(machine);
       const req = feed
         ? feed.readLog(jobId, 200)
         : host.call('jobs.log.read', { jobId, tailLines: 200 }, { env: machine });
@@ -488,7 +440,7 @@ export function JobDetailScreen({ machine, jobId }: { machine: string; jobId: st
     setStopping(true);
     setActionError(undefined);
     try {
-      const feed = activeFeeds.get(machine)?.feed;
+      const feed = jobsFeed(machine);
       const res = feed
         ? await feed.stopJob(target.id)
         : await host.call('jobs.stop', { jobId: target.id }, { env: machine });

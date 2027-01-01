@@ -30,11 +30,7 @@ export function isWorking(row: Pick<SessionRow, 'status' | 'needsInput'> & Parti
   return isSessionBusy(row) && !row.needsInput;
 }
 
-/**
- * The agents pill's number and ink, as the desktop's Overview pill counts them: the working agents
- * while any works, else those waiting on the user, else all of them. Nothing without agents.
- */
-export function agentsPill(rows: readonly BubbleAgent[]): { tone: 'working' | 'needs' | 'quiet'; count: number } | undefined {
+export function agentsPill(rows: readonly BubbleAgent[]): { tone: 'working' | 'needs' | 'quiet'; active: number; total: number } | undefined {
   if (!rows.length) return undefined;
   let working = 0, waiting = 0, total = 0;
   const seen = new Set<string>();
@@ -45,8 +41,8 @@ export function agentsPill(rows: readonly BubbleAgent[]): { tone: 'working' | 'n
     if (isWorking(row)) working++;
     else if (row.needsInput) waiting++;
   }
-  if (working) return { tone: 'working', count: working };
-  return waiting ? { tone: 'needs', count: waiting } : { tone: 'quiet', count: total };
+  if (working) return { tone: 'working', active: working, total };
+  return waiting ? { tone: 'needs', active: waiting, total } : { tone: 'quiet', active: 0, total };
 }
 
 /** One turn of the working pill's orbit light (`ORBIT` in the desktop's glass_pill.rs). */

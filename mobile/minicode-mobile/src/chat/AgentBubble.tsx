@@ -9,6 +9,7 @@ import { pinnedPillLabel, pinnedSummary, type PinnedSummary } from '@minicode/co
 import { NATIVE_SHADOW, type ThemeTokens } from '@minicode/theme';
 import { retained } from '../app/types';
 import { useListedChildSessions } from '../data/agents';
+import { useSessionJobCounts } from '../data/jobs';
 import type { MachineKey } from '../data/machines';
 import { prefsSnapshot, updatePrefs, usePrefs, type BubbleAnchor } from '../data/prefs';
 import { useSessionSelector } from '../data/sessionStore';
@@ -33,6 +34,7 @@ const PAD = (HEIGHT - GLYPH) / 2;
 /** The frosted edge the orbit light runs along. */
 const EDGE = 1;
 const WAITING_RING_WIDTH = 1.5;
+const DIGIT_WIDTH = 0.65;
 /** Straight pieces of the orbit's outline: about 3 pt each round a two-digit pill. */
 const ORBIT_SEGMENTS = 56;
 const ease = Easing.bezier(motion.ease[0], motion.ease[1], motion.ease[2], motion.ease[3]);
@@ -57,11 +59,12 @@ const rightSide = (anchor: BubbleAnchor) => {
   return anchor === 'top-right' || anchor === 'bottom-right';
 };
 
-export function AgentBubble({ machineKey, sessionId, composerHeight, keyboardOffset, bubbleRow, onAgents, onObjectives, onPrompts, onPinned }: {
+export function AgentBubble({ machineKey, sessionId, composerHeight, keyboardOffset, bubbleRow, onAgents, onJobs, onObjectives, onPrompts, onPinned }: {
   machineKey: MachineKey; sessionId: string; composerHeight: SharedValue<number>; bubbleRow: SharedValue<LayoutRectangle | null>;
   /** How much farther the composer dock rises than the keyboard (`KeyboardStickyView`'s opened offset). */
   keyboardOffset: number;
   onAgents: () => void;
+  onJobs: () => void;
   onObjectives: () => void;
   onPrompts: () => void;
   onPinned: () => void;
@@ -70,6 +73,7 @@ export function AgentBubble({ machineKey, sessionId, composerHeight, keyboardOff
   const [runsOf] = useState(retainedRunsReader);
   const runs = useSessionSelector(machineKey, sessionId, runsOf);
   const pill = useMemo(() => agentsPill(crewOf(children, runs)), [children, runs]);
+  const jobs = useSessionJobCounts(machineKey, sessionId);
   const objectives = useSessionSelector(machineKey, sessionId, state => {
     const value = retained(state);
     return value?.session.inboxAsk ? 0 : value?.objectives?.length ?? 0;
@@ -81,29 +85,30 @@ export function AgentBubble({ machineKey, sessionId, composerHeight, keyboardOff
   const taskList = useSessionTaskList(machineKey, sessionId);
   const pins = usePinsFeed(machineKey, sessionId, state => state.notes);
   const pinned = useMemo(() => pinnedSummary(taskList, pins), [taskList, pins]);
-  return <Floating tone={pill?.tone} count={pill?.count ?? 0} objectives={objectives} prompts={prompts} pinned={pinned} composerHeight={composerHeight} keyboardOffset={keyboardOffset} bubbleRow={bubbleRow}
-    onAgents={onAgents} onObjectives={onObjectives} onPrompts={onPrompts} onPinned={onPinned} />;
+  return <Floating tone={pill?.tone} active={pill?.active ?? 0} total={pill?.total ?? 0} activeJobs={jobs.active} totalJobs={jobs.total} objectives={objectives} prompts={prompts} pinned={pinned} composerHeight={composerHeight} keyboardOffset={keyboardOffset} bubbleRow={bubbleRow}
+    onAgents={onAgents} onJobs={onJobs} onObjectives={onObjectives} onPrompts={onPrompts} onPinned={onPinned} />;
 }
 
 type FloatingProps = {
-  tone: 'working' | 'needs' | 'quiet' | undefined; count: number; objectives: number; prompts: number; pinned: PinnedSummary | undefined; composerHeight: SharedValue<number>; keyboardOffset: number;
+  tone: 'working' | 'needs' | 'quiet' | undefined; active: number; total: number; activeJobs: number; totalJobs: number; objectives: number; prompts: number; pinned: PinnedSummary | undefined; composerHeight: SharedValue<number>; keyboardOffset: number;
   bubbleRow: SharedValue<LayoutRectangle | null>;
-  onAgents: () => void; onObjectives: () => void; onPrompts: () => void; onPinned: () => void;
+  onAgents: () => void; onJobs: () => void; onObjectives: () => void; onPrompts: () => void; onPinned: () => void;
 };
-const Floating = memo(function Floating({ tone, count, objectives, prompts, pinned, composerHeight, keyboardOffset, bubbleRow, onAgents, onObjectives, onPrompts, onPinned }: FloatingProps) {
+const Floating = memo(function Floating({ tone, active, total, activeJobs, totalJobs, objectives, prompts, pinned, composerHeight, keyboardOffset, bubbleRow, onAgents, onJobs, onObjectives, onPrompts, onPinned }: FloatingProps) {
   const styles = useStyles(makeStyles);
   const theme = useTheme();
-  const { width, height } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   const { header } = useScreenInsets();
   const saved = usePrefs().prefs.agentBubble;
   const plays = useMotionPlays();
   const keyboard = useReanimatedKeyboardAnimation();
-  const hasAgents = tone !== undefined, hasObjectives = objectives > 0, hasPrompts = prompts >= MIN_PROMPTS;
-  const drawn = hasAgents || hasObjectives || hasPrompts || pinned !== undefined;
+  const hasAgents = tone !== undefined, hasJobs = totalJobs > 0, hasObjectives = objectives > 0, hasPrompts = prompts >= MIN_PROMPTS;
+  const drawn = hasAgents || hasJobs || hasObjectives || hasPrompts || pinned !== undefined;
   const pinnedWorking = (pinned?.tasks?.in_progress ?? 0) > 0;
   const pinnedWaiting = (pinned?.waiting ?? 0) > 0;
-  const otherPills = Number(hasAgents) + Number(hasObjectives) + Number(hasPrompts);
-  const pinnedMaxWidth = width - 2 * space.md - otherPills * (HEIGHT + BUBBLE_GAP);
+  const otherPills = Number(hasAgents) + Number(hasJobs) + Number(hasObjectives) + Number(hasPrompts);
+  const activeWidth = (count: number) => count > 0 ? space.xs + String(count).length * font.meta * DIGIT_WIDTH * fontScale : 0;
+  const pinnedMaxWidth = width - 2 * space.md - otherPills * (HEIGHT + BUBBLE_GAP) - activeWidth(active) - activeWidth(activeJobs);
   const bannerHeight = useConnectionBannerHeight();
   const bannerClearance = bannerHeight > 0 ? bannerHeight + space.sm : 0;
   const ink = tone === 'working' ? theme.working : tone === 'needs' ? theme.needs : theme.textSecondary;
@@ -137,7 +142,7 @@ const Floating = memo(function Floating({ tone, count, objectives, prompts, pinn
         dy.set(plays ? withSpring(0, sheetSpring) : 0);
         scheduleOnRN(keep, next);
       });
-    return { agents: drag('agent-bubble drag'), objectives: drag('objective-bubble drag'), prompts: drag('prompt-bubble drag'), pinned: drag('pinned-bubble drag') };
+    return { agents: drag('agent-bubble drag'), jobs: drag('job-bubble drag'), objectives: drag('objective-bubble drag'), prompts: drag('prompt-bubble drag'), pinned: drag('pinned-bubble drag') };
   }, [start, dx, dy, anchor, frame, plays]);
   // Reads the lines itself: a mapper subscribes to the shared values in its own closure, not in a worklet it calls.
   const place = useAnimatedStyle(() => ({
@@ -150,19 +155,26 @@ const Floating = memo(function Floating({ tone, count, objectives, prompts, pinn
     width, height, header, bannerClearance, keyboardHeight: keyboard.height.get(), keyboardProgress: keyboard.progress.get(), keyboardOffset,
     composerHeight: composerHeight.get(),
   }, blockWidth.get()) : null, row => { bubbleRow.set(row); });
-  const agentsLabel = tone === 'working' ? `Agents, ${count} working` : tone === 'needs' ? `Agents, ${count} waiting for you` : `Agents, ${count}`;
-  // Bubbles there when the chat opens are simply there, later ones grow in, and leaving the chat
-  // takes them along without shrinking. The config wraps one view: given several children, it
-  // would wrap each and skip a single bubble's exit too.
-  // The agents bubble keeps the corner; the objectives bubble sits on its inner side.
+  const agentsLabel = tone === 'working' ? `Agents, ${active} working of ${total}` : tone === 'needs' ? `Agents, ${active} waiting for you of ${total}` : `Agents, ${total}`;
+  const jobsLabel = activeJobs ? `Jobs, ${activeJobs} active of ${totalJobs}` : `Jobs, ${totalJobs}`;
+  const jobsInk = activeJobs ? theme.working : theme.textSecondary;
   return <LayoutAnimationConfig skipEntering skipExiting><View pointerEvents="box-none" style={styles.layer}>
     <Animated.View testID="agent-bubbles" pointerEvents="box-none" style={[styles.block, rightSide(saved) && styles.fromRight, place]} onLayout={event => { blockWidth.set(event.nativeEvent.layout.width); }}>
       {hasAgents && <Bubble id="agent-bubble" label={agentsLabel} drag={drags.agents} plays={plays} onOpen={onAgents}
         over={<>
           {tone === 'working' && <Orbit id="agent-pill" color={theme.working} />}
-          {bubbleCount(styles, theme, 'agent-bubble-count', count, tone === 'working' ? theme.working : undefined)}
+          {bubbleCount(styles, theme, 'agent-bubble-count', total)}
         </>}>
         <Icon name="bot" size={GLYPH} color={ink} />
+        {active > 0 && <Text testID="agent-bubble-active" style={[styles.segmentText, { color: ink }]}>{active}</Text>}
+      </Bubble>}
+      {hasJobs && <Bubble id="job-bubble" label={jobsLabel} drag={drags.jobs} plays={plays} onOpen={onJobs}
+        over={<>
+          {activeJobs > 0 && <Orbit id="job-pill" color={theme.working} />}
+          {bubbleCount(styles, theme, 'job-bubble-count', totalJobs)}
+        </>}>
+        <Icon name="listEnd" size={GLYPH} color={jobsInk} />
+        {activeJobs > 0 && <Text testID="job-bubble-active" style={[styles.segmentText, { color: jobsInk }]}>{activeJobs}</Text>}
       </Bubble>}
       {hasObjectives && <Bubble id="objective-bubble" label={`Objectives, ${objectives}`} drag={drags.objectives} plays={plays} onOpen={onObjectives}
         over={objectives > 1 && bubbleCount(styles, theme, 'objective-bubble-count', objectives)}>
@@ -249,9 +261,9 @@ const AnimatedPath = Animated.createAnimatedComponent(Path);
  * working color travels clockwise round the pill's edge every `ORBIT_MS`, drawn on the UI thread
  * from the shared clock. Reduce Motion, a covered screen or a paused clock leave the edge dark.
  */
-function bubbleCount(styles: ReturnType<typeof makeStyles>, theme: ThemeTokens, testID: string, count: number, color?: string) {
+function bubbleCount(styles: ReturnType<typeof makeStyles>, theme: ThemeTokens, testID: string, count: number) {
   return <View testID={testID} style={[styles.count, styles.quiet, { borderColor: theme.bg }]}>
-    <Text style={[styles.countText, styles.quietText, color !== undefined && { color }]}>{count}</Text>
+    <Text style={[styles.countText, styles.quietText]}>{count}</Text>
   </View>;
 }
 
@@ -277,7 +289,7 @@ const makeStyles = (theme: ThemeTokens) => StyleSheet.create({
   block: { position: 'absolute', left: 0, top: 0, flexDirection: 'row', gap: BUBBLE_GAP },
   fromRight: { flexDirection: 'row-reverse' },
   bubble: { height: HEIGHT, borderRadius: HEIGHT / 2, ...NATIVE_SHADOW.float },
-  face: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: PAD },
+  face: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: PAD },
   // The chat header's count badge, raised gray for objectives.
   count: { position: 'absolute', top: -4, right: -4, minWidth: size.badge, height: size.badge, borderRadius: size.badge / 2, borderWidth: 2, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center' },
   countText: { fontSize: font.badge, fontWeight: '600', fontVariant: ['tabular-nums'] },

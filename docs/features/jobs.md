@@ -11,7 +11,8 @@ Minicode owns one job queue per machine. Local jobs run as leases under `minicod
 - CLI entry points: `backend/server/src/agent_cli/jobs.rs`, `backend/server/src/agent_cli/jobs/{commands,connect,output,remote}.rs`, `backend/server/src/agent_cli/devices.rs`, `backend/crates/core/platform/src/process/{held,relay}.rs`
 - Machine health actions (`machines list`, `machines status`): `backend/crates/workflows/agents/src/machines.rs`
 - Desktop Jobs, Overview Jobs tab, device preview and Machines settings: `desktop/apps/minicode/src/jobs/`, `desktop/apps/minicode/src/session_view/jobs.rs`, `desktop/apps/minicode/src/overview/jobs.rs`, `desktop/apps/minicode/src/jobs/device.rs`, `desktop/apps/minicode/src/settings/machines/jobs.rs`
-- Phone Jobs screen and shared helpers: `packages/core/src/jobs.ts`, `packages/client/src/jobs.ts`, `mobile/minicode-mobile/src/screens/JobsPage.tsx`
+- Phone Jobs screen and shared helpers: `packages/core/src/jobs.ts`, `packages/client/src/jobs.ts`, `mobile/minicode-mobile/src/screens/JobsPage.tsx`, `mobile/minicode-mobile/src/data/jobs.ts`
+- Phone chat jobs pill and sheet: `mobile/minicode-mobile/src/chat/AgentBubble.tsx`, `mobile/minicode-mobile/src/sheets/JobsSheet.tsx`
 - Battery and idle-sleep assertions: `backend/crates/core/platform/src/power.rs`
 
 ## Desktop Jobs
@@ -19,10 +20,16 @@ Minicode owns one job queue per machine. Local jobs run as leases under `minicod
 - Open Jobs in the rail, below Search until you [move it](sessions.md#sub-features), or search for a job in Spotlight. Filter by machine to see its slots and queue. The sidebar is one list without group headers: running jobs first, then waiting jobs in queue order, then finished jobs, newest first. A stopped job has a gray mark.
 - Scroll down to see the daemon's retained finished jobs. The daemon keeps the latest 200 finished jobs per machine once acknowledged and delivered, and keeps pending records until those steps finish. Jobs has no separate archive or retention setting.
 - A conversation's Overview has a Jobs tab when the conversation or its subagents have jobs. It uses the same rows and order as the Jobs page; a row's tooltip also names the subagent that started the job. Select a row to open the Jobs page with that job selected, on the machine that owns it. Finished jobs stay while the daemon still reports them among the machine's 30 most recent.
-- While any of these jobs runs or waits, the Overview pill shows their count with a blue Jobs icon and its running border, as it does for agents.
+- While any of these jobs runs or waits, the Overview pill shows a blue Jobs icon, the active count in blue and the total, such as `2/11`, and its running border, as it does for agents. With none active it shows only the total.
 - The tab includes descendants on the session's machine and remote children whose machines are directly connected. It matches each remote child by machine and session ID. Agent status stays in Agents, and checkout controls remain on the Jobs page.
 - Stop and Unqueue appear on hover or keyboard focus. Unqueue sends a stop request even if the job starts while the request is in flight. The daemon's result determines whether the job was removed from the queue, is stopping, or already finished.
 - Job details link to the source session and use its usual Copy session ID action. The inspector shows the machine, job timing, folder, and available outcome, lock, and commit information. Captured local and remote output can be searched or copied. Jobs without captured local output point to the source session or terminal.
+
+## Phone chat jobs
+
+- A chat whose session or subagents have jobs floats a Jobs pill beside its Agents pill. The corner badge is the total in gray. While jobs run or wait, the icon turns blue with the active count beside it. The Agents pill counts the same way.
+- Tap the pill for the jobs sheet: the same jobs and order as the desktop Overview tab, each with its status and the subagent that started it. Tap a row to open the job's page, which has Stop.
+- Jobs of remote subagents appear when their machine is paired with the phone.
 
 ## Rules and limits
 

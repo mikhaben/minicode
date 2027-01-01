@@ -7,11 +7,11 @@ const agent = (id: string, updatedAt: number, status: Status = 'idle', needsInpu
 
 // The desktop's Overview pill. Defects: finished or waiting agents counted as working, the waiting
 // count shown while one works, a pill with no number when nothing works, or a pill without agents.
-test('the pill counts working agents, else those waiting on the user, else all of them', () => {
+test('the pill counts working agents, else those waiting on the user, out of all of them', () => {
   const done = Array.from({ length: 4 }, (_, index) => agent(`done-${index}`, index));
-  expect(agentsPill([...done, agent('ask', 9, 'idle', true), agent('a', 10, 'running'), agent('b', 11, 'running')])).toEqual({ tone: 'working', count: 2 });
-  expect(agentsPill([...done, agent('ask', 9, 'idle', true), agent('ask-2', 9, 'running', true)])).toEqual({ tone: 'needs', count: 2 });
-  expect(agentsPill(done)).toEqual({ tone: 'quiet', count: 4 });
+  expect(agentsPill([...done, agent('ask', 9, 'idle', true), agent('a', 10, 'running'), agent('b', 11, 'running')])).toEqual({ tone: 'working', active: 2, total: 7 });
+  expect(agentsPill([...done, agent('ask', 9, 'idle', true), agent('ask-2', 9, 'running', true)])).toEqual({ tone: 'needs', active: 2, total: 6 });
+  expect(agentsPill(done)).toEqual({ tone: 'quiet', active: 0, total: 4 });
   expect(agentsPill([])).toBeUndefined();
 });
 
@@ -19,18 +19,18 @@ test('the pill counts working agents, else those waiting on the user, else all o
 // counts as working, one whose own subagent runs doesn't, or a pending interaction does.
 test("background commands, background subagents and sending children count as working once while waiting agents keep needs tone", () => {
   const agents = { ...agent('task', 1), backgroundTasks: 2, backgroundAgents: 1 };
-  expect(agentsPill([agents])).toEqual({ tone: 'working', count: 1 });
-  expect(agentsPill([{ ...agents, backgroundAgents: 0 }])).toEqual({ tone: 'working', count: 1 });
-  expect(agentsPill([{ ...agents, needsInput: true }])).toEqual({ tone: 'needs', count: 1 });
+  expect(agentsPill([agents])).toEqual({ tone: 'working', active: 1, total: 1 });
+  expect(agentsPill([{ ...agents, backgroundAgents: 0 }])).toEqual({ tone: 'working', active: 1, total: 1 });
+  expect(agentsPill([{ ...agents, needsInput: true }])).toEqual({ tone: 'needs', active: 1, total: 1 });
   expect(agentsPill([
     agent('run-0', 1, 'running'),
     agent('run-0', 1, 'running'),
     ...Array.from({ length: 7 }, (_, i) => ({ ...agent(`bg-${i}`, i + 2), backgroundTasks: 1 })),
-  ])).toEqual({ tone: 'working', count: 8 });
+  ])).toEqual({ tone: 'working', active: 8, total: 8 });
   expect(agentsPill([
     { ...agent('bg-0', 1), backgroundTasks: 0 },
     { ...agent('bg-1', 2), backgroundTasks: 0 },
-  ])).toEqual({ tone: 'quiet', count: 2 });
+  ])).toEqual({ tone: 'quiet', active: 0, total: 2 });
 });
 
 test('crewOf counts distinct running native agents, excludes waiting ones, and preserves unlinked tool runs', () => {
@@ -68,28 +68,28 @@ test('crewOf counts distinct running native agents, excludes waiting ones, and p
   });
 
   const twoRunningIdleParent = builtinRunsOf(session('idle', [native('na-1'), native('na-2')]));
-  expect(agentsPill(crewOf([], twoRunningIdleParent))).toEqual({ tone: 'working', count: 2 });
+  expect(agentsPill(crewOf([], twoRunningIdleParent))).toEqual({ tone: 'working', active: 2, total: 2 });
 
   const oneRunningOneApproval = builtinRunsOf(session('running', [
     native('na-1'),
     native('na-2', { interactions: [{ requestId: 'req-1', executionId: 'exec-na-2', kind: 'approval', title: 'Run shell' }] }),
   ]));
-  expect(agentsPill(crewOf([], oneRunningOneApproval))).toEqual({ tone: 'working', count: 1 });
+  expect(agentsPill(crewOf([], oneRunningOneApproval))).toEqual({ tone: 'working', active: 1, total: 2 });
 
   const onlyWaiting = builtinRunsOf(session('running', [
     native('na-2', { interactions: [{ requestId: 'req-1', executionId: 'exec-na-2', kind: 'approval', title: 'Run shell' }] }),
   ]));
-  expect(agentsPill(crewOf([], onlyWaiting))).toEqual({ tone: 'needs', count: 1 });
+  expect(agentsPill(crewOf([], onlyWaiting))).toEqual({ tone: 'needs', active: 1, total: 1 });
 
   const waitingStateOnly = builtinRunsOf(session('running', [
     native('na-3', { execution: { id: 'exec-3', state: 'waiting', startedAt: 10 } }),
   ]));
-  expect(agentsPill(crewOf([], waitingStateOnly))).toEqual({ tone: 'needs', count: 1 });
+  expect(agentsPill(crewOf([], waitingStateOnly))).toEqual({ tone: 'needs', active: 1, total: 1 });
 
   const unlinkedToolOnly = builtinRunsOf(session('running', [], [
     { id: 't2', role: 'tool', callId: 'call-2', kind: 'task', title: 'Task: audit', status: 'in_progress' },
   ]));
-  expect(agentsPill(crewOf([], unlinkedToolOnly))).toEqual({ tone: 'working', count: 2 });
+  expect(agentsPill(crewOf([], unlinkedToolOnly))).toEqual({ tone: 'working', active: 2, total: 2 });
 });
 
 // The desktop's glass_pill.rs tests. Defects: the light shows outside its 55-90 % window, peaks

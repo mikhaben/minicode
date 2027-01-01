@@ -9,7 +9,7 @@ import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-han
 import { Gesture, type PanGesture, type TapGesture } from 'react-native-gesture-handler';
 import type { HostDataSource, HostStatus, SubscriptionHandlers } from '@minicode/host';
 import { createManualScheduler, createMockHost } from '@minicode/host/mock';
-import type { AgentMessage, Block, HostSession, WatchedSession } from '@minicode/protocol';
+import type { AgentMessage, Block, HostSession, Job, JobsActiveState, WatchedSession } from '@minicode/protocol';
 import { CONNECTING_SHOWN_AFTER_MS, harnessAccess, type SessionRow } from '@minicode/core';
 import App from '../../App';
 import { navigationRef } from '../app/AppNavigator';
@@ -404,7 +404,7 @@ test("a parent's chat floats its agents, whose tap opens the agents sheet and wh
   const world = await launchChat({}, { scenario: 'agents' });
   await world.openChat('agent-parent', ATLAS);
   await settle(world.scheduler);
-  expect(screen.getByTestId('agent-bubble').props.accessibilityLabel).toBe('Agents, 1 working');
+  expect(screen.getByTestId('agent-bubble').props.accessibilityLabel).toBe('Agents, 1 working of 3');
   await act(async () => { fireGestureHandler<TapGesture>(getByGestureTestId('agent-bubble tap')); });
   await presentSheets(); await settle(world.scheduler);
   expect(screen.getByTestId('agents-sheet')).toBeTruthy();
@@ -426,6 +426,27 @@ test("a parent's chat floats its agents, whose tap opens the agents sheet and wh
   expect(prefsSnapshot().prefs.agentBubble).toBe('bottom-right');
 });
 
+test("a chat's jobs bubble opens its jobs sheet, whose row closes it and opens that job", async () => {
+  const world = await launchChat({}, { scenario: 'agents' });
+  const subscribe = world.source.subscribe.bind(world.source);
+  const job: Job = { id: 'job-gate', seq: 1, role: 'local', app: 'minicode', cwd: '/work/atlas', title: 'Full gate', sessionId: 'agent-parent', status: 'running', createdAt: 1, updatedAt: 1 };
+  const jobs: JobsActiveState = { slots: 2, paused: false, running: [job], queued: [], recent: [], otherAppsRunning: 0, otherAppsQueued: 0, updateReserved: false, acceptRemote: false, battery: { kind: 'none' }, remoteMachines: [] };
+  world.source.subscribe = ((topic, params, handlers, options) => {
+    if (topic !== 'jobs.active') return subscribe(topic, params, handlers, options);
+    queueMicrotask(() => (handlers as SubscriptionHandlers<'jobs.active'>).snapshot(jobs, '1'));
+    return { close() {}, restart() {}, input() {} };
+  }) as HostDataSource['subscribe'];
+  await world.openChat('agent-parent', ATLAS);
+  await settle(world.scheduler);
+  expect(screen.getByTestId('job-bubble').props.accessibilityLabel).toBe('Jobs, 1 active of 1');
+  await act(async () => { fireGestureHandler<TapGesture>(getByGestureTestId('job-bubble tap')); });
+  await presentSheets(); await settle(world.scheduler);
+  await fireEvent.press(within(screen.getByTestId('jobs-sheet')).getByRole('button', { name: 'Full gate, Running' }));
+  await presentSheets(); await settle(world.scheduler);
+  expect(screen.queryByTestId('jobs-sheet')).toBeNull();
+  expect(navigationRef.getCurrentRoute()).toMatchObject({ name: 'JobDetail', params: { machine: DEMO, jobId: 'job-gate' } });
+});
+
 test('a working task pill stays interactive beside the working agent and message pills', async () => {
   const dimensions = { window: Dimensions.get('window'), screen: Dimensions.get('screen') };
   const appState = AppState.currentState;
@@ -445,7 +466,7 @@ test('a working task pill stays interactive beside the working agent and message
     });
     const world = await launchChat({ 'agent-parent': parent }, { scenario: 'agents' });
     await world.openChat('agent-parent', ATLAS);
-    expect(screen.getByRole('button', { name: 'Agents, 1 working' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Agents, 1 working of 3' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Your messages, 2' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Tasks, 1 total, 1 in progress' })).toBeOnTheScreen();
     for (const [id, width] of [['agent-pill', 44], ['pinned-pill', 100]] as const) {
@@ -476,7 +497,7 @@ test("an agent's update that changes nothing the bubble draws leaves its gesture
   await act(async () => { await world.source.call('sessions.update', { projectId: ATLAS, sessionId: 'agent-token-fixer', title: 'Token mender' }); });
   await settle(world.scheduler);
   expect(screen.getByRole('button', { name: 'Token mender, Done' })).toBeTruthy();
-  expect(screen.getByTestId('agent-bubble').props.accessibilityLabel).toBe('Agents, 1 working');
+  expect(screen.getByTestId('agent-bubble').props.accessibilityLabel).toBe('Agents, 1 working of 3');
   expect(pans).not.toHaveBeenCalled();
 });
 
@@ -487,7 +508,7 @@ test('with no workers the pill stays and counts the agent waiting on the owner, 
   await world.source.call('sessions.cancel', { sessionId: 'agent-test-writer' });
   await world.openChat('agent-parent', ATLAS);
   await settle(world.scheduler);
-  expect(screen.getByTestId('agent-bubble').props.accessibilityLabel).toBe('Agents, 1 waiting for you');
+  expect(screen.getByTestId('agent-bubble').props.accessibilityLabel).toBe('Agents, 1 waiting for you of 3');
   expect(screen.getByRole('button', { name: 'Docs updater, Waiting for approval…' })).toBeTruthy();
   expect(screen.getAllByRole('button', { name: 'Allow' }).length).toBeGreaterThan(0);
   await fireEvent.press(screen.getByRole('button', { name: 'Token fixer, Done' }));
@@ -506,7 +527,7 @@ test("a harness's own run floats in the bubble and sits in its turn, and its row
   });
   const world = await launchChat({ 'session-2': session });
   await world.openChat('session-2');
-  expect(screen.getByTestId('agent-bubble').props.accessibilityLabel).toBe('Agents, 1 working');
+  expect(screen.getByTestId('agent-bubble').props.accessibilityLabel).toBe('Agents, 1 working of 1');
   await fireEvent.press(within(screen.getByTestId('agents:0')).getByRole('button', { name: 'Trace ticket refresh paths, Reading file…' }));
   await settle(world.scheduler);
   expect(navigationRef.getCurrentRoute()).toMatchObject({ name: 'Run', params: { sessionId: 'session-2', runId: 'run-trace' } });

@@ -23,7 +23,7 @@ function Probe() {
   const composer = useSharedValue(0);
   const row = useSharedValue<LayoutRectangle | null>(null);
   useEffect(() => { published = row; });
-  return <AgentBubble machineKey={DEMO} sessionId="agent-parent" composerHeight={composer} keyboardOffset={0} bubbleRow={row} onAgents={() => {}} onObjectives={() => {}} onPrompts={() => {}} onPinned={() => {}} />;
+  return <AgentBubble machineKey={DEMO} sessionId="agent-parent" composerHeight={composer} keyboardOffset={0} bubbleRow={row} onAgents={() => {}} onJobs={() => {}} onObjectives={() => {}} onPrompts={() => {}} onPinned={() => {}} />;
 }
 
 const CHAT_SCREEN = { isFocused: () => true, addListener: () => () => {} } as unknown as ContextType<typeof NavigationContext>;
@@ -73,40 +73,41 @@ test('settled archived children leave the crew', async () => {
 
 const theme = deriveTheme(DEFAULT_APPEARANCE);
 const ink = () => within(screen.getByTestId('agent-bubble-count')).getByText(/^\d+$/);
+const active = () => screen.getByTestId('agent-bubble-active');
 
 // The desktop's Overview pill (overview_button, glass_pill). Defects: the pill keeps mascots or the
 // blue past-three badge, counts finished agents as working, leaves the working ink or the orbit
 // light on an idle pill, or lights it while nothing works.
-test.each([0, 1, 3, 5])('%i working agents draw the Bot glyph with their count in the corner counter the messages bubble uses, blue with the orbit light while working', async count => {
+test.each([0, 1, 3, 5])('%i working agents draw the Bot glyph with every agent in the gray corner counter, and the working ones in blue beside it with the orbit light', async count => {
   await show(count);
   expect(screen.queryByTestId(/^agent-bubble-mascot:/, { includeHiddenElements: true })).toBeNull();
-  expect(within(screen.getByTestId('agent-bubble')).getAllByText(/^\d+$/)).toEqual([ink()]);
   expect(StyleSheet.flatten(screen.getByTestId('agent-bubble-count').props.style)).toMatchObject({ position: 'absolute', top: -4, right: -4, backgroundColor: theme.surfaceRaise });
+  expect(ink()).toHaveTextContent(String(count + 7));
+  expect(ink()).toHaveStyle({ color: theme.textSecondary });
   if (!count) {
     expect(screen.getByTestId('agent-bubble').props.accessibilityLabel).toBe('Agents, 7');
-    expect(ink()).toHaveTextContent('7');
-    expect(ink()).toHaveStyle({ color: theme.textSecondary });
+    expect(screen.queryByTestId('agent-bubble-active')).toBeNull();
     expect(screen.queryByTestId('agent-pill-orbit')).toBeNull();
     return;
   }
-  expect(screen.getByTestId('agent-bubble').props.accessibilityLabel).toBe(`Agents, ${count} working`);
-  expect(ink()).toHaveTextContent(String(count));
-  expect(ink()).toHaveStyle({ color: theme.working });
+  expect(screen.getByTestId('agent-bubble').props.accessibilityLabel).toBe(`Agents, ${count} working of ${count + 7}`);
+  expect(active()).toHaveTextContent(String(count));
+  expect(active()).toHaveStyle({ color: theme.working });
   const orbit = screen.getByTestId('agent-pill-orbit');
   await fireEvent(orbit, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 60, height: 44 } } });
   expect(within(orbit).getByTestId('agent-pill-light')).toBeOnTheScreen();
 });
 
 // Defects: an agent waiting on the user is counted in the quiet ink, or outranks a working one.
-test('with none working, agents waiting on the user count in the normal counter ink, and a working one turns it blue', async () => {
+test('with none working, agents waiting on the user count beside the glyph, and a working one turns it blue', async () => {
   const world = await show(0, 2);
-  expect(screen.getByTestId('agent-bubble').props.accessibilityLabel).toBe('Agents, 2 waiting for you');
-  expect(ink()).toHaveTextContent('2');
-  expect(ink()).toHaveStyle({ color: theme.textSecondary });
+  expect(screen.getByTestId('agent-bubble').props.accessibilityLabel).toBe('Agents, 2 waiting for you of 7');
+  expect(active()).toHaveTextContent('2');
+  expect(active()).toHaveStyle({ color: theme.needs });
   await act(async () => world.publish(1, 0, false, 2));
   await settle(world.scheduler);
-  expect(ink()).toHaveTextContent('1');
-  expect(ink()).toHaveStyle({ color: theme.working });
+  expect(active()).toHaveTextContent('1');
+  expect(active()).toHaveStyle({ color: theme.working });
 });
 
 // Defect: a finished worker keeps its count or the orbit light.
@@ -114,7 +115,7 @@ test('finishing workers drop the count and the light at once', async () => {
   const world = await show(5);
   await act(async () => world.publish(1, 20));
   await settle(world.scheduler);
-  expect(screen.getByTestId('agent-bubble').props.accessibilityLabel).toBe('Agents, 1 working');
+  expect(screen.getByTestId('agent-bubble').props.accessibilityLabel).toBe('Agents, 1 working of 8');
   await act(async () => world.publish(0));
   await settle(world.scheduler);
   expect(screen.getByTestId('agent-bubble').props.accessibilityLabel).toBe('Agents, 7');
@@ -128,7 +129,7 @@ test('Reduce Motion leaves the working pill without the light', async () => {
   const orbit = screen.getByTestId('agent-pill-orbit');
   await fireEvent(orbit, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 60, height: 44 } } });
   expect(within(orbit).queryByTestId('agent-pill-light')).toBeNull();
-  expect(ink()).toHaveStyle({ color: theme.working });
+  expect(active()).toHaveStyle({ color: theme.working });
 });
 
 const BASE_OVERLAY_TOP = size.headerRow + space.sm;
@@ -181,7 +182,7 @@ test('a chat without bubbles keeps the banner overlay at the same fixed top Y', 
   function Bare() {
     const composer = useSharedValue(0);
     const row = useSharedValue<LayoutRectangle | null>(null);
-    return <AgentBubble machineKey={DEMO} sessionId="no-such-session" composerHeight={composer} keyboardOffset={0} bubbleRow={row} onAgents={() => {}} onObjectives={() => {}} onPrompts={() => {}} onPinned={() => {}} />;
+    return <AgentBubble machineKey={DEMO} sessionId="no-such-session" composerHeight={composer} keyboardOffset={0} bubbleRow={row} onAgents={() => {}} onJobs={() => {}} onObjectives={() => {}} onPrompts={() => {}} onPinned={() => {}} />;
   }
   await render(<ChatHarness sessionId="no-such-session" projectId="project-atlas"><NavigationContext.Provider value={CHAT_SCREEN}><Bare /><Resyncing /></NavigationContext.Provider><ConnectionBannerOverlay /></ChatHarness>);
   await settle(scheduler);
@@ -204,7 +205,7 @@ test('a chat that draws no bubbles publishes no row, so Clear never steps aside 
     const composer = useSharedValue(0);
     const row = useSharedValue<LayoutRectangle | null>({ x: 0, y: 0, width: 1, height: 1 });
     useEffect(() => { published = row; });
-    return <AgentBubble machineKey={DEMO} sessionId="no-such-session" composerHeight={composer} keyboardOffset={0} bubbleRow={row} onAgents={() => {}} onObjectives={() => {}} onPrompts={() => {}} onPinned={() => {}} />;
+    return <AgentBubble machineKey={DEMO} sessionId="no-such-session" composerHeight={composer} keyboardOffset={0} bubbleRow={row} onAgents={() => {}} onJobs={() => {}} onObjectives={() => {}} onPrompts={() => {}} onPinned={() => {}} />;
   }
   await render(<ChatHarness sessionId="no-such-session" projectId="project-atlas"><NavigationContext.Provider value={CHAT_SCREEN}><Bare /></NavigationContext.Provider></ChatHarness>);
   await settle(scheduler);

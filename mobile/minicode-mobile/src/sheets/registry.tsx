@@ -18,6 +18,7 @@ import { CodeSignInSheet, DeviceSignInSheet, SecretSheet, TokenSheet, type Secre
 import { AccessSheet, type AccessSheetProps } from './AccessSheet';
 import { AttachNotesSheet, AttachSheet, CommandsSheet, commandsCatalog, type AttachNotesProps, type AttachSheetProps, type CommandsSheetProps } from './AttachSheets';
 import { AgentsSheet, type AgentsSheetProps } from './AgentsSheet';
+import { JobsSheet, type JobsSheetProps } from './JobsSheet';
 import { ObjectivesSheet, type ObjectivePick, type ObjectivesSheetProps } from './ObjectivesSheet';
 import { PromptsSheet, type PromptsSheetProps } from './PromptsSheet';
 import { PinnedSheet, type PinnedSheetProps } from './PinnedSheet';
@@ -80,6 +81,7 @@ export type SheetDefs = {
   access: { props: AccessSheetProps; result: AccessMode; data: undefined };
   context: { props: ContextSheetProps; result: undefined; data: Promise<GitBranches> };
   agents: { props: AgentsSheetProps; result: undefined; data: undefined };
+  jobs: { props: JobsSheetProps; result: undefined; data: undefined };
   objectives: { props: ObjectivesSheetProps; result: ObjectivePick; data: undefined };
   prompts: { props: PromptsSheetProps; result: string; data: undefined };
   pinned: { props: PinnedSheetProps; result: undefined; data: undefined };
@@ -145,6 +147,7 @@ export const SHEETS: { [K in keyof SheetDefs]: Entry<K> } = {
   access: { component: AccessSheet },
   context: { component: ContextSheet, prefetch: ({ cwd, machineKey }) => host.call('git.branches', { cwd }, { env: machineKey }) },
   agents: { component: AgentsSheet },
+  jobs: { component: JobsSheet },
   objectives: { component: ObjectivesSheet, config: { sizing: 'scroll' } },
   prompts: { component: PromptsSheet, config: { sizing: 'scroll' } },
   pinned: { component: PinnedSheet, config: { sizing: 'dynamic-scroll' } },

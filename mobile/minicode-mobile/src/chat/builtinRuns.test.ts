@@ -21,9 +21,9 @@ const blocks = [ask('u1', 1000), run('stale', 'in_progress'), ask('u2', 2000), r
 // quiet while a run works.
 test("the pill counts the harness's runs with the session's agents, working only while they run", () => {
   const child = { id: 'agent', status: 'idle' as const, needsInput: false, createdAt: 1500, updatedAt: 1500 };
-  expect(agentsPill(crewOf([child], builtinRunsOf(session(blocks, true))))).toEqual({ tone: 'working', count: 1 });
+  expect(agentsPill(crewOf([child], builtinRunsOf(session(blocks, true))))).toEqual({ tone: 'working', active: 1, total: crewOf([child], builtinRunsOf(session(blocks, true))).length });
   const idle = crewOf([child], builtinRunsOf(session(blocks, false)));
-  expect(agentsPill(idle)).toEqual({ tone: 'quiet', count: idle.length });
+  expect(agentsPill(idle)).toEqual({ tone: 'quiet', active: 0, total: idle.length });
   expect(idle.map(row => row.id)).toContain('run:done');
 });
 
