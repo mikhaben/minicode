@@ -2968,6 +2968,13 @@
             "null"
           ]
         },
+        "localHostName": {
+          "description": "The machine's Bonjour name, one lowercase DNS label ending in `.local`, which other\nmachines on its network resolve; absent on a machine without one.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "name": {
           "description": "The name `backend.identity.set` gave this machine; absent until one is set.",
           "type": [

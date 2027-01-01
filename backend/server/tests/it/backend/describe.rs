@@ -48,6 +48,10 @@ async fn describes_this_daemon_to_the_socket_and_the_webview() {
         description.host_name,
         rustix::system::uname().nodename().to_string_lossy()
     );
+    assert_eq!(
+        description.local_host_name,
+        minicode_platform::local_host_name()
+    );
     assert_eq!(Path::new(&description.home_dir), daemon.sandbox().home());
     assert_eq!(
         Path::new(&description.default_cwd),

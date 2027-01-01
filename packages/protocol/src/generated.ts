@@ -1417,6 +1417,11 @@ export type BackendDescription = {
    */
   "icon"?: (string | null);
   /**
+   * The machine's Bonjour name, one lowercase DNS label ending in `.local`, which other
+   * machines on its network resolve; absent on a machine without one.
+   */
+  "localHostName"?: (string | null);
+  /**
    * The name `backend.identity.set` gave this machine; absent until one is set.
    */
   "name"?: (string | null);
