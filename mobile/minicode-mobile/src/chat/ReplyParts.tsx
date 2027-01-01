@@ -25,7 +25,7 @@ export const TasksPart = memo(function TasksPart({ block }: { block: Known<'task
   const items = taskListItems(block);
   return <View accessibilityLabel="Task progress" style={styles.card}>
     <View style={styles.header}>
-      <Icon name="listEnd" size={16} color={theme.textTertiary} />
+      <Icon name="checkList" size={16} color={theme.textTertiary} />
       <Text style={styles.title}>Tasks</Text>
       <Text style={styles.meta}>{taskListProgressLabel(items)}</Text>
     </View>

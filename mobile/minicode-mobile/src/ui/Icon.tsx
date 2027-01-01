@@ -54,6 +54,7 @@ import SparklesIcon from '@hugeicons/core-free-icons/SparklesIcon';
 import Wrench01Icon from '@hugeicons/core-free-icons/Wrench01Icon';
 import BotIcon from '@hugeicons/core-free-icons/BotIcon';
 import FileAddIcon from '@hugeicons/core-free-icons/FileAddIcon';
+import CheckListIcon from '@hugeicons/core-free-icons/CheckListIcon';
 import ListEndIcon from '@hugeicons/core-free-icons/ListEndIcon';
 import CornerDownRightIcon from '@hugeicons/core-free-icons/CornerDownRightIcon';
 import PreferenceHorizontalIcon from '@hugeicons/core-free-icons/PreferenceHorizontalIcon';
@@ -188,6 +189,7 @@ const glyphs = {
   bot: BotIcon,
   fileEdit: FileAddIcon,
   listEnd: ListEndIcon,
+  checkList: CheckListIcon,
   steer: CornerDownRightIcon,
   sliders: PreferenceHorizontalIcon,
   undo: UndoIcon,

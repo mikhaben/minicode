@@ -452,7 +452,7 @@ function Pill({ onPinned }: { onPinned: () => void }) {
     onAgents={() => {}} onJobs={() => {}} onObjectives={() => {}} onPrompts={() => {}} onPinned={onPinned} />;
 }
 
-test('the pill shows working and completed counts over all tasks, alongside waiting pins', async () => {
+test('the pill shows finished tasks and the total in its badge, alongside waiting pins', async () => {
   const scheduler = createManualScheduler();
   const tasks: TaskItem[] = [
     { status: 'in_progress', text: 'Apply fix' },
@@ -465,13 +465,9 @@ test('the pill shows working and completed counts over all tasks, alongside wait
   const opened = jest.fn();
   await render(<ChatHarness sessionId={SESSION}><Pill onPinned={opened} /></ChatHarness>);
   await settle(scheduler);
-  const total = within(screen.getByTestId('pinned-bubble-total'));
-  expect(total.getByText('/')).toBeOnTheScreen();
-  expect(total.getByText('12')).toBeOnTheScreen();
+  expect(within(screen.getByTestId('pinned-bubble-count')).getByText('12')).toBeOnTheScreen();
+  expect(screen.getByTestId('pinned-bubble-finished')).toHaveTextContent('3');
   const pill = screen.getByRole('button', { name: 'Tasks, 12 total, 1 in progress, 3 done, 8 to do. Questions, 2 open, 2 waiting for you' });
-  expect(screen.getByTestId('pinned-bubble-working')).toBeTruthy();
-  expect(screen.getByTestId('pinned-bubble-done')).toBeTruthy();
-  expect(screen.queryByTestId('pinned-bubble-cancelled')).toBeNull();
   expect(screen.getByTestId('pinned-bubble-waiting')).toHaveStyle({ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 });
   expect(screen.getByTestId('pinned-bubble-separator')).toBeOnTheScreen();
   const orbit = screen.getByTestId('pinned-pill-orbit');
@@ -484,7 +480,7 @@ test('the pill shows working and completed counts over all tasks, alongside wait
   expect(screen.queryByTestId('pinned-bubble-waiting')).toBeNull();
 });
 
-test('live task changes replace the light, terminal counts, and zero progress on the pill', async () => {
+test('live task changes replace the light, the finished count and the total on the pill', async () => {
   const scheduler = createManualScheduler();
   const working = { status: 'in_progress', text: 'Current step' } as const;
   const pending = { status: 'pending', text: 'Next step' } as const;
@@ -492,31 +488,28 @@ test('live task changes replace the light, terminal counts, and zero progress on
   serveDemo(world.source);
   await render(<ChatHarness sessionId={SESSION}><Pill onPinned={() => {}} /></ChatHarness>);
   await settle(scheduler);
-  const count = (id: string, value: string) => expect(within(screen.getByTestId(`pinned-bubble-${id}`)).getByText(value)).toBeOnTheScreen();
-  count('working', '1');
-  count('pending', '0');
-  count('total', '2');
+  const count = (id: string, value: string) => expect(screen.getByTestId(`pinned-bubble-${id}`)).toHaveTextContent(value);
+  count('finished', '0');
+  count('count', '2');
   expect(screen.getByTestId('pinned-pill-orbit')).toBeOnTheScreen();
 
   await act(async () => world.publishTasks([pending]));
   await settle(scheduler);
-  count('pending', '0');
-  count('total', '1');
+  count('finished', '0');
+  count('count', '1');
   expect(screen.queryByTestId('pinned-pill-orbit')).toBeNull();
-  expect(screen.queryByTestId('pinned-bubble-working')).toBeNull();
 
   await act(async () => world.publishTasks([{ ...working, status: 'completed' }, { ...pending, status: 'cancelled' }]));
   await settle(scheduler);
-  count('done', '1');
-  count('cancelled', '1');
-  count('total', '2');
-  expect(screen.queryByTestId('pinned-bubble-pending')).toBeNull();
+  count('finished', '2');
+  count('count', '2');
   expect(screen.queryByTestId('pinned-pill-orbit')).toBeNull();
 
   await act(async () => { world.publish([SECOND, DONE]); world.publishTasks([]); });
   await settle(scheduler);
   expect(screen.getByRole('button', { name: 'Questions, 1 open, 1 waiting for you' })).toBeOnTheScreen();
-  expect(screen.queryByTestId('pinned-bubble-total')).toBeNull();
+  expect(screen.queryByTestId('pinned-bubble-count')).toBeNull();
+  expect(screen.queryByTestId('pinned-bubble-finished')).toBeNull();
   expect(screen.queryByTestId('pinned-bubble-separator')).toBeNull();
   count('open', '1');
   await act(async () => world.publish([DONE]));

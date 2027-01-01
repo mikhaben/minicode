@@ -16,11 +16,11 @@ import { useSessionSelector } from '../data/sessionStore';
 import { usePinsFeed } from '../features/pins/feed';
 import { useSessionTaskList } from '../features/pins/taskList';
 import { useMotion, useMotionPlays } from '../motion/MotionProvider';
-import { font, motion, radius, sheetSpring, size, space } from '../theme/type';
+import { font, motion, sheetSpring, size, space } from '../theme/type';
 import { useStyles, useTheme } from '../theme/ThemeProvider';
 import { useConnectionBannerHeight } from '../ui/ConnectionBanner';
 import { Frosted } from '../ui/Frosted';
-import { Icon, type IconName } from '../ui/Icon';
+import { Icon } from '../ui/Icon';
 import { useScreenInsets } from '../ui/PageHeader';
 import { agentsPill, anchorPoint, blockTransform, BUBBLE_GAP, BUBBLE_HEIGHT, bubbleFrame, bubbleRowOverDock, crewOf, nearestAnchor, ORBIT_MS, orbitLight, orbitSegments, type BubbleFrame } from './agentBubbleModel';
 import { retainedRunsReader } from './builtinRuns';
@@ -190,6 +190,7 @@ const Floating = memo(function Floating({ tone, active, total, activeJobs, total
           {pinnedWaiting && <View testID="pinned-bubble-waiting" pointerEvents="none" style={[styles.ring, { borderWidth: WAITING_RING_WIDTH, borderColor: theme.needs }]} />}
           {pinnedWorking && <Orbit id="pinned-pill" color={theme.working} inset={pinnedWaiting ? WAITING_RING_WIDTH : 0} />}
           {pinnedWorking && !pinnedWaiting && !plays && <View testID="pinned-bubble-still" pointerEvents="none" style={[styles.ring, { borderColor: theme.working }]} />}
+          {pinned.tasks && bubbleCount(styles, theme, 'pinned-bubble-count', pinned.tasks.total)}
         </>}>
         <PinnedFace pinned={pinned} />
       </Bubble>}
@@ -230,28 +231,18 @@ function PinnedFace({ pinned }: { pinned: PinnedSummary }) {
   const theme = useTheme();
   const tasks = pinned.tasks;
   if (!tasks && !pinned.open) return <Icon name="pin" size={GLYPH} color={theme.textTertiary} />;
-  return <View style={styles.segments}>
+  const openInk = pinned.waiting ? theme.needs : theme.textSecondary;
+  return <>
     {tasks && <>
-      {tasks.in_progress > 0 && <PinnedCount id="working" count={tasks.in_progress} color={theme.working} mark="ring" />}
-      {tasks.completed > 0 && <PinnedCount id="done" count={tasks.completed} color={theme.done} mark="tick" />}
-      {tasks.cancelled > 0 && <PinnedCount id="cancelled" count={tasks.cancelled} color={theme.textTertiary} mark="cancel" />}
-      {tasks.completed === 0 && tasks.cancelled === 0 && <PinnedCount id="pending" count={0} color={theme.textTertiary} mark={tasks.in_progress === 0 ? 'ring' : undefined} />}
-      <View testID="pinned-bubble-total" style={styles.segment}>
-        <Text style={[styles.segmentText, { color: theme.textTertiary }]}>/</Text>
-        <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.segmentText, { color: theme.text }]}>{tasks.total}</Text>
-      </View>
+      <Icon name="checkList" size={GLYPH} color={tasks.in_progress ? theme.working : theme.textSecondary} />
+      <Text testID="pinned-bubble-finished" numberOfLines={1} adjustsFontSizeToFit style={[styles.segmentText, { color: theme.textSecondary }]}>{tasks.completed + tasks.cancelled}</Text>
     </>}
     {tasks && pinned.open > 0 && <View testID="pinned-bubble-separator" style={styles.separator} />}
-    {pinned.open > 0 && <PinnedCount id="open" count={pinned.open} color={pinned.waiting ? theme.needs : theme.textSecondary} mark="pin" />}
-  </View>;
-}
-
-function PinnedCount({ id, count, color, mark }: { id: string; count: number; color: string; mark?: IconName | 'ring' }) {
-  const styles = useStyles(makeStyles);
-  return <View testID={`pinned-bubble-${id}`} style={[styles.segment, !mark && styles.zeroProgress]}>
-    {mark === 'ring' ? <View style={[styles.taskMark, { borderColor: color }]} /> : mark && <Icon name={mark} size={13} color={color} strokeWidth={2} />}
-    <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.segmentText, { color }]}>{count}</Text>
-  </View>;
+    {pinned.open > 0 && <View testID="pinned-bubble-open" style={styles.segment}>
+      <Icon name="pin" size={13} color={openInk} strokeWidth={2} />
+      <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.segmentText, { color: openInk }]}>{pinned.open}</Text>
+    </View>}
+  </>;
 }
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -296,11 +287,8 @@ const makeStyles = (theme: ThemeTokens) => StyleSheet.create({
   quiet: { backgroundColor: theme.surfaceRaise },
   quietText: { color: theme.textSecondary },
   ring: { ...StyleSheet.absoluteFill, borderRadius: HEIGHT / 2, borderWidth: EDGE },
-  pinnedFace: { minWidth: HEIGHT, justifyContent: 'center', paddingHorizontal: space.sm },
-  segments: { flexDirection: 'row', alignItems: 'center', gap: space.xs, flexShrink: 1 },
+  pinnedFace: { minWidth: HEIGHT, justifyContent: 'center' },
   segment: { flexDirection: 'row', alignItems: 'center', gap: space.xs, flexShrink: 1 },
-  zeroProgress: { marginLeft: space.xs },
   segmentText: { fontSize: font.meta, fontWeight: '600', fontVariant: ['tabular-nums'], flexShrink: 1 },
-  taskMark: { width: 11, height: 11, borderRadius: radius.pill, borderWidth: 1.5 },
   separator: { width: StyleSheet.hairlineWidth, height: font.meta, backgroundColor: theme.strokeControl },
 });
