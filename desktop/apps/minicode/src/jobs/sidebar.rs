@@ -7,10 +7,8 @@ use gpui::{
 use minicode_connection::minicode_protocol::jobs::{Job, JobStatus};
 use minicode_connection::minicode_protocol::remote_agents::RemoteAgentLink;
 use minicode_theme::RADIUS_DESKTOP;
-use minicode_ui::a11y::Named;
 use minicode_ui::badge::{Badge, BadgeTone};
 use minicode_ui::controls::section_label;
-use minicode_ui::focus::{Reachable, minicode_outline};
 use minicode_ui::icon::{HugeIcon, Icon};
 use minicode_ui::list::{Row, RowList};
 use minicode_ui::type_scale::{PX_12, PX_13, TypeScaled};
@@ -23,26 +21,18 @@ use super::state::{
 use super::view::JobsView;
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub(super) enum JobGroup {
+pub(super) enum JobPriority {
     Working,
     Waiting,
     Finished,
 }
 
-impl JobGroup {
+impl JobPriority {
     pub(super) fn of(job: &Job) -> Self {
         match job.status {
             JobStatus::Queued => Self::Waiting,
             JobStatus::Ended => Self::Finished,
             _ => Self::Working,
-        }
-    }
-
-    fn label(self) -> &'static str {
-        match self {
-            Self::Working => "Working",
-            Self::Waiting => "Waiting",
-            Self::Finished => "Finished",
         }
     }
 }
@@ -58,7 +48,6 @@ enum JobLocation {
 
 #[derive(Clone, Copy)]
 enum SidebarItem {
-    Group(JobGroup),
     Job(JobLocation),
     Empty,
     Agents,
@@ -166,36 +155,28 @@ impl JobsView {
             .indexed_jobs()
             .filter(|(_, job)| self.scope.shows(job_machine(job)))
         {
-            match JobGroup::of(job) {
-                JobGroup::Working => working.push(entry),
-                JobGroup::Waiting => waiting.push(entry),
-                JobGroup::Finished => finished.push(entry),
+            match JobPriority::of(job) {
+                JobPriority::Working => working.push(entry),
+                JobPriority::Waiting => waiting.push(entry),
+                JobPriority::Finished => finished.push(entry),
             }
         }
         waiting.sort_by_key(|(_, job)| (job.queue_position.unwrap_or(u32::MAX), job.seq));
         finished.sort_by_key(|(_, job)| {
             std::cmp::Reverse((job.ended_at.unwrap_or(job.updated_at), job.seq))
         });
-        let mut rows = Vec::new();
-        for (group, jobs) in [
-            (JobGroup::Working, working),
-            (JobGroup::Waiting, waiting),
-            (JobGroup::Finished, finished),
-        ] {
-            if jobs.is_empty() {
-                continue;
-            }
-            rows.push(sidebar_row(group.label(), SidebarItem::Group(group), 0));
-            if !self.collapsed.contains(&group) {
-                rows.extend(jobs.into_iter().map(|(location, job)| {
-                    sidebar_row(
-                        format!("job:{}", job.id),
-                        SidebarItem::Job(location),
-                        u64::from(self.stop_requests.error(job).is_some()),
-                    )
-                }));
-            }
-        }
+        let mut rows: Vec<_> = working
+            .into_iter()
+            .chain(waiting)
+            .chain(finished)
+            .map(|(location, job)| {
+                sidebar_row(
+                    format!("job:{}", job.id),
+                    SidebarItem::Job(location),
+                    u64::from(self.stop_requests.error(job).is_some()),
+                )
+            })
+            .collect();
         if rows.is_empty() {
             rows.push(sidebar_row("empty", SidebarItem::Empty, 0));
         }
@@ -310,7 +291,6 @@ impl JobsView {
             cx,
         );
         let content = match row.key.item {
-            SidebarItem::Group(group) => Some(self.render_group_header(group, cx)),
             SidebarItem::Job(location) => self
                 .job_at(location)
                 .map(|job| self.render_job_row(job, cx)),
@@ -360,50 +340,6 @@ impl JobsView {
             cx.listener(move |view, _, _, cx| view.stop_job(stop_id.clone(), cx)),
         )
         .into_any_element()
-    }
-
-    fn render_group_header(&self, group: JobGroup, cx: &Context<Self>) -> AnyElement {
-        let look = *theme(cx);
-        let label = group.label();
-        let open = !self.collapsed.contains(&group);
-        let selector = SharedString::from(format!("jobs-group-{}", label.to_lowercase()));
-        div()
-            .id(selector.clone())
-            .debug_selector(move || selector.to_string())
-            .named(
-                gpui::Role::Button,
-                format!("{} {label}", if open { "Collapse" } else { "Expand" }),
-            )
-            .reachable(minicode_outline(&look))
-            .flex()
-            .w_full()
-            .items_center()
-            .gap(px(5.))
-            .px(px(6.))
-            .h(px(28.))
-            .rounded(RADIUS_DESKTOP.sm)
-            .text_step(PX_12)
-            .font_weight(FontWeight::MEDIUM)
-            .text_color(look.text_secondary)
-            .hover(move |style| style.bg(look.fill_subtle))
-            .child(Icon::new(
-                if open {
-                    HugeIcon::ChevronDown
-                } else {
-                    HugeIcon::ChevronRight
-                },
-                px(12.),
-                look.text_tertiary,
-            ))
-            .child(label)
-            .on_click(cx.listener(move |view, _, _, cx| {
-                if !view.collapsed.remove(&group) {
-                    view.collapsed.insert(group);
-                }
-                view.sidebar.dirty = true;
-                cx.notify();
-            }))
-            .into_any_element()
     }
 
     fn render_remote_agent(&self, child: &RemoteAgentLink, cx: &Context<Self>) -> AnyElement {

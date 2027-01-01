@@ -463,6 +463,21 @@ fn capture_jobs_active_and_finished() {
     );
     capture.app().update(|cx| {
         view.update(cx, |view, cx| {
+            let mut state = populated_state();
+            let mut stopped = make_job(
+                "job-stopped",
+                "old painter and engine checks",
+                JobStatus::Ended,
+                JobRole::Local,
+                None,
+                None,
+            );
+            stopped.outcome = Some(JobOutcome::Stopped {
+                by: JobStopBy::User,
+            });
+            stopped.ended_at = Some(stopped.updated_at);
+            state.recent.push(stopped);
+            view.apply_active_state(state, cx);
             view.select_job("job-pass-remote".to_owned(), cx);
             view.log_buffer.append_chunk(0, 0, finished_log.as_bytes());
             let rows = view.log_buffer.rows();

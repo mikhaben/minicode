@@ -514,6 +514,74 @@ fn jobs_sidebar_requests_all_retained_summaries(cx: &mut gpui::TestAppContext) {
 }
 
 #[gpui::test]
+fn the_sidebar_is_one_list_of_running_then_waiting_then_newest_finished_jobs(
+    cx: &mut gpui::TestAppContext,
+) {
+    let fixture = crate::settings::flow_tests::Fixture::new(cx);
+    let (view, cx) = cx.add_window_view(|_, cx| super::JobsView::new(fixture.machine.clone(), cx));
+    cx.simulate_window_resize(
+        cx.window_handle(),
+        gpui::size(gpui::px(1200.), gpui::px(900.)),
+    );
+    crate::settings::flow_tests::until(cx, "initial jobs feeds settle", |cx| {
+        let state = view.read(cx);
+        state.active.is_some() && state.remote_agents_snapshot_seen()
+    });
+    let waiting = |id: &str, position| {
+        let mut job = sample_job(id, JobStatus::Queued, JobRole::Local);
+        job.queue_position = Some(position);
+        job
+    };
+    let finished = |id: &str, ended_at, outcome| {
+        let mut job = sample_job(id, JobStatus::Ended, JobRole::Local);
+        job.ended_at = Some(ended_at);
+        job.outcome = Some(outcome);
+        job
+    };
+    view.update(cx, |view, cx| {
+        let mut state = view.active.clone().expect("settled jobs feed");
+        state.running = vec![sample_job("run", JobStatus::Running, JobRole::Local)];
+        state.queued = vec![waiting("second", 2), waiting("first", 1)];
+        state.recent = vec![
+            finished("failed-old", 10, JobOutcome::Exited { code: 2 }),
+            finished(
+                "stopped-new",
+                30,
+                JobOutcome::Stopped {
+                    by: JobStopBy::User,
+                },
+            ),
+            finished("passed-mid", 20, JobOutcome::Exited { code: 0 }),
+        ];
+        view.history_jobs.clear();
+        view.apply_active_state(state, cx);
+        cx.notify();
+    });
+    cx.run_until_parked();
+
+    let sidebar = cx.debug_bounds("job-sidebar").expect("the jobs list");
+    let mut bottom = sidebar.top() + gpui::px(8.);
+    for id in [
+        "jobs-row-run",
+        "jobs-row-first",
+        "jobs-row-second",
+        "jobs-row-stopped-new",
+        "jobs-row-passed-mid",
+        "jobs-row-failed-old",
+    ] {
+        let row = cx
+            .debug_bounds(id)
+            .unwrap_or_else(|| panic!("{id} is listed"));
+        assert!(
+            (row.top() - bottom).abs() < gpui::px(4.),
+            "{id} starts at {:?}, right below the row before it at {bottom:?}",
+            row.top()
+        );
+        bottom = row.bottom();
+    }
+}
+
+#[gpui::test]
 fn jobs_view_clicks_real_stop_and_discard_buttons_and_hides_stop_on_ended(
     cx: &mut gpui::TestAppContext,
 ) {

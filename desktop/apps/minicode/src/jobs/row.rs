@@ -7,10 +7,12 @@ use minicode_theme::{RADIUS_DESKTOP, Theme};
 use minicode_ui::a11y::Named;
 use minicode_ui::badge::BadgeTone;
 use minicode_ui::focus::{Reachable, minicode_outline};
-use minicode_ui::orb::TaskMark;
 use minicode_ui::tooltip::tooltip;
 use minicode_ui::type_scale::{PX_11, PX_12, PX_13, TypeScaled};
-use minicode_ui::{Orb, OrbState, orb_family, theme};
+use minicode_ui::{
+    Orb, OrbColors, OrbPalette, OrbPaletteMode, OrbState, OrbStatusColors, TaskMark, orb_family,
+    theme,
+};
 
 use super::state::{JobDisplayState, StopRequests, classify_job, queue_removed, stop_label};
 
@@ -54,7 +56,16 @@ fn status_mark(
             orb.state(OrbState::Reconnect).into_any_element()
         }
         JobDisplayState::Passed => orb.task_mark(TaskMark::Completed).into_any_element(),
-        JobDisplayState::Stopped { .. } => orb.state(OrbState::Stopped).into_any_element(),
+        JobDisplayState::Stopped { .. } => {
+            let gray = look.text_secondary.to_rgb();
+            orb.palette(OrbPalette::new(
+                OrbPaletteMode::Tinted,
+                OrbStatusColors::Palette,
+                OrbColors::new(gray, gray, gray),
+            ))
+            .state(OrbState::Stopped)
+            .into_any_element()
+        }
         _ => orb.task_mark(TaskMark::Cancelled).into_any_element(),
     }
 }

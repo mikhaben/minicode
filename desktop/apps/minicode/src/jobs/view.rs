@@ -22,7 +22,7 @@ use minicode_ui::list::Feed;
 use minicode_ui::{AnchorSlot, Field, FieldEvent, FieldKind, Note, NoteTone, theme};
 
 use super::device::DevicePreview;
-use super::sidebar::{JobGroup, Sidebar};
+use super::sidebar::{JobPriority, Sidebar};
 use super::state::{LogBuffer, StopRequests, is_job_machine_offline, job_machine, stop_label};
 use crate::machine::Machine;
 use crate::scope::MachineScope;
@@ -61,7 +61,6 @@ pub struct JobsView {
     pub(super) scope_menu: bool,
     pub(super) scope_anchor: AnchorSlot,
     pub(super) scope_focus: minicode_ui::focus::ButtonFocus,
-    pub(super) collapsed: HashSet<JobGroup>,
     pub(super) confirm_discard_id: Option<String>,
     pub(super) error: Option<String>,
     feeds: Vec<Task<()>>,
@@ -139,7 +138,6 @@ impl JobsView {
             scope_menu: false,
             scope_anchor: AnchorSlot::default(),
             scope_focus: minicode_ui::focus::ButtonFocus::new(cx),
-            collapsed: HashSet::new(),
             confirm_discard_id: None,
             error: None,
             feeds: Vec::new(),
@@ -280,10 +278,9 @@ impl JobsView {
         {
             let ended = job.status == JobStatus::Ended;
             if self.selected_outside_list {
-                let group = JobGroup::of(job);
                 let env = job_machine(job).map(str::to_owned);
                 self.selected_outside_list = false;
-                self.ensure_job_visible(group, env);
+                self.ensure_job_visible(env);
             }
             if ended && !self.selected_was_ended {
                 self.selected_was_ended = true;
@@ -376,10 +373,9 @@ impl JobsView {
         if self.selected_outside_list
             && let Some(job) = self.selected_id.as_deref().and_then(|id| self.find_job(id))
         {
-            let group = JobGroup::of(job);
             let machine = job_machine(job).map(str::to_owned);
             self.selected_outside_list = false;
-            self.ensure_job_visible(group, machine);
+            self.ensure_job_visible(machine);
         } else if self.selected_id.is_none() {
             self.select_first_in_scope(cx);
         }
@@ -429,10 +425,7 @@ impl JobsView {
                     Ok(detail) => {
                         let ended = detail.job.status == JobStatus::Ended;
                         if view.selected_outside_list {
-                            view.ensure_job_visible(
-                                JobGroup::of(&detail.job),
-                                job_machine(&detail.job).map(str::to_owned),
-                            );
+                            view.ensure_job_visible(job_machine(&detail.job).map(str::to_owned));
                             view.sidebar.dirty = true;
                         }
                         if !view.selected_was_ended || ended {
@@ -464,9 +457,8 @@ impl JobsView {
             .find_job(&job_id)
             .or_else(|| self.selected_job().filter(|job| job.id == job_id))
         {
-            let group = JobGroup::of(job);
             let env = job_machine(job).map(str::to_owned);
-            self.ensure_job_visible(group, env);
+            self.ensure_job_visible(env);
         }
         if self.selected_id.as_ref() == Some(&job_id) {
             self.reveal_selected = true;
@@ -602,12 +594,11 @@ impl JobsView {
             .map(|job| self.stop_requests.job(job))
     }
 
-    fn ensure_job_visible(&mut self, group: JobGroup, env: Option<String>) {
+    fn ensure_job_visible(&mut self, env: Option<String>) {
         if !self.scope.shows(env.as_deref()) {
             self.scope = MachineScope::One(env);
             self.sidebar.dirty = true;
         }
-        self.sidebar.dirty |= self.collapsed.remove(&group);
         self.reveal_selected = true;
     }
 
@@ -629,7 +620,7 @@ impl JobsView {
         let first = self
             .all_jobs()
             .filter(|job| self.scope.shows(job_machine(job)))
-            .min_by_key(|job| JobGroup::of(job))
+            .min_by_key(|job| JobPriority::of(job))
             .map(|job| job.id.clone());
         if let Some(id) = first {
             self.select_job(id, cx);
