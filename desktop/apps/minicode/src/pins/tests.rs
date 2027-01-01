@@ -9,12 +9,12 @@ use minicode_connection::minicode_protocol::sessions::{Block, TasksBlock};
 use minicode_ui::settled::click;
 use serde_json::json;
 
-use super::pill::{LIST_MAX_HEIGHT, LIST_MAX_WIDTH, PINS_LIST, PINS_SCROLL, PINS_TOGGLE};
+use super::pill::{
+    LIST_MAX_HEIGHT, LIST_MAX_WIDTH, PINS_ICON, PINS_LIST, PINS_SCROLL, PINS_TOGGLE,
+};
 use super::*;
 use crate::settings::appearance::{Preferences, TASKS_DOCKED, TASKS_FLOATING};
 use crate::task_card::FOLD_COMPLETED;
-
-const ACTIVE_EDGE: &str = "glass-still-edge";
 
 #[derive(Clone, Default)]
 struct Recorder {
@@ -254,7 +254,6 @@ fn pending_only_tasks_show_a_count_and_open_the_list(cx: &mut TestAppContext) {
         pins.set_tasks(Some(&tasks(&["pending", "pending", "pending"])), cx);
     });
     assert!(shown(cx, "pins-progress 0/3"));
-    assert!(!shown(cx, ACTIVE_EDGE));
     click(cx, PINS_TOGGLE);
     assert!(shown(cx, PINS_LIST));
     assert!(shown(cx, "tasks-k1-0"));
@@ -263,14 +262,14 @@ fn pending_only_tasks_show_a_count_and_open_the_list(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn the_active_edge_shows_only_while_a_task_runs_and_never_moves(cx: &mut TestAppContext) {
+fn the_pill_keeps_its_icon_and_stays_still_while_a_task_runs(cx: &mut TestAppContext) {
     let (pins, cx) = mount(cx, TASKS_FLOATING, Recorder::default());
     cx.update(|_, cx| cx.set_reduce_motion(false));
     pins.update(cx, |pins, cx| {
         pins.set_tasks(Some(&tasks(&["completed", "in_progress", "pending"])), cx);
     });
     assert!(shown(cx, "pins-progress 1/3"));
-    assert!(shown(cx, ACTIVE_EDGE));
+    assert!(shown(cx, PINS_ICON));
     assert!(
         !cx.update(|_, cx| minicode_ui::motion::running(cx)),
         "the closed pill keeps the animation clock parked while a task runs"
@@ -283,7 +282,7 @@ fn the_active_edge_shows_only_while_a_task_runs_and_never_moves(cx: &mut TestApp
             pins.set_tasks(Some(&tasks(&statuses)), cx);
         });
         assert!(shown(cx, progress), "{progress} shows");
-        assert!(!shown(cx, ACTIVE_EDGE), "{progress} with nothing running");
+        assert!(shown(cx, PINS_ICON), "{progress} keeps the icon");
     }
 }
 

@@ -6,7 +6,8 @@ use gpui::{
 };
 use minicode_connection::minicode_protocol::sessions::{TaskStatus, TasksBlock};
 use minicode_ui::a11y::Named;
-use minicode_ui::glass_pill::{glass_pill, glass_pill_button, still_edge};
+use minicode_ui::glass_pill::{glass_pill, glass_pill_button};
+use minicode_ui::icon::Icon;
 use minicode_ui::popover::{Align, Anchor, Popover, PopoverOptions, Side};
 use minicode_ui::text::tabular_nums;
 use minicode_ui::theme::theme;
@@ -15,11 +16,13 @@ use minicode_ui::type_scale::TypeScaled;
 
 use super::SessionPins;
 use crate::composer::{BUBBLE_HEIGHT, BUBBLE_PAD, BUBBLE_TEXT, bubble_glass};
+use crate::project_picker::SEGMENT_MARK;
 use crate::settings::appearance::{TasksPlacement, tasks_placement};
-use crate::task_card::{TASKS_TITLE, floating_task_rows};
+use crate::task_card::{TASKS_ICON, TASKS_TITLE, floating_task_rows};
 
 pub const PINS_PILL: &str = "pins-pill";
 pub const PINS_TOGGLE: &str = "pins-toggle";
+pub const PINS_ICON: &str = "pins-icon";
 pub const PINS_LIST: &str = "pins-list";
 pub const PINS_SCROLL: &str = "pins-scroll";
 pub const LIST_MAX_WIDTH: f32 = 408.;
@@ -182,7 +185,6 @@ impl SessionPins {
             return div().into_any_element();
         };
         let label = pill_label(tasks);
-        let busy = tasks.in_progress > 0;
         let button = glass_pill_button(PINS_TOGGLE, true, cx)
             .debug_selector(|| PINS_TOGGLE.to_owned())
             .named(Role::Button, label.clone())
@@ -194,6 +196,20 @@ impl SessionPins {
                 button.bg(theme.fill_selected).text_color(theme.text)
             })
             .on_click(cx.listener(move |pins, _, _, cx| pins.set_pill_open(!open, cx)))
+            .child(
+                div()
+                    .debug_selector(|| PINS_ICON.to_owned())
+                    .flex_none()
+                    .child(Icon::new(
+                        TASKS_ICON,
+                        px(SEGMENT_MARK),
+                        if open {
+                            theme.text
+                        } else {
+                            theme.text_tertiary
+                        },
+                    )),
+            )
             .child(progress(tasks));
         let list = open.then(|| {
             let focus = self
@@ -284,7 +300,6 @@ impl SessionPins {
         };
         shell
             .debug_selector(|| PINS_PILL.to_owned())
-            .when(busy, |pill| pill.child(still_edge()))
             .child(self.pill_anchor.probe())
             .children(list)
             .into_any_element()

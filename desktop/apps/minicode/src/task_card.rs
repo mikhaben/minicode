@@ -165,12 +165,12 @@ fn title(theme: &Theme, marks: Option<&FindMarks>) -> Div {
         .child(find_marked(TASKS_TITLE, marks))
 }
 
+pub(crate) const TASKS_ICON: HugeIcon = HugeIcon::ListEnd;
+
 fn header_icon(theme: &Theme) -> Div {
-    div().mt(px(HEADER_ICON_TOP)).child(Icon::new(
-        HugeIcon::ListEnd,
-        px(HEADER_ICON),
-        theme.text_tertiary,
-    ))
+    div()
+        .mt(px(HEADER_ICON_TOP))
+        .child(Icon::new(TASKS_ICON, px(HEADER_ICON), theme.text_tertiary))
 }
 
 fn rows(tasks: &TasksBlock, theme: &Theme, marks: Option<&FindMarks>) -> Vec<AnyElement> {

@@ -31,7 +31,6 @@ const ORBIT_DARK_UNTIL: f32 = 0.55;
 const ORBIT_PEAK: f32 = 0.75;
 const ORBIT_DARK_FROM: f32 = 0.9;
 const ORBIT_SAMPLES: usize = 160;
-const STILL_ROTATION: f32 = 0.5;
 
 pub fn orbit_light(turn: f32) -> f32 {
     let turn = turn.rem_euclid(1.);
@@ -119,20 +118,6 @@ fn orbit(id: ElementId) -> impl IntoElement {
             )
             .size_full()
         }))
-}
-
-pub fn still_edge() -> impl IntoElement {
-    div()
-        .debug_selector(|| "glass-still-edge".to_owned())
-        .absolute()
-        .inset_0()
-        .child(
-            canvas(
-                |_, _, _| {},
-                |bounds, _, window, cx| paint_orbit(bounds, STILL_ROTATION, window, cx),
-            )
-            .size_full(),
-        )
 }
 
 pub fn floating_tint(surface: Hsla) -> Hsla {
