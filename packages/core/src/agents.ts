@@ -2,7 +2,7 @@ import type { HostDataSource } from "@minicode/host";
 import type { ActiveSessions, AgentMessage, AgentModeReceipt, AutomationSender, EndReason, HostSessionSummary, JobSender, QueuedMessage, WatchedSessions } from "@minicode/protocol";
 import { isSending } from "./pendingSend";
 import { isSessionBusy, isSessionWorking, sessionRowStatus, type SessionRowStatus, type SessionStatusFields } from "./sessionList";
-import { agentSettingChangeLabel } from "./agentRows";
+import { AGENT_DONE, agentSettingChangeLabel } from "./agentRows";
 import { sessionDisplayTitle, type HarnessId } from "./labels";
 
 /**
@@ -325,7 +325,7 @@ export function reportStatus(message: Pick<AgentMessage, "kind" | "status"> & Pa
     return label ? { label, failed: false } : undefined;
   }
   switch (message.status) {
-    case "settled": return { label: message.origin?.kind === "user" ? "Answered you" : "Done", failed: false };
+    case "settled": return { label: message.origin?.kind === "user" ? "Answered you" : AGENT_DONE, failed: false };
     case "failed": return { label: "Failed", failed: true };
     case "stopped":
     case "interrupted": return { label: message.stoppedBy?.kind === "user" ? "Stopped by you" : "Stopped", failed: false };

@@ -1,6 +1,6 @@
 import { createContext, memo, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import { agentLiveStatus, agentRowStatus, backgroundWorkOf, harnessTitle, type AgentStatusFields, type AgentRowOutcome, type BuiltinRun, type SessionRowStatus, type SubAgentStatus, type WorkStatus, type SessionRow } from '@minicode/core';
+import { AGENT_DONE, agentLiveStatus, agentRowStatus, backgroundWorkOf, harnessTitle, type AgentStatusFields, type AgentRowOutcome, type BuiltinRun, type SessionRowStatus, type SubAgentStatus, type WorkStatus, type SessionRow } from '@minicode/core';
 import type { ThemeTokens } from '@minicode/theme';
 import type { WatchedTombstone } from '@minicode/protocol';
 import { retained } from '../app/types';
@@ -12,7 +12,6 @@ import { useStyles, useTheme } from '../theme/ThemeProvider';
 import { Orb } from '../orb/Orb';
 import type { OrbState } from '../orb/orbModel';
 import { HarnessLogo } from '../ui/HarnessLogo';
-import { Icon } from '../ui/Icon';
 import { STATUS_LABEL, StatusDot } from '../ui/StatusDot';
 import { RowLine, withoutTrailingDots } from '../features/home/RowBody';
 import { SignatureLine } from './SignatureLine';
@@ -183,13 +182,13 @@ function CrewRow({ title, status, ended, tag, agent, asks, variant, onPress }: {
   const indicator: SessionRowStatus = status.key === 'failed' ? 'failed' : SUB_NEEDS.has(status.key) || (status.live && !status.wave) ? 'needs'
     : status.key === 'sending' ? 'sending' : BACKGROUND.has(status.key) ? 'background' : status.live || status.key === 'sub-working' ? 'working' : ended === 'done' ? 'unseen' : 'idle';
   const orb: OrbState = indicator === 'needs' && (asks || QUESTION_KEYS.has(status.key)) ? 'question' : AGENT_ORB_STATE[indicator];
+  const words = status.label && status.label !== AGENT_DONE ? <WorkTicker status={status} style={styles.text} stillColor={tone} /> : undefined;
   if (!sheet) return <View style={styles.chatRow}>
     <SignatureLine wrap icon={<Orb testID={`agent-orb-${orb}`} state={orb} size={AGENT_ORB} inStepWith={agent} />}
-      name={title} label={[title, tag, status.label].filter(Boolean).join(', ')} onPress={onPress} status={<>
-        {tag && <><Text style={styles.meta}>{tag}</Text><Text style={styles.dot}>·</Text></>}
-        {ended === 'done' && <Icon name="tick" size={14} color={theme.done} />}
-        {status.label ? <WorkTicker status={status} style={styles.text} stillColor={tone} /> : null}
-      </>} />
+      name={title} label={[title, tag, status.label].filter(Boolean).join(', ')} onPress={onPress} status={tag ? <>
+        <Text style={styles.meta}>{tag}</Text>
+        {words && <><Text style={styles.dot}>·</Text>{words}</>}
+      </> : words} />
   </View>;
   const shown = withoutTrailingDots(status.label);
   const body = <RowLine title={title} trailMaxWidth={SHEET_STATUS_MAX_WIDTH} trail={<>

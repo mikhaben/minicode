@@ -513,6 +513,7 @@ fn a_call_that_started_native_agents_draws_each_of_them_and_only_them(cx: &mut T
         agent("n1", "call-a", "running"),
         agent("n2", "call-b", "running"),
         agent("n3", "call-a", "failed"),
+        agent("n4", "call-a", "settled"),
     ]))
     .expect("native agents");
     let (_, cx) = mount_history(&started, cx);
@@ -534,6 +535,12 @@ fn a_call_that_started_native_agents_draws_each_of_them_and_only_them(cx: &mut T
     assert!(
         cx.debug_bounds("subagent-g1-n1-native").is_some(),
         "with the agent's own status"
+    );
+    assert!(cx.debug_bounds("subagent-g1-n3-native").is_some());
+    assert!(cx.debug_bounds("subagent-g1-n4").is_some());
+    assert!(
+        cx.debug_bounds("subagent-g1-n4-native").is_none(),
+        "a finished agent's row says nothing more"
     );
     cx.simulate_click(first.center(), Modifiers::none());
     assert!(cx.debug_bounds("subagent-g1-n1-trail").is_some());

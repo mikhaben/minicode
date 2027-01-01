@@ -50,8 +50,7 @@ export function AgentTalk({ packet }: { packet: AgentTalkPacket }) {
   const report = statusOf(message);
   const ended = uncertain ? undefined : tone === 'failed' || tone === 'stopped' ? report : undefined;
   const icon = uncertain ? <Icon name="alert" size={TONE_ICON} color={theme.needs} />
-    : tone === 'failed' ? <Icon name="alert" size={TONE_ICON} color={theme.failed} />
-    : tone === 'done' ? <Icon name="tick" size={TONE_ICON} color={theme.done} /> : undefined;
+    : tone === 'failed' ? <Icon name="alert" size={TONE_ICON} color={theme.failed} /> : undefined;
   const shown = open && showsEarlier ? talks : [newest];
   const waits = status && pendingAgentStatusLabel(status);
   return <View testID={id ? `agent-message:${id}` : 'agent-message'} style={[styles.talk, { maxWidth: open ? userBubbleWidth(message.body) : '85%' }]}>

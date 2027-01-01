@@ -344,7 +344,8 @@ impl Activity<'_> {
             _ => OrbState::Done,
         };
         let status = if let (Some(native), Some(status)) = (native, shape.native_status.clone()) {
-            Some(self.native_status(&id, native, status, steps))
+            (status.failed || status.words.as_deref() != Some(NATIVE_DONE))
+                .then(|| self.native_status(&id, native, status, steps))
         } else if active {
             Some(
                 shimmer(
@@ -365,21 +366,14 @@ impl Activity<'_> {
                     .child(FAILED)
                     .into_any_element(),
             )
-        } else if state == CallState::Pending {
+        } else if state == CallState::Pending || counted.is_empty() {
             None
         } else {
             Some(
                 div()
-                    .flex()
                     .min_w_0()
-                    .items_center()
-                    .gap(px(ROW_GAP))
-                    .child(Icon::new(HugeIcon::Check, px(ICON), theme.done))
-                    .child(div().min_w_0().truncate().child(if counted.is_empty() {
-                        DONE.to_owned()
-                    } else {
-                        format!("{DONE} \u{b7} {counted}")
-                    }))
+                    .truncate()
+                    .child(counted.clone())
                     .into_any_element(),
             )
         };

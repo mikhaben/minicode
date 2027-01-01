@@ -1,4 +1,5 @@
 import type { NativeAgent, NativeInteraction, NativeOperation } from "@minicode/protocol";
+import { AGENT_DONE } from "./agentRows";
 
 export function nativeInteractionLabel(interaction: NativeInteraction): string {
   return interaction.kind === "approval" ? interaction.command ?? interaction.title : interaction.title;
@@ -86,7 +87,7 @@ export function nativeAgentStatus(agent: NativeAgent): NativeAgentStatus {
   if (execution?.state === "failed") return { kind: "ended", label: "Failed", failed: true };
   if (execution?.state === "running" || execution?.state === "starting") return { kind: "running", ...(operation ? { tag: operation } : {}), failed };
   if (!execution || execution.state === "unknown") return { kind: "unknown", label: "State unknown", failed };
-  const label = execution.state === "settled" ? "Done" : execution.stoppedBy?.kind === "user" ? "Stopped by you" : "Stopped";
+  const label = execution.state === "settled" ? AGENT_DONE : execution.stoppedBy?.kind === "user" ? "Stopped by you" : "Stopped";
   const pending = agent.lastOperation?.admission !== "accepted" ? operation : undefined;
   return { kind: "ended", label: [pending, label].filter(Boolean).join(" · "), failed };
 }

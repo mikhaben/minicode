@@ -1,12 +1,11 @@
 import { useContext, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { agentSender, reportStatus, withoutModelSuffix } from '@minicode/core';
+import { AGENT_DONE, agentSender, reportStatus, withoutModelSuffix } from '@minicode/core';
 import type { ThemeTokens } from '@minicode/theme';
 import type { AgentMessage } from '@minicode/protocol';
 import { useIndexValue, useSessionIndex } from '../data/sessionIndex';
 import { font } from '../theme/type';
-import { useStyles, useTheme } from '../theme/ThemeProvider';
-import { Icon } from '../ui/Icon';
+import { useStyles } from '../theme/ThemeProvider';
 import { Mascot } from '../ui/Mascot';
 import { useChat } from './chatContext';
 import { Markdown } from './Markdown';
@@ -32,19 +31,18 @@ export function AgentReports({ messages, queued = false }: { messages: readonly 
 
 function AgentReportRow({ message, queued }: { message: AgentMessage; queued: boolean }) {
   const styles = useStyles(makeStyles);
-  const theme = useTheme();
   const { machineKey } = useChat();
   const sender = useIndexValue(useSessionIndex(machineKey), index => index.getSummary(message.from));
   const tombstone = useContext(AgentReportContext)?.tombstones?.get(message.from);
   const [open, setOpen] = useState(false);
   const title = withoutModelSuffix(agentSender({}, sender ?? tombstone ?? undefined, 'another session').name);
   const status = reportStatus(message);
+  const shown = status?.label === AGENT_DONE ? undefined : status;
   const label = [`Report from ${title}`, status?.label, queued ? 'queued' : undefined].filter(Boolean).join(', ');
   return <View style={styles.report}>
     <SignatureLine icon={<Mascot mascot={sender?.mascot ?? tombstone?.mascot} size={SENDER_MASCOT} />} name={title}
-      label={label} expanded={open} onPress={() => setOpen(!open)} status={<>
-        {message.kind === 'outcome' && message.status === 'settled' && message.origin?.kind !== 'user' && <Icon name="tick" size={14} color={theme.done} />}
-        {status && <Text style={[styles.tag, status.failed && styles.failed]}>{status.label}</Text>}
+      label={label} expanded={open} onPress={() => setOpen(!open)} status={(shown || queued) && <>
+        {shown && <Text style={[styles.tag, shown.failed && styles.failed]}>{shown.label}</Text>}
         {queued && <Text style={styles.tag}>Queued</Text>}
       </>} />
     {open && <ReportBody message={message} />}

@@ -5,6 +5,7 @@ use minicode_protocol::sessions::{
 };
 
 const SEPARATOR: &str = " \u{b7} ";
+pub const NATIVE_DONE: &str = "Done";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum NativeStatusKind {
@@ -139,7 +140,7 @@ pub fn native_agent_status(agent: &NativeAgent) -> NativeAgentStatus {
         NativeExecutionState::Unknown => {
             return status(NativeStatusKind::Unknown, "State unknown", failed);
         }
-        NativeExecutionState::Settled => "Done",
+        NativeExecutionState::Settled => NATIVE_DONE,
         NativeExecutionState::Stopped | NativeExecutionState::Interrupted => {
             if execution
                 .stopped_by

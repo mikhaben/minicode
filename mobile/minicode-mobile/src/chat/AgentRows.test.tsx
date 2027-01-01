@@ -41,7 +41,7 @@ test('a child created at a turn boundary sits under the turn that starts there',
   expect(rowsOf(2)).toEqual([expect.stringMatching(/^Test writer, /)]);
   const first = within(screen.getByTestId('agents:0'));
   expect(first.getByTestId('signature-pill')).toBeOnTheScreen();
-  expect(first.getByText('Done')).toBeOnTheScreen();
+  expect(first.queryByText('Done')).toBeNull();
   for (const id of ['unseen-dot', 'needs-dot', 'failed-dot', 'working-dot']) expect(screen.queryByTestId(id)).toBeNull();
   expect(first.queryByText('·')).toBeNull();
   expect(first.queryByText('Opus 5.5')).toBeNull();

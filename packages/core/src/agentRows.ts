@@ -4,6 +4,8 @@ import { isSessionWorking } from "./sessionList";
 import { HARNESS_TITLE, type HarnessId } from "./labels";
 import { isEffortSettingId } from "./modelSettings";
 
+export const AGENT_DONE = "Done";
+
 export type AgentRowOutcome = "done" | "failed" | "stopped" | "answered" | "archived" | "deleted" | "changed";
 
 /**
@@ -82,7 +84,7 @@ export function agentRowStatus(row: AgentStatusFields): AgentRowStatus {
   switch (row.latestTurn?.state) {
     case "settled": return row.latestTurn.provenance?.initiatedBy.kind === "user"
       ? { kind: "ended", outcome: "answered", label: "Answered you", failed: false }
-      : { kind: "ended", outcome: "done", label: "Done", failed: false };
+      : { kind: "ended", outcome: "done", label: AGENT_DONE, failed: false };
     case "stopped":
     case "interrupted": return { kind: "ended", outcome: "stopped", label: row.latestTurn.stoppedBy?.kind === "user" ? "Stopped by you" : "Stopped", failed: false };
     default: return row.status === "interrupted" ? { kind: "ended", outcome: "stopped", label: "Stopped", failed: false } : { kind: "none" };

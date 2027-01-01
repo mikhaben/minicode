@@ -10,7 +10,7 @@ use gpui::{
     ScrollHandle, SharedString, Style, Window, div, point, prelude::*, px, relative,
 };
 use minicode_app_client::rules::native_agents::{
-    NativeAgentStatus, NativeStatusKind, native_agent_status, native_agents_for_call,
+    NATIVE_DONE, NativeAgentStatus, NativeStatusKind, native_agent_status, native_agents_for_call,
 };
 use minicode_app_client::rules::subagents::{subagent_brief, subagent_name};
 use minicode_app_client::rules::tool_calls::is_failed_status;
@@ -80,7 +80,6 @@ const RAIL_SHARE: f32 = 0.14;
 pub const THINKING: &str = "Thinking";
 pub const WORKING: &str = "Working\u{2026}";
 pub const FAILED: &str = "Failed";
-pub const DONE: &str = "Done";
 const REPORT_TEXT: TextStep = PX_12;
 const REPORT_FAILED_ALPHA: f32 = 0.8;
 const ERROR_CHEVRON_ALPHA: f32 = 0.6;

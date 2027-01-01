@@ -490,8 +490,7 @@ impl Transcript {
         let icon = match tone {
             _ if group.uncertain() => Some((HugeIcon::CircleAlert, theme.needs)),
             TalkTone::Failed => Some((HugeIcon::CircleAlert, theme.failed)),
-            TalkTone::Done => Some((HugeIcon::Check, theme.done)),
-            TalkTone::Stopped | TalkTone::Message => None,
+            TalkTone::Done | TalkTone::Stopped | TalkTone::Message => None,
         }
         .map(|(icon, ink)| Icon::new(icon, px(TONE_ICON), ink).into_any_element());
         let word = |selector: String, words: String, ink: gpui::Hsla| {

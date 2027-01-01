@@ -1,4 +1,5 @@
 import { isKnownBlock, type AgentStep, type Block, type HostSession, type NativeAgent, type ToolBlock } from "@minicode/protocol";
+import { AGENT_DONE } from "./agentRows";
 import { projectMascot } from "./mascots";
 import { nativeAgentStatus } from "./nativeAgents";
 import { subagentBrief, subagentName } from "./subagents";
@@ -47,7 +48,7 @@ function runStatus(state: BuiltinRun["state"], steps: readonly AgentStep[]): Wor
     case "working": { const status = workStatus(steps.map(stepItem), { live: true }); return { ...status, key: status.label }; }
     case "failed": return still("failed", "Failed");
     case "stopped": return still("stopped", "Stopped");
-    case "done": return still("done", "Done");
+    case "done": return still("done", AGENT_DONE);
   }
 }
 
