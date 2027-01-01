@@ -196,6 +196,7 @@ fn inner() -> Inner {
         connection_id: None,
         version: None,
         stamp: None,
+        lan: None,
     };
     Inner {
         state: watch::Sender::new(ConnectionState::Connected {

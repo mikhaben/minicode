@@ -150,6 +150,7 @@ impl Backend {
             home_dir: home.to_string_lossy().into_owned(),
             default_cwd: cwd.to_string_lossy().into_owned(),
             host_name: minicode_platform::host_name(),
+            local_host_name: minicode_platform::local_host_name(),
             name: identity.name,
             icon: identity.icon,
             harnesses: self.harnesses.clone(),

@@ -7,6 +7,7 @@ mod device_authority;
 mod device_upgrade;
 mod edge;
 mod hardening;
+mod lan;
 mod listen;
 mod outbound;
 mod parts;

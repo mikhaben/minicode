@@ -1416,6 +1416,7 @@ export type BackendDescription = {
    * The icon `backend.identity.set` picked for this machine; absent until one is set.
    */
   "icon"?: (string | null);
+  "localHostName"?: (string | null);
   /**
    * The name `backend.identity.set` gave this machine; absent until one is set.
    */
@@ -4347,6 +4348,12 @@ export type JobsListResult = {
 export type KnownSession = {
   "id": string;
   "revision": number;
+};
+
+export type LanRoute = {
+  "certSha256": string;
+  "host": string;
+  "port": number;
 };
 
 /**
@@ -8459,6 +8466,9 @@ export type SettingChange = ({
 {
   "key": "simulators.acceptRemote";
   "value": boolean;
+} | {
+  "key": "connections.allowLocal";
+  "value": boolean;
 });
 
 /**
@@ -8475,7 +8485,7 @@ export type SettingChange2 = {
  * A setting's name on the wire. Only clients send it, so a name this daemon doesn't know
  * fails to decode instead of decoding as `Unknown`; `settings.get` skips such a name.
  */
-export type SettingKey = (("worktrees.branchNamingMode" | "worktrees.branchPrefix" | "worktrees.branchInstructions" | "worktrees.deleteWithSession" | "worktrees.deleteMerged" | "worktrees.inactiveDays" | "worktrees.settledDays" | "worktrees.deleteUnchanged" | "worktrees.keepLocalChanges" | "worktrees.keepUnpushed" | "accounts.rotationExcluded" | "plugins.enabled" | "plugins.settings") | /**
+export type SettingKey = (("worktrees.branchNamingMode" | "worktrees.branchPrefix" | "worktrees.branchInstructions" | "worktrees.deleteWithSession" | "worktrees.deleteMerged" | "worktrees.inactiveDays" | "worktrees.settledDays" | "worktrees.deleteUnchanged" | "worktrees.keepLocalChanges" | "worktrees.keepUnpushed" | "accounts.rotationExcluded" | "plugins.enabled" | "plugins.settings" | "connections.allowLocal") | /**
  * Binary paths that replace lookup, per harness.
  */
 "providers.binaryPaths" | /**
@@ -8613,6 +8623,7 @@ export type Settings = {
    * Maximum concurrent working remote subagent sessions on this machine (1 to 8).
    */
   "agents.remoteLimit"?: number;
+  "connections.allowLocal"?: boolean;
   /**
    * What the inbox shows; `null` until the user picks.
    */
@@ -8958,6 +8969,9 @@ export type SettingsSetParams = ({
  */
 {
   "key": "simulators.acceptRemote";
+  "value": boolean;
+} | {
+  "key": "connections.allowLocal";
   "value": boolean;
 });
 
@@ -10437,6 +10451,7 @@ export type Welcome = {
    * Stable for the daemon's data dir; requests and subscriptions name it in `env`.
    */
   "environmentId": string;
+  "lan"?: (LanRoute | null);
   /**
    * Every registered method, sorted.
    */
@@ -11091,6 +11106,7 @@ export interface Defs {
   JobsListParams: JobsListParams;
   JobsListResult: JobsListResult;
   KnownSession: KnownSession;
+  LanRoute: LanRoute;
   LastUsedModel: LastUsedModel;
   LastUserChange: LastUserChange;
   LatestTurn: LatestTurn;

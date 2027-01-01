@@ -47,8 +47,8 @@ pub mod worktrees;
 
 pub use common::{AppId, ClientKind, ForgeId, HarnessId, Namespace};
 pub use frames::{
-    BuildStamp, ByeReason, ClientFrame, EndReason, Hello, HelloClient, Outcome, Part, ServerFrame,
-    Welcome,
+    BuildStamp, ByeReason, ClientFrame, EndReason, Hello, HelloClient, LanRoute, Outcome, Part,
+    ServerFrame, Welcome,
 };
 pub use traits::{Attrs, ClientRequestKind, Method, Topic, TopicKind, Wire};
 

@@ -24,6 +24,14 @@ pub(crate) async fn read_gpus() -> Result<Vec<crate::gpu::GpuReading>, crate::gp
     Ok(readings)
 }
 
+pub(crate) fn bonjour_label() -> Option<String> {
+    None
+}
+
+pub(crate) fn interface_addresses() -> io::Result<Vec<crate::lan::InterfaceAddress>> {
+    Ok(Vec::new())
+}
+
 pub(crate) fn disk_purgeable(_path: &std::path::Path) -> io::Result<u64> {
     Ok(0)
 }

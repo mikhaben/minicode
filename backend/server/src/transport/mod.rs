@@ -3,6 +3,7 @@ mod connection;
 mod dispatch;
 mod http;
 mod io;
+pub mod lan;
 pub(crate) mod listen;
 pub(crate) mod outbound;
 pub(crate) mod subscription;
@@ -41,8 +42,8 @@ use minicode_protocol::auth::{
 use minicode_protocol::backend::NoParams;
 use minicode_protocol::schema::MethodSpec;
 use minicode_protocol::{
-    BuildStamp, DEFLATE_TEXT, DEVICE_UPGRADE, GATEWAY_STREAM, Namespace, PROTOCOL_GENERATION,
-    WS_PATH, Welcome,
+    BuildStamp, ClientKind, DEFLATE_TEXT, DEVICE_UPGRADE, GATEWAY_STREAM, Namespace,
+    PROTOCOL_GENERATION, WS_PATH, Welcome,
 };
 use minicode_runtime::{
     Added, AlreadyAttached, ApiSpec, ClientInfo, Clients, Gateway, GrantVerifier, MethodEntry,
@@ -85,6 +86,7 @@ pub struct Transport {
     shared: Arc<Shared>,
     port: Arc<AtomicU16>,
     tcp_connections: usize,
+    lan: Option<lan::LanConfig>,
 }
 
 pub(crate) struct Shared {
@@ -104,6 +106,7 @@ pub(crate) struct Shared {
     failures: auth::Failures,
     connection_ids: AtomicU64,
     connections: Mutex<HashMap<u64, (Option<DeviceId>, CancellationToken)>>,
+    lan: Arc<lan::Published>,
     pub welcome: Welcome,
 }
 
@@ -286,8 +289,10 @@ impl Transport {
             connection_id: None,
             version: config.version,
             stamp: config.stamp,
+            lan: None,
         };
         Transport {
+            lan: None,
             tcp_connections: config.tcp_connections,
             port: port.clone(),
             shared: Arc::new(Shared {
@@ -307,9 +312,15 @@ impl Transport {
                 failures: auth::Failures::default(),
                 connection_ids: AtomicU64::new(0),
                 connections: Mutex::new(HashMap::new()),
+                lan: Arc::default(),
                 welcome,
             }),
         }
+    }
+
+    pub fn with_lan(mut self, config: lan::LanConfig) -> Transport {
+        self.lan = Some(config);
+        self
     }
 
     pub async fn serve(
@@ -318,7 +329,8 @@ impl Transport {
         tcp: TcpListener,
         shutdown: CancellationToken,
     ) -> std_io::Result<()> {
-        self.port.store(tcp.local_addr()?.port(), Ordering::Relaxed);
+        let port = tcp.local_addr()?.port();
+        self.port.store(port, Ordering::Relaxed);
         let audit_shared = self.shared.clone();
         let audit_stop = shutdown.clone();
         let audit = tokio::spawn(async move {
@@ -385,8 +397,41 @@ impl Transport {
             self.tcp_connections,
             shutdown.clone(),
         );
-        drop(live);
+        let lan = self.lan.clone().map(|config| {
+            let shared = Arc::clone(&self.shared);
+            tokio::spawn(
+                lan::Lan {
+                    config,
+                    port,
+                    clock: self.shared.clock.clone(),
+                    published: Arc::clone(&self.shared.lan),
+                    router: move |shutdown| {
+                        Router::new()
+                            .route(WS_PATH, get(lan_upgrade))
+                            .with_state(App {
+                                shared: Arc::clone(&shared),
+                                via: Via::Webview,
+                                live: live.clone(),
+                                shutdown,
+                            })
+                    },
+                    connections: self.tcp_connections,
+                    shutdown: shutdown.clone(),
+                }
+                .run(),
+            )
+        });
         let (socket, tcp) = tokio::join!(socket.into_future(), tcp);
+        if let Some(lan) = lan
+            && let Err(error) = lan.await
+        {
+            tracing::warn!(
+                event = "lan.failed",
+                outcome = "error",
+                stage = "task",
+                error_kind = minicode_kernel::cause::joined(error.is_panic()).0,
+            );
+        }
         audit.abort();
         let _ = audit.await;
         all_closed.recv().await;
@@ -410,14 +455,26 @@ pub(crate) struct Opening {
     pub id: String,
     pub started: tokio::time::Instant,
     pub binding: TicketBinding,
+    pub entry: &'static str,
 }
 
+const LAN_ENTRY: &str = "lan";
+
 impl Opening {
-    fn new(shared: &Shared) -> Opening {
+    fn new(shared: &Shared, entry: &'static str) -> Opening {
         Opening {
             id: shared.connection_id(),
             started: tokio::time::Instant::now(),
             binding: TicketBinding::default(),
+            entry,
+        }
+    }
+
+    pub(crate) fn closing(&self) -> String {
+        if self.entry == LAN_ENTRY {
+            "this machine's local connection closed".to_owned()
+        } else {
+            "the daemon is stopping".to_owned()
         }
     }
 }
@@ -464,11 +521,11 @@ async fn socket_upgrade(
     ConnectInfo(progress): ConnectInfo<Progress>,
     ws: Result<WebSocketUpgrade, WebSocketUpgradeRejection>,
 ) -> Response {
-    let opening = Opening::new(&app.shared);
+    let opening = Opening::new(&app.shared, via_name(Via::Socket));
     match ws {
         Ok(ws) => upgrade(ws, app, opening, progress),
         Err(rejection) => {
-            refusal_logged(&opening, Via::Socket, rejection.status(), "not_upgrade");
+            refusal_logged(&opening, rejection.status(), "not_upgrade");
             rejection.into_response()
         }
     }
@@ -480,7 +537,7 @@ async fn webview_upgrade(
     headers: HeaderMap,
     ws: Result<WebSocketUpgrade, WebSocketUpgradeRejection>,
 ) -> Response {
-    let mut opening = Opening::new(&app.shared);
+    let mut opening = Opening::new(&app.shared, via_name(Via::Webview));
     let admitted = auth::admitted_credential(&headers, app.shared.namespace, &app.shared.tickets);
     let credential = match admitted {
         Ok(credential) => credential,
@@ -489,7 +546,7 @@ async fn webview_upgrade(
     let ws = match ws {
         Ok(ws) => ws,
         Err(rejection) => {
-            refusal_logged(&opening, Via::Webview, rejection.status(), "not_upgrade");
+            refusal_logged(&opening, rejection.status(), "not_upgrade");
             return rejection.into_response();
         }
     };
@@ -502,6 +559,52 @@ async fn webview_upgrade(
         Err((status, reason)) => return refused(&app.shared, &opening, status, reason),
     };
     upgrade(ws.protocols([WEBVIEW_PROTOCOL]), app, opening, progress)
+}
+
+async fn lan_upgrade(
+    State(app): State<App>,
+    ConnectInfo(progress): ConnectInfo<Progress>,
+    headers: HeaderMap,
+    ws: Result<WebSocketUpgrade, WebSocketUpgradeRejection>,
+) -> Response {
+    let mut opening = Opening::new(&app.shared, LAN_ENTRY);
+    let token = match auth::device_token(&headers) {
+        Ok(Some(token)) => token,
+        Ok(None) => {
+            let (status, reason) = (StatusCode::UNAUTHORIZED, "token_missing");
+            return refused(&app.shared, &opening, status, reason);
+        }
+        Err((status, reason)) => return refused(&app.shared, &opening, status, reason),
+    };
+    let ws = match ws {
+        Ok(ws) => ws,
+        Err(rejection) => {
+            refusal_logged(&opening, rejection.status(), "not_upgrade");
+            return rejection.into_response();
+        }
+    };
+    opening.binding = match paired_mobile(&app.shared, &token).await {
+        Ok(binding) => binding,
+        Err((status, reason)) => return refused(&app.shared, &opening, status, reason),
+    };
+    upgrade(ws.protocols([WEBVIEW_PROTOCOL]), app, opening, progress)
+}
+
+async fn paired_mobile(
+    shared: &Shared,
+    token: &str,
+) -> Result<TicketBinding, (StatusCode, &'static str)> {
+    let binding = authenticated(shared, token).await?;
+    let registered = match (&shared.devices, &binding.device) {
+        (Some(devices), Some(device)) => devices.binding(device).await,
+        _ => Ok(None),
+    };
+    match registered {
+        Ok(Some((ClientKind::Mobile, _))) => Ok(binding),
+        Ok(Some(_)) => Err((StatusCode::FORBIDDEN, "device_not_mobile")),
+        Ok(None) => Err((StatusCode::UNAUTHORIZED, "device_unknown")),
+        Err(_) => Err((StatusCode::INTERNAL_SERVER_ERROR, "device_store_failed")),
+    }
 }
 
 async fn redeemed(
@@ -548,17 +651,17 @@ fn refused(
     reason: &'static str,
 ) -> Response {
     if shared.failures.upgrade() {
-        refusal_logged(opening, Via::Webview, status, reason);
+        refusal_logged(opening, status, reason);
     }
     (status, [(header::CONNECTION, "close")]).into_response()
 }
 
-fn refusal_logged(opening: &Opening, via: Via, status: StatusCode, reason: &'static str) {
+fn refusal_logged(opening: &Opening, status: StatusCode, reason: &'static str) {
     tracing::info!(
         event = "connection.refused",
         outcome = "refused",
         connection_id = opening.id.as_str(),
-        via = via_name(via),
+        via = opening.entry,
         reason,
         status = status.as_u16(),
         duration_ms = elapsed_ms(opening.started),

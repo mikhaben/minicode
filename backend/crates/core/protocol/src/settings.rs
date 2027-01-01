@@ -342,6 +342,8 @@ settings! {
     /// Whether this machine accepts remote simulator control from other connected machines.
     "simulators.acceptRemote" => SimulatorsAcceptRemote,
         simulators_accept_remote: bool = false;
+    "connections.allowLocal" => ConnectionsAllowLocal,
+        connections_allow_local: bool = false;
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]

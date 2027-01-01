@@ -13,7 +13,7 @@ use super::dispatch::{self, LaneJob};
 use super::io::Progress;
 use super::outbound::{FrameLane, Outbound, Priority, Traffic, part_bytes_for};
 use super::subscription::{self, SubEntry};
-use super::{Opening, Shared, elapsed_ms, via_name};
+use super::{Opening, Shared, elapsed_ms};
 use minicode_kernel::ClientId;
 use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_protocol::auth::DeviceIdentity;
@@ -30,7 +30,7 @@ const HELLO_TIMEOUT: Duration = Duration::from_secs(10);
 
 pub(crate) const BYE_TIMEOUT: Duration = HELLO_TIMEOUT;
 
-const PING_AFTER: Duration = Duration::from_secs(10);
+pub(crate) const PING_AFTER: Duration = Duration::from_secs(10);
 
 pub(crate) const UNRESPONSIVE_AFTER: Duration = Duration::from_secs(30);
 
@@ -297,7 +297,6 @@ impl Ending {
 
 struct Trace {
     opening: Opening,
-    via: Via,
     client: Option<(ClientId, ClientKind)>,
     incarnation: Option<u64>,
     dial: Option<Dial>,
@@ -312,7 +311,7 @@ impl Trace {
             connection_id = self.opening.id.as_str(),
             client_id,
             client_kind,
-            via = via_name(self.via),
+            via = self.opening.entry,
             device_id = self.opening.binding.device.as_deref(),
             incarnation = self.incarnation,
             duration_ms = elapsed_ms(self.opening.started),
@@ -329,7 +328,7 @@ impl Trace {
             connection_id = self.opening.id.as_str(),
             client_id,
             client_kind,
-            via = via_name(self.via),
+            via = self.opening.entry,
             device_id = self.opening.binding.device.as_deref(),
             incarnation = self.incarnation,
             duration_ms = elapsed_ms(self.opening.started),
@@ -366,7 +365,6 @@ pub(crate) async fn serve(
 ) {
     let mut trace = Trace {
         opening,
-        via,
         client: None,
         incarnation: None,
         dial: None,
@@ -387,7 +385,7 @@ async fn serve_traced(
     let handshake = tokio::select! {
         biased;
         () = shutdown.cancelled() => {
-            Handshake::Refuse(ByeReason::Shutdown, "the daemon is stopping".to_owned())
+            Handshake::Refuse(ByeReason::Shutdown, trace.opening.closing())
         }
         handshake = tokio::time::timeout(HELLO_TIMEOUT, handshake(&mut socket)) => {
             handshake.unwrap_or_else(|_| Handshake::Refuse(
@@ -769,7 +767,11 @@ async fn run(
         part_bytes_for(client.kind),
         client.has_feature(DEFLATE_TEXT),
     );
+    let lan = (client.device.is_some() && client.kind == ClientKind::Mobile)
+        .then(|| shared.lan.route())
+        .flatten();
     out.frame(&ServerFrame::Welcome(Welcome {
+        lan,
         device: identity,
         connection_id: Some(trace.opening.id.clone()),
         ..shared.welcome.clone()
@@ -800,7 +802,7 @@ async fn run(
         let message = tokio::select! {
             biased;
             () = shutdown.cancelled() => {
-                break Ok((ByeReason::Shutdown, "the daemon is stopping".to_owned()));
+                break Ok((ByeReason::Shutdown, trace.opening.closing()));
             }
             () = stopped.cancelled() => {
                 break Ok(if conn.shared.clients.attached_as(&conn.client.id, connection) {

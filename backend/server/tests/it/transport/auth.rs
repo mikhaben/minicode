@@ -42,9 +42,15 @@ pub(super) struct AuthHost {
 
 impl AuthHost {
     pub(super) async fn start() -> Self {
+        Self::launch(crate::support::sandbox::Sandbox::new(), None).await
+    }
+
+    pub(super) async fn launch(
+        sandbox: crate::support::sandbox::Sandbox,
+        lan: Option<minicode_host::transport::lan::LanConfig>,
+    ) -> Self {
         use minicode_host::internals::auth::{AUTH_SCHEMA, DeviceStore};
         use minicode_host::transport::{Transport, TransportConfig, bind_loopback, bind_socket};
-        let sandbox = crate::support::sandbox::Sandbox::new();
         let db = sandbox.root().join("devices.sqlite");
         let store = minicode_platform::store::Store::open(
             &db,
@@ -88,6 +94,10 @@ impl AuthHost {
             gateway: None,
             grants: None,
         });
+        let transport = match lan {
+            Some(lan) => transport.with_lan(lan),
+            None => transport,
+        };
         let stop = tokio_util::sync::CancellationToken::new();
         let stopping = stop.clone();
         let task = tokio::spawn(async move { transport.serve(unix, tcp, stopping).await });
@@ -124,13 +134,17 @@ impl AuthHost {
     }
 
     pub(super) async fn pair(&self) -> minicode_protocol::auth::PairResponse {
+        self.pair_kind("mobile").await
+    }
+
+    pub(super) async fn pair_kind(&self, kind: &str) -> minicode_protocol::auth::PairResponse {
         let code = self.code().await;
         let answer = http(
             self.port,
             "POST",
             "/auth/pair",
             &[("Content-Type", "application/json")],
-            &json!({"code":code.code,"device":{"name":"phone","kind":"mobile","app":"minicode"}})
+            &json!({"code":code.code,"device":{"name":"phone","kind":kind,"app":"minicode"}})
                 .to_string(),
         )
         .await;

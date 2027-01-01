@@ -15,6 +15,13 @@ pub(crate) fn disk_purgeable(path: &std::path::Path) -> io::Result<u64> {
 
 #[allow(
     unsafe_code,
+    reason = "SystemConfiguration's Bonjour name and getifaddrs are C calls"
+)]
+mod network;
+pub(crate) use network::{bonjour_label, interface_addresses};
+
+#[allow(
+    unsafe_code,
     reason = "IOKit's registry and CoreFoundation's URL resource properties are C calls"
 )]
 mod registry {

@@ -57,7 +57,8 @@
       "jobs.acceptRemote": false,
       "agents.acceptRemote": false,
       "agents.remoteLimit": 1,
-      "simulators.acceptRemote": false
+      "simulators.acceptRemote": false,
+      "connections.allowLocal": false
     }
   },
   {

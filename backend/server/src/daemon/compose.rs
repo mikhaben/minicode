@@ -201,6 +201,7 @@ pub(crate) struct Composed {
     pub manager: CredentialManager,
     pub remote: RemoteService,
     pub notifications: NotificationService,
+    pub settings: watch::Receiver<TopicItem>,
 }
 
 fn harnesses() -> Vec<Arc<dyn Harness>> {
@@ -245,6 +246,7 @@ pub(crate) async fn modules(deps: &Deps) -> Result<Composed, BackendError> {
             "the daemon has no home folder, so it can't find the CLIs' account folders",
         )
     })?;
+    let lan_settings = settings.subscribe().await?.1;
     let push = PushService::new(PushDeps {
         store: deps.store.clone(),
         clock: deps.clock.clone(),
@@ -785,6 +787,7 @@ pub(crate) async fn modules(deps: &Deps) -> Result<Composed, BackendError> {
         manager,
         remote: remote_service,
         notifications,
+        settings: lan_settings,
     })
 }
 

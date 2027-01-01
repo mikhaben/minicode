@@ -4,6 +4,7 @@ pub mod folder_access;
 pub mod fs;
 pub mod gpu;
 pub mod http;
+pub mod lan;
 pub mod payload;
 pub mod power;
 pub mod process;
@@ -157,6 +158,22 @@ pub fn host_name() -> String {
         .into_owned()
 }
 
+pub fn local_host_name() -> Option<String> {
+    bonjour_name(&os::bonjour_label()?)
+}
+
+pub fn bonjour_name(name: &str) -> Option<String> {
+    let name = name.to_ascii_lowercase();
+    let label = name.strip_suffix(".local").unwrap_or(&name);
+    let valid = (1..=63).contains(&label.len())
+        && !label.starts_with('-')
+        && !label.ends_with('-')
+        && label
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-');
+    valid.then(|| format!("{label}.local"))
+}
+
 pub fn disk_usage(path: &std::path::Path) -> std::io::Result<(u64, u64)> {
     let stats = rustix::fs::statvfs(path)?;
     Ok((
@@ -187,4 +204,38 @@ fn bare_unread(pid: u32, read: std::io::Result<Option<Proc>>) -> Option<std::io:
 pub(crate) struct Walk {
     pub(crate) live: Vec<Proc>,
     pub(crate) unread: Vec<(u32, std::io::Error)>,
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_bonjour_name_is_one_dns_label_under_local() {
+        let longest = "a".repeat(63);
+        for (raw, name) in [
+            ("Studio-Mac", Some("studio-mac.local".to_owned())),
+            ("studio.local", Some("studio.local".to_owned())),
+            (longest.as_str(), Some(format!("{longest}.local"))),
+        ] {
+            assert_eq!(super::bonjour_name(raw), name, "{raw}");
+        }
+        let long = "a".repeat(64);
+        for raw in [
+            "",
+            ".local",
+            "-studio",
+            "studio-",
+            "studio.lan",
+            "studio.local.",
+            "a.studio.local",
+            "studio.local.local",
+            "my mac",
+            "studio;id",
+            "%h",
+            "stüdio",
+            "studio\n",
+            long.as_str(),
+        ] {
+            assert_eq!(super::bonjour_name(raw), None, "{raw:?}");
+        }
+    }
 }

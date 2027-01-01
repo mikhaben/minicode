@@ -66,6 +66,11 @@ pub const EVENTS: &[EventSpec] = &[
     ),
     spec("listener.peer_refused", Level::WARN, &["uid", "error_kind"]),
     spec("listener.http_ended", Level::DEBUG, &["error_kind"]),
+    spec("listener.secure_failed", Level::DEBUG, &["error_kind"]),
+    spec("lan.listening", Level::INFO, &["interface", "port"]),
+    spec("lan.closed", Level::INFO, &["interface", "reason"]),
+    spec("lan.failed", Level::WARN, &["stage", "error_kind"]),
+    spec("lan.identity_replaced", Level::WARN, &["error_kind"]),
     spec(
         "listener.drain_aborted",
         Level::WARN,
