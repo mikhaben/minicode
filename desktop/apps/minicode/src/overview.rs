@@ -262,19 +262,25 @@ pub fn overview_button(
                 } else {
                     theme.text_secondary
                 };
-                let count = if live { running } else { counts.of(section) };
+                let total = counts.of(section);
                 let selector = format!("overview-count-{}", section.key());
                 div()
                     .debug_selector(move || selector.clone())
                     .flex()
                     .items_center()
                     .gap(px(4.))
-                    .text_color(ink)
+                    .text_color(theme.text_secondary)
                     .child(Icon::new(section.icon(), px(ICON), ink))
                     .child(
                         div()
+                            .flex()
                             .font_weight(FontWeight::MEDIUM)
-                            .child(count.to_string()),
+                            .when(live, |count| {
+                                count
+                                    .child(div().text_color(ink).child(running.to_string()))
+                                    .child("/")
+                            })
+                            .child(total.to_string()),
                     )
                     .into_any_element()
             })
