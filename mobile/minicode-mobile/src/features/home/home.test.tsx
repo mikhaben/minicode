@@ -455,7 +455,7 @@ test.each(['projects', 'priority'] as const)('Home %s rows leave the model out b
   await launch();
   const target = row('Review atlas-api · 4');
   expect(within(target).queryByText(/Opus/)).not.toBeOnTheScreen();
-  expect(within(target).getByText(/^(now|\d+[mhd]|\d+h \d+m|[A-Z][a-z]{2} \d+)$/)).toBeOnTheScreen();
+  expect(within(target).getByText(/^(now|\d+[mhd]|\d+h \d+m|[A-Z][a-z]{2} \d+(?:, \d{4})?)$/)).toBeOnTheScreen();
 });
 
 // Loading on touch. Defects: a touch that does not start loading its session, or a touch that turns
