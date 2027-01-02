@@ -107,9 +107,15 @@ test('one provider at a time: a card per login, and the selected provider\'s Aut
   await f.view.unmount();
 });
 
+let localeChanges = 0;
+function changeDeviceLocale(locale: string) {
+  const { DateTimeFormat } = Intl, { now } = Date, later = ++localeChanges * 60_000;
+  jest.spyOn(Intl, 'DateTimeFormat').mockImplementation((locales, options) => new DateTimeFormat(locales ?? locale, options));
+  jest.spyOn(Date, 'now').mockImplementation(() => now() + later);
+}
+
 test('usage meters show the dated footer and reset accessibility label', async () => {
-  const DateTimeFormat = Intl.DateTimeFormat;
-  jest.spyOn(Intl, 'DateTimeFormat').mockImplementation((locales, options) => new DateTimeFormat(locales ?? 'en-GB', options));
+  changeDeviceLocale('en-GB');
   const now = new Date(2026, 0, 7, 12).getTime();
   const view = await render(<Meter now={now} window={{ kind: 'weekly', label: 'Weekly', usedPercent: 5, windowMinutes: 10_080, resetsAt: new Date(2026, 0, 14, 9).getTime() }} />);
   expect(view.getByText('6d 21h · 14 Jan, 09:00')).toBeOnTheScreen();
@@ -122,8 +128,7 @@ test.each([
   [true, 'en-US', 'Resets Jan 14, 09:00'],
   [false, 'en-GB', 'Resets 14 Jan, 9:00 am'],
 ] as const)("usage meters follow the phone's 24-Hour Time setting (%s), not the %s locale's clock", async (uses24hourClock, locale, resets) => {
-  const DateTimeFormat = Intl.DateTimeFormat;
-  jest.spyOn(Intl, 'DateTimeFormat').mockImplementation((locales, options) => new DateTimeFormat(locales ?? locale, options));
+  changeDeviceLocale(locale);
   jest.spyOn(Localization, 'useCalendars').mockReturnValue([{ uses24hourClock } as Localization.Calendar]);
   const now = new Date(2026, 0, 7, 12).getTime();
   const view = await render(<Meter now={now} window={{ kind: 'weekly', label: 'Weekly', usedPercent: 5, windowMinutes: 10_080, resetsAt: new Date(2026, 0, 14, 9).getTime() }} />);
