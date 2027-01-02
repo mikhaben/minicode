@@ -137,6 +137,8 @@ On a network-path change the phone's [connector](../../packages/host/src/connect
 
 The [daemon](../../backend/server/src/transport/lan.rs) tells a paired phone which address and certificate to expect. The [native adapter](../../packages/platform-native/src/lanSocket.ts) verifies the certificate before sending a device token. A changed certificate, denied permission or a network that isolates clients sends the phone back to its saved address. After certificate replacement the phone needs one successful connection through that address to learn the new certificate. Turning permission off closes local phone connections and leaves pairing intact.
 
+When a connection opens or needs replacing after a short sleep, the phone gives the local address a 150 ms head start. An immediate failure starts the saved connection right away. A working connection stays open. If the Mac temporarily loses its network while permission stays on, the phone keeps its verified route for the next attempt.
+
 ### SSH between Macs
 
 Add the remote Mac once through its normal SSH address. The [keeper](../../backend/crates/features/remote/src/setup/keeper.rs) learns its Bonjour name over a verified bridge. On subsequent automatic connections, including Connect, it can use that name with the original SSH host identity. It leaves healthy links alone. Local SSH requires noninteractive login, a known host key and the same SSH port. A held password, configured proxy, jump host or bound interface keeps the saved route. The phone permission does not control SSH.
