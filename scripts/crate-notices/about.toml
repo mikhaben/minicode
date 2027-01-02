@@ -68,6 +68,14 @@ path = "LICENSE.txt"
 license = "MIT"
 checksum = "3823dda7cf046602f4b4e77ec8e227863dc4736037cc85bb33d9f19febe16bb7"
 
+[rcgen.clarify]
+license = "MIT OR Apache-2.0"
+
+[[rcgen.clarify.files]]
+path = "LICENSE"
+license = "MIT OR Apache-2.0"
+checksum = "d481c3d01e7f03850f918b27e0792bf7f0783a06341099b8a86745e9566ece5c"
+
 [ryu.clarify]
 license = "Apache-2.0 OR BSL-1.0"
 
@@ -126,6 +134,14 @@ license = "CC0-1.0"
 path = "LICENSE"
 license = "CC0-1.0"
 checksum = "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+
+[yasna.clarify]
+license = "MIT"
+
+[[yasna.clarify.git]]
+path = "LICENSE-MIT"
+license = "MIT"
+checksum = "2a7df90e60fd5512b8bca35d3ce90e068f21c52d962855053fd1d9e2e7ca0f16"
 
 [block2.clarify]
 license = "MIT"
