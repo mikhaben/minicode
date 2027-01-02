@@ -777,10 +777,9 @@ async fn run(
         client.has_feature(DEFLATE_TEXT),
     );
     out.frame(&ServerFrame::Welcome(Welcome {
-        lan: shared.lan_route(&client).map(Box::new),
         device: identity,
         connection_id: Some(trace.opening.id.clone()),
-        ..shared.welcome.clone()
+        ..shared.welcome_for(&client)
     }));
     trace.opened();
     let (lane, jobs) = mpsc::unbounded_channel();

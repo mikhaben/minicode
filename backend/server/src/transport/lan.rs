@@ -54,9 +54,8 @@ impl Published {
             .is_some_and(|settings| allows(&settings.borrow()))
     }
 
-    pub(super) fn route(&self) -> Option<LanRoute> {
-        let route = self.held().clone();
-        route.filter(|_| self.allowed())
+    pub(super) fn consented(&self) -> Option<Option<LanRoute>> {
+        self.allowed().then(|| self.held().clone())
     }
 
     fn set(&self, route: Option<LanRoute>) {

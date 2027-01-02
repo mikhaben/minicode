@@ -42,7 +42,7 @@ use minicode_protocol::auth::{
 use minicode_protocol::backend::NoParams;
 use minicode_protocol::schema::MethodSpec;
 use minicode_protocol::{
-    BuildStamp, ClientKind, DEFLATE_TEXT, DEVICE_UPGRADE, GATEWAY_STREAM, LanRoute, Namespace,
+    BuildStamp, ClientKind, DEFLATE_TEXT, DEVICE_UPGRADE, GATEWAY_STREAM, Namespace,
     PROTOCOL_GENERATION, WS_PATH, Welcome,
 };
 use minicode_runtime::{
@@ -154,9 +154,15 @@ impl Shared {
             .remove(&incarnation);
     }
 
-    fn lan_route(&self, client: &ClientInfo) -> Option<LanRoute> {
+    fn welcome_for(&self, client: &ClientInfo) -> Welcome {
+        let mut welcome = self.welcome.clone();
         let phone = client.device.is_some() && client.kind == ClientKind::Mobile;
-        self.lan.route().filter(|_| phone)
+        if phone && let Some(route) = self.lan.consented() {
+            welcome.lan = route.map(Box::new);
+            welcome.capabilities.push(LAN_ENABLED.to_owned());
+            welcome.capabilities.sort_unstable();
+        }
+        welcome
     }
 
     fn connection_id(&self) -> String {
@@ -465,6 +471,8 @@ pub(crate) struct Opening {
 }
 
 const LAN_ENTRY: &str = "lan";
+
+const LAN_ENABLED: &str = "lan-enabled-v1";
 
 impl Opening {
     fn new(shared: &Shared, entry: &'static str) -> Opening {

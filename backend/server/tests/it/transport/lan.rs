@@ -16,7 +16,7 @@ use minicode_protocol::auth::{
 use minicode_protocol::settings::{
     SettingChange, SettingKey, SettingsGet, SettingsGetParams, SettingsSet, SettingsSetParams,
 };
-use minicode_protocol::{AppId, ByeReason, ClientKind, LanRoute, Method};
+use minicode_protocol::{AppId, ByeReason, ClientKind, LanRoute, Method, Welcome};
 use minicode_runtime::TopicItem;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -111,14 +111,31 @@ impl LanHost {
     }
 
     async fn advertised(&self, token: &str) -> Option<Box<LanRoute>> {
+        self.welcomed(token).await.lan
+    }
+
+    async fn consent(&self, token: &str) -> (bool, bool) {
+        let welcome = self.welcomed(token).await;
+        assert!(welcome.capabilities.is_sorted(), "{welcome:?}");
+        (names_consent(&welcome), welcome.lan.is_some())
+    }
+
+    async fn welcomed(&self, token: &str) -> Welcome {
         let stream = TcpStream::connect(("127.0.0.1", self.host.port))
             .await
             .unwrap();
         let mut raw = upgrade(Box::new(stream), &token_headers(&bearer(token)))
             .await
             .unwrap();
-        raw.hello("loopback-phone").await.lan
+        raw.hello("loopback-phone").await
     }
+}
+
+fn names_consent(welcome: &Welcome) -> bool {
+    welcome
+        .capabilities
+        .iter()
+        .any(|name| name == "lan-enabled-v1")
 }
 
 fn bearer(token: &str) -> String {
@@ -593,6 +610,70 @@ async fn turning_it_off_does_not_wait_for_a_stuck_interface_read() {
     let mut network = home();
     network["hostName"] = json!("stuck.local");
     off_while_stuck(network).await;
+}
+
+#[tokio::test]
+async fn a_paired_phone_is_told_of_the_consent_while_no_route_is_served() {
+    const OFF: (bool, bool) = (false, false);
+    const WITHOUT_ROUTE: (bool, bool) = (true, false);
+    const WITH_ROUTE: (bool, bool) = (true, true);
+    let lan = LanHost::start(home(), false).await;
+    let phone = lan.host.pair().await;
+    let desktop = lan.host.pair_kind("desktop").await;
+    let token = phone.device_token.as_str();
+    assert_eq!(lan.consent(token).await, OFF);
+
+    lan.allow(true);
+    let port = lan.listening("en0").await;
+    assert_eq!(lan.consent(token).await, WITH_ROUTE);
+    assert_eq!(lan.consent(&desktop.device_token).await, OFF);
+    let local = lan
+        .host
+        .admin
+        .call::<AuthTicket>(AuthTicketParams::default())
+        .await
+        .unwrap()
+        .ticket;
+    let stream = TcpStream::connect(("127.0.0.1", lan.host.port))
+        .await
+        .unwrap();
+    let offer = format!("minicode.1, ticket.{local}");
+    let headers = [
+        ("Sec-WebSocket-Protocol", offer.as_str()),
+        ("Origin", "tauri://localhost"),
+    ];
+    let mut unpaired = upgrade(Box::new(stream), &headers).await.unwrap();
+    assert!(!names_consent(&unpaired.hello("local-desktop").await));
+
+    let mut network = home();
+    network["interfaces"] = json!([]);
+    lan.set_network(&network);
+    lan.logs
+        .wait_for("lan.closed", |record| record["reason"] == "interface_gone")
+        .await;
+    assert_eq!(lan.consent(token).await, WITHOUT_ROUTE);
+
+    let mut network = home();
+    network["refuseBind"] = json!(true);
+    lan.set_network(&network);
+    lan.logs
+        .wait_for("lan.failed", |record| record["stage"] == "bind")
+        .await;
+    assert_eq!(lan.consent(token).await, WITHOUT_ROUTE);
+    lan.allow(false);
+    assert_eq!(lan.consent(token).await, OFF);
+
+    lan.set_network(&home());
+    lan.allow(true);
+    lan.logs
+        .wait_for("lan.listening", |record| record["port"] != port)
+        .await;
+    assert_eq!(lan.consent(token).await, WITH_ROUTE);
+    lan.allow(false);
+    assert_eq!(lan.consent(token).await, OFF);
+    assert_eq!(lan.consent(&desktop.device_token).await, OFF);
+    drop(unpaired);
+    lan.host.finish().await;
 }
 
 #[tokio::test]
