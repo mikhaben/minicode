@@ -7,6 +7,8 @@ import type { PairedHost } from '@minicode/host/pairing';
 import { AppState } from 'react-native';
 import { addNetworkStateListener, getNetworkStateAsync } from 'expo-network';
 
+jest.mock('expo', () => ({ ...jest.requireActual<object>('expo'), requireOptionalNativeModule: () => null }));
+
 class Socket {
   static all: Socket[] = [];
   binaryType = 'arraybuffer' as const; readyState = 0; closed = false; sent: string[] = [];
