@@ -2,6 +2,7 @@ use super::Workspace;
 use crate::notice::cards::{
     actions::{Action, ActionNotice, Actions},
     approvals::{Approvals, AsyncAsk, Target},
+    background::BackgroundNotices,
     reminders::{ReminderEvent, Reminders},
     updates::Updates,
 };
@@ -27,6 +28,7 @@ mod notification_preferences_tests;
 
 pub struct Cards {
     actions: Entity<Actions>,
+    background: Entity<BackgroundNotices>,
     reminders: Entity<Reminders>,
     approvals: Entity<Approvals>,
     conversation_focus: Option<String>,
@@ -105,6 +107,7 @@ impl Workspace {
             .as_ref()
             .map(|machine| Data::shared(machine.clone(), cx));
         let actions = cx.new(|_| Actions::default());
+        let background = cx.new(BackgroundNotices::new);
         let workspace = cx.weak_entity();
         let open_reminder = Rc::new(move |reminder, window: &mut Window, cx: &mut gpui::App| {
             let _ = workspace.update(cx, |workspace, cx| {
@@ -146,6 +149,7 @@ impl Workspace {
             .map(|(machine, data)| Updates::shared(machine.clone(), data.clone(), cx));
         let mut observers = vec![
             cx.observe(&actions, |_, _, cx| cx.notify()),
+            cx.observe(&background, |_, _, cx| cx.notify()),
             cx.observe(&reminders, |_, _, cx| cx.notify()),
             cx.observe(&approvals, |_, _, cx| cx.notify()),
         ];
@@ -198,6 +202,7 @@ impl Workspace {
             .collect();
         Cards {
             actions,
+            background,
             reminders,
             approvals,
             conversation_focus: None,
@@ -470,6 +475,9 @@ impl Workspace {
         }
         if self.cards.approvals.read(cx).visible(cx) {
             elements.push(self.cards.approvals.clone().into_any_element());
+        }
+        if self.cards.background.read(cx).visible(cx) {
+            elements.push(self.cards.background.clone().into_any_element());
         }
         elements
     }

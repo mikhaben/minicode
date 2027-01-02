@@ -163,6 +163,8 @@
   {"file": "desktop/crates/files/src/preview.rs", "scroll": "image-file-canvas", "reason": "bounded: one image, at most MAX_ZOOM = 16 times its size"},
   {"file": "desktop/crates/inbox/src/detail_view.rs", "scroll": "inbox-detail-scroll", "reason": "bounded: a pull request's Checks tab, one row per check run"},
   {"file": "desktop/apps/minicode/src/inbox/update_notice.rs", "scroll": "linked-entries", "reason": "bounded: one update notice's linked entries, max_h(ENTRIES_HEIGHT)"},
+  {"file": "desktop/apps/minicode/src/notices/background.rs", "scroll": "format!(\"background-problem-{key}\")", "reason": "bounded: one job's failure message, max_h(REFUSALS_MAX)"},
+  {"file": "desktop/apps/minicode/src/notices/background.rs", "scroll": "format!(\"background-refusals-{key}\")", "reason": "bounded: one job's refusals, at most one line per worktree it was asked to remove, max_h(REFUSALS_MAX)"},
   {"file": "desktop/apps/minicode/src/nav/projects.rs", "scroll": "rail-projects", "reason": "virtualize: the rail's project list onto RowList once machines carry more than a screen of projects"},
   {"file": "desktop/apps/minicode/src/notes/view.rs", "scroll": "note-detail", "reason": "bounded: one note"},
   {"file": "desktop/apps/minicode/src/notices/reminders.rs", "scroll": "due-reminder-list", "reason": "bounded: the reminders due now, max_h half the window"},

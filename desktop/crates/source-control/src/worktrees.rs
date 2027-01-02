@@ -28,6 +28,7 @@ use minicode_ui::theme::theme;
 
 use crate::create_worktree::{CreateWorktree, CreateWorktreeEvent};
 use crate::problem;
+use minicode_app_core::background::{self, Background};
 use minicode_app_core::machine::Machine;
 use minicode_app_core::picker_project::PickerProject;
 use minicode_ui::type_scale::{PX_12, PX_12_5, PX_13, TypeScaled};
@@ -39,13 +40,14 @@ mod delete;
 mod rows;
 mod sessions;
 
-use bulk::{BulkRemoval, BulkResult};
+use bulk::BulkRemoval;
 
 pub(crate) const WORKTREES_PER_PAGE: usize = 5;
 
 pub const SECTION_TITLE: &str = "Project worktrees";
 pub const NO_WORKTREES: &str = "No additional worktrees";
 pub const DELETE_TITLE: &str = "Delete worktree?";
+pub const REMOVING: &str = "Being removed";
 pub const NO_PROJECT: &str = "Choose a Git project to manage its worktrees.";
 const OFFLINE: &str = "Machine offline. Reconnect, then refresh to load its worktrees.";
 const MISSING_TITLE: &str = "Remove worktree record?";
@@ -338,8 +340,6 @@ pub fn delete_label(tree: &Worktree, delete_sessions: bool) -> String {
 struct Deleting {
     tree: Worktree,
     delete_sessions: bool,
-    busy: bool,
-    error: Option<String>,
 }
 
 pub type PickProject = Rc<dyn Fn(&str, &mut App)>;
@@ -362,7 +362,6 @@ pub struct WorktreesPage {
     error: Option<String>,
     page: usize,
     bulk: Option<BulkRemoval>,
-    bulk_result: Option<BulkResult>,
     running_sessions: HashSet<String>,
     known_sessions: HashSet<String>,
     session_feed: Option<Task<()>>,
@@ -376,6 +375,7 @@ pub struct WorktreesPage {
     _load: Option<super::resource::Binding<WorktreeList>>,
     _projects: Option<Task<()>>,
     _connection: Subscription,
+    _removals: Subscription,
 }
 
 impl WorktreesPage {
@@ -396,6 +396,8 @@ impl WorktreesPage {
             cx.notify();
             page.follow_running_sessions(cx);
         });
+        let background = Background::shared(cx);
+        let removals = cx.observe(&background, |_, _, cx| cx.notify());
         let mut page = Self {
             machine,
             project,
@@ -405,7 +407,6 @@ impl WorktreesPage {
             error: None,
             page: 0,
             bulk: None,
-            bulk_result: None,
             running_sessions: HashSet::new(),
             known_sessions: HashSet::new(),
             session_feed: None,
@@ -419,6 +420,7 @@ impl WorktreesPage {
             _load: None,
             _projects: None,
             _connection: connection,
+            _removals: removals,
         };
         page.set_machines(vec![page.machine.clone()], cx);
         page.refresh(cx);
@@ -480,9 +482,6 @@ impl WorktreesPage {
     }
 
     fn pick_project(&mut self, path: &str, cx: &mut Context<Self>) {
-        if self.removal_busy() {
-            return;
-        }
         if let Some((machine, cwd)) = self.project_sources.get(path).cloned() {
             self.machine = machine;
             self.local = self.machine.id == minicode_connection::machines::MachineId::local();
@@ -499,14 +498,10 @@ impl WorktreesPage {
     }
 
     pub fn select_project(&mut self, path: String, cx: &mut Context<Self>) {
-        if self.removal_busy() {
-            return;
-        }
         (self.picker.set_cwd)(project_key(&self.machine, &path), cx);
         self.project = path;
         self.page = 0;
         self.bulk = None;
-        self.bulk_result = None;
         self.running_sessions.clear();
         self.known_sessions.clear();
         self.session_feed = None;
@@ -520,10 +515,6 @@ impl WorktreesPage {
 
     pub fn data(&self) -> Option<&WorktreeList> {
         self.data.as_ref()
-    }
-
-    pub fn delete_error(&self) -> Option<&str> {
-        self.deleting.as_ref()?.error.as_deref()
     }
 
     pub fn deleting(&self) -> Option<&Worktree> {
@@ -546,9 +537,38 @@ impl WorktreesPage {
         self.bulk.is_some() || self.deleting.is_some() || self.creating.is_some()
     }
 
-    fn removal_busy(&self) -> bool {
-        self.bulk.as_ref().is_some_and(|bulk| bulk.busy)
-            || self.deleting.as_ref().is_some_and(|delete| delete.busy)
+    fn removing(&self, tree: &Worktree, cx: &App) -> bool {
+        background::works_on(&project_key(&self.machine, &tree.path), cx)
+    }
+
+    fn drop_row(&mut self, path: &str, cx: &mut Context<Self>) {
+        if let Some(data) = &mut self.data {
+            data.worktrees.retain(|tree| tree.path != path);
+            self.clamp_page();
+            cx.notify();
+        }
+    }
+
+    fn clamp_page(&mut self) {
+        let total = self.data.as_ref().map_or(0, |data| {
+            data.worktrees.iter().filter(|tree| !tree.is_main).count()
+        });
+        self.page = self.page.min(page_count(total, WORKTREES_PER_PAGE) - 1);
+    }
+
+    fn left(
+        &mut self,
+        machine: &Machine,
+        project: &str,
+        next_project: Option<String>,
+        cx: &mut Context<Self>,
+    ) {
+        if self.machine.id == machine.id
+            && self.project == project
+            && let Some(next_project) = next_project
+        {
+            self.select_project(next_project, cx);
+        }
     }
 
     fn apply_snapshot(
@@ -558,10 +578,7 @@ impl WorktreesPage {
     ) {
         self.data = snapshot.data.clone();
         self.load_error = snapshot.error.clone();
-        let total = self.data.as_ref().map_or(0, |data| {
-            data.worktrees.iter().filter(|tree| !tree.is_main).count()
-        });
-        self.page = self.page.min(page_count(total, WORKTREES_PER_PAGE) - 1);
+        self.clamp_page();
         self.follow_running_sessions(cx);
         cx.notify();
     }
@@ -619,16 +636,17 @@ impl WorktreesPage {
         else {
             return;
         };
-        if tree.is_main || self.session_running(&tree) || delete_blocked(&tree).is_some() {
+        if tree.is_main
+            || self.removing(&tree, cx)
+            || self.session_running(&tree)
+            || delete_blocked(&tree).is_some()
+        {
             return;
         }
         self.error = None;
-        self.bulk_result = None;
         self.deleting = Some(Deleting {
             tree,
             delete_sessions: false,
-            busy: false,
-            error: None,
         });
         cx.notify();
     }
@@ -641,14 +659,8 @@ impl WorktreesPage {
     }
 
     pub fn cancel_delete(&mut self, cx: &mut Context<Self>) {
-        if self
-            .deleting
-            .as_ref()
-            .is_some_and(|deleting| !deleting.busy)
-        {
-            self.deleting = None;
-            cx.notify();
-        }
+        self.deleting = None;
+        cx.notify();
     }
 
     fn render_dialog(&self, theme: &Theme, cx: &mut Context<Self>) -> Option<AnyElement> {
@@ -677,7 +689,6 @@ impl WorktreesPage {
         };
         let lines = consequences(tree, deleting.delete_sessions);
         let cancel = Button::ghost("delete-worktree-cancel", "Cancel")
-            .disabled(deleting.busy)
             .on_click(cx.listener(|page, _: &ClickEvent, _, cx| page.cancel_delete(cx)));
         let confirm = Button::primary(
             "delete-worktree-confirm",
@@ -685,7 +696,6 @@ impl WorktreesPage {
         )
         .danger(true)
         .disabled(!self.can_manage(cx))
-        .loading(deleting.busy)
         .on_click(cx.listener(|page, _: &ClickEvent, _, cx| page.confirm_delete(cx)));
         let content = StepDialog::new(
             "delete-worktree",
@@ -765,20 +775,13 @@ impl WorktreesPage {
                                     on,
                                     ToggleLook::minicode(theme),
                                 )
-                                .disabled(deleting.busy)
                                 .on_change(move |next, _, cx| {
                                     let _ = entity
                                         .update(cx, |page, cx| page.set_delete_sessions(next, cx));
                                 }),
                             ),
                     )
-                })
-                .children(deleting.error.clone().map(|error| {
-                    div()
-                        .text_step(PX_12_5)
-                        .text_color(theme.failed)
-                        .child(error)
-                })),
+                }),
         );
         Some(content.into_any_element())
     }
@@ -796,7 +799,7 @@ impl Render for WorktreesPage {
         let count = worktrees.len();
         let look = SettingsLook::minicode(&theme);
         let manage = self.can_manage(cx);
-        let can_remove = manage && worktrees.iter().any(|tree| self.bulk_eligible(tree));
+        let can_remove = manage && worktrees.iter().any(|tree| self.bulk_eligible(tree, cx));
         let start_create =
             cx.listener(|page, _: &ClickEvent, window, cx| page.start_create(window, cx));
         let refresh = cx.listener(|page, _: &ClickEvent, _, cx| {
@@ -840,9 +843,6 @@ impl Render for WorktreesPage {
         let mut group = SettingsGroup::new(look)
             .title(SECTION_TITLE)
             .action(actions);
-        if let Some(outcome) = self.render_bulk_result(&theme) {
-            group = group.child(outcome);
-        }
         group = if self.offline(cx) {
             group.child(failure(OFFLINE, &theme))
         } else if self.project.is_empty() {

@@ -264,14 +264,7 @@ impl Updates {
     pub fn visible(&self) -> bool {
         self.noticed().next().is_some()
     }
-    fn busy(&self) -> bool {
-        self.noticed()
-            .any(|update| matches!(self.rows.get(&update.harness), Some(RowState::Updating)))
-    }
     fn dismiss(&mut self, cx: &mut Context<Self>) {
-        if self.busy() {
-            return;
-        }
         let updated: Vec<HarnessId> = self
             .rows
             .iter()
@@ -317,9 +310,14 @@ impl Updates {
         result: Result<ProviderBinary, CommandError>,
         cx: &mut Context<Self>,
     ) {
-        let Some(update) = self.updates.iter().find(|update| update.harness == harness) else {
+        let Some(update) = self
+            .updates
+            .iter_mut()
+            .find(|update| update.harness == harness)
+        else {
             return;
         };
+        update.noticed = true;
         let state = match result {
             Ok(binary) => match binary.version.as_deref().and_then(parse_open_code_version) {
                 Some(version) if !compare_semver(version, &update.latest).is_lt() => {
@@ -485,7 +483,7 @@ impl Render for Updates {
         )
         .on_dismiss(
             "Dismiss harness updates",
-            self.busy(),
+            false,
             cx.listener(|this, _, _, cx| this.dismiss(cx)),
         );
         if pending.len() > 1 {

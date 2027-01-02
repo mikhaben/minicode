@@ -14,7 +14,7 @@ use minicode_ui::icon::{HugeIcon, Icon};
 use minicode_ui::type_scale::{PX_11, PX_13, TypeScaled};
 use minicode_ui::{IconButton, IconButtonSize};
 
-use super::{WorktreesPage, delete_blocked, plural, status_word};
+use super::{REMOVING, WorktreesPage, delete_blocked, plural, status_word};
 
 impl WorktreesPage {
     pub(super) fn render_row(
@@ -24,8 +24,11 @@ impl WorktreesPage {
         cx: &mut Context<Self>,
     ) -> SettingsListRow {
         let running = self.session_running(tree);
-        let blocked =
-            delete_blocked(tree).or(running.then_some("Wait for the running session to finish"));
+        let removing = self.removing(tree, cx);
+        let blocked = removing
+            .then_some(REMOVING)
+            .or_else(|| delete_blocked(tree))
+            .or(running.then_some("Wait for the running session to finish"));
         let count = tree.session_ids.len();
         let path = tree.path.clone();
         let reveal_path = tree.path.clone();
@@ -43,10 +46,11 @@ impl WorktreesPage {
                 tree.head.chars().take(7).collect::<String>()
             )
         });
-        let tone = match (tree.missing, tree.dirty) {
-            (true, _) | (false, Some(true)) => BadgeTone::Warn,
-            (false, Some(false)) => BadgeTone::Ok,
-            (false, None) => BadgeTone::Neutral,
+        let (status, tone) = match (removing, tree.missing, tree.dirty) {
+            (true, _, _) => (REMOVING, BadgeTone::Neutral),
+            (_, true, _) | (_, false, Some(true)) => (status_word(tree), BadgeTone::Warn),
+            (_, false, Some(false)) => (status_word(tree), BadgeTone::Ok),
+            (_, false, None) => (status_word(tree), BadgeTone::Neutral),
         };
         let row = SettingsListRow::new()
             .child(Icon::new(HugeIcon::GitBranch, px(16.), theme.text_tertiary))
@@ -85,7 +89,7 @@ impl WorktreesPage {
                     .text_color(theme.text_tertiary)
                     .child(plural(count, "session", "sessions"))
                     .child(
-                        Badge::new(format!("worktree-status-{}", tree.path), status_word(tree))
+                        Badge::new(format!("worktree-status-{}", tree.path), status)
                             .tone(tone)
                             .dot(true),
                     )

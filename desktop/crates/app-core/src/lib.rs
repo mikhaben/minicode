@@ -1,4 +1,5 @@
 pub mod avatar;
+pub mod background;
 pub mod client_options;
 pub mod clock;
 pub mod controls;

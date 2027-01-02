@@ -96,8 +96,13 @@ impl BranchPicker {
         let dismiss = move |_: &mut Window, cx: &mut App| {
             let _gone = entity.update(cx, |picker, cx| picker.cancel_create(cx));
         };
-        let cancel = text_button("create-branch-cancel", "Cancel", !self.busy, theme)
-            .on_click(cx.listener(|picker, _, _, cx| picker.cancel_create(cx)));
+        let cancel = text_button(
+            "create-branch-cancel",
+            if self.busy { "Close" } else { "Cancel" },
+            true,
+            theme,
+        )
+        .on_click(cx.listener(|picker, _, _, cx| picker.cancel_create(cx)));
         let confirm = filled_button(
             "create-branch-confirm",
             "Create branch",
@@ -245,8 +250,13 @@ impl BranchPicker {
         let dismiss = move |_: &mut Window, cx: &mut App| {
             let _gone = entity.update(cx, |picker, cx| picker.cancel_blocked(cx));
         };
-        let cancel = text_button("switch-branch-cancel", "Cancel", idle, theme)
-            .on_click(cx.listener(|picker, _, _, cx| picker.cancel_blocked(cx)));
+        let cancel = text_button(
+            "switch-branch-cancel",
+            if busy.is_some() { "Close" } else { "Cancel" },
+            !generating,
+            theme,
+        )
+        .on_click(cx.listener(|picker, _, _, cx| picker.cancel_blocked(cx)));
         let commit = filled_button(
             "switch-branch-commit",
             "Commit & switch",

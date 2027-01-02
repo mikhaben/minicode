@@ -169,3 +169,19 @@ fn dismissing_the_notice_keeps_the_update_available_to_settings(cx: &mut TestApp
         assert!(Updates::control(&view, codex, cx).is_none());
     });
 }
+
+#[gpui::test]
+fn a_notice_dismissed_while_updating_returns_with_the_result(cx: &mut TestAppContext) {
+    let (view, _runtime) = setup(cx);
+    let claude = HarnessId::new("claude");
+    view.update(cx, |view, cx| {
+        view.updates = vec![update("claude")];
+        view.rows.insert(claude, RowState::Updating);
+        view.dismiss(cx);
+        assert!(!view.visible());
+        assert!(matches!(view.rows.get(&claude), Some(RowState::Updating)));
+        view.completed(claude, Err(CommandError::Protocol("synthetic".into())), cx);
+        assert!(view.visible());
+        assert!(matches!(view.rows.get(&claude), Some(RowState::Failed(_))));
+    });
+}

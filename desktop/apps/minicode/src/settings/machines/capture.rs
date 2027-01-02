@@ -4,7 +4,7 @@ use super::*;
 impl MachinesPage {
     pub(crate) fn capture_dialog(&mut self, kind: &str, cx: &mut Context<Self>) {
         self.work = None;
-        self.setup_feed = None;
+        self.setup_work = None;
         self.busy = false;
         self.error = None;
         match kind {

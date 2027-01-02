@@ -1,6 +1,7 @@
 #[path = "../../../crates/connection/tests/support/mod.rs"]
 mod support;
 
+use minicode_app_core::background::{self, Background};
 use minicode_app_core::testing::keyboard;
 
 use std::cell::RefCell;
@@ -45,16 +46,16 @@ fn wait<T: 'static>(cx: &mut TestAppContext, label: &str, task: Task<T>) -> T {
     }
 }
 
-fn until<T>(
-    page: &Entity<WorktreesPage>,
+fn until<V: 'static, T>(
+    view: &Entity<V>,
     cx: &mut VisualTestContext,
     label: &str,
-    mut probe: impl FnMut(&WorktreesPage) -> Option<T>,
+    mut probe: impl FnMut(&V) -> Option<T>,
 ) -> T {
     let started = Instant::now();
     loop {
         cx.run_until_parked();
-        if let Some(found) = page.read_with(cx, |page, _| probe(page)) {
+        if let Some(found) = view.read_with(cx, |view, _| probe(view)) {
             return found;
         }
         assert!(
@@ -63,6 +64,29 @@ fn until<T>(
         );
         std::thread::sleep(Duration::from_millis(10));
     }
+}
+
+fn settled(
+    page: &Entity<WorktreesPage>,
+    cx: &mut VisualTestContext,
+    label: &str,
+) -> (String, String) {
+    let background = cx.update(|_, cx| Background::shared(cx));
+    let (id, title, problem) = until(&background, cx, label, |background| {
+        background
+            .shown()
+            .find(|(_, work)| !work.running())
+            .map(|(id, work)| {
+                (
+                    id,
+                    work.title.to_string(),
+                    work.problem.clone().unwrap_or_default().to_string(),
+                )
+            })
+    });
+    cx.update(|_, cx| background::dismiss(id, cx));
+    page.update(cx, |_, cx| cx.notify());
+    (title, problem)
 }
 
 fn listed(page: &WorktreesPage, path: &str) -> Option<bool> {
@@ -125,39 +149,37 @@ fn the_delete_dialog_names_each_tab_inside_and_deletes_once_they_close(cx: &mut 
     until(&page, cx, "the worktree is listed", |page| {
         listed(page, &root).filter(|&listed| listed)
     });
-    page.update(cx, |page, cx| {
-        page.start_delete(&root, cx);
-        page.confirm_delete(cx);
-    });
-    let error = until(&page, cx, "the removal is refused", |page| {
-        page.delete_error().map(str::to_owned)
-    });
-    assert_eq!(error, format!("editor: {inside}\neditor: {root}"));
-    page.read_with(cx, |page, _| {
-        assert!(
-            page.deleting().is_some(),
-            "the dialog stays open on a refusal"
-        );
-        assert_eq!(listed(page, &root), Some(true));
-    });
+    let refused = |cx: &mut VisualTestContext| {
+        page.update(cx, |page, cx| {
+            page.start_delete(&root, cx);
+            page.confirm_delete(cx);
+            assert!(page.deleting().is_none(), "the window closes at once");
+        });
+        let problem = settled(&page, cx, "the removal is refused");
+        page.read_with(cx, |page, _| assert_eq!(listed(page, &root), Some(true)));
+        problem
+    };
+    assert_eq!(
+        refused(cx),
+        (
+            "Couldn’t delete mc/native-delete".to_owned(),
+            format!("editor: {inside}\neditor: {root}")
+        )
+    );
 
     let shell = format!("{root}/src");
     tabs.update(cx, |tabs, _| {
         tabs.0 = vec![new_terminal_file(new_id(), &shell, None, None)]
     });
-    page.update(cx, |page, cx| page.confirm_delete(cx));
-    let error = until(&page, cx, "the terminal refuses the removal", |page| {
-        page.delete_error()
-            .filter(|error| error.starts_with("terminal"))
-            .map(str::to_owned)
-    });
-    assert_eq!(error, format!("terminal: {shell}"));
-    page.read_with(cx, |page, _| assert_eq!(listed(page, &root), Some(true)));
+    assert_eq!(refused(cx).1, format!("terminal: {shell}"));
 
     tabs.update(cx, |tabs, _| tabs.0.clear());
-    page.update(cx, |page, cx| page.confirm_delete(cx));
+    page.update(cx, |page, cx| {
+        page.start_delete(&root, cx);
+        page.confirm_delete(cx);
+    });
     until(&page, cx, "the worktree leaves the list", |page| {
-        (page.deleting().is_none() && listed(page, &root) == Some(false)).then_some(())
+        (listed(page, &root) == Some(false)).then_some(())
     });
 }
 
@@ -229,9 +251,6 @@ fn deleting_the_selected_worktree_with_its_sessions_deletes_them_and_returns_to_
         cx,
         "the worktree and its sessions are deleted",
         |page| {
-            if let Some(error) = page.delete_error() {
-                panic!("the removal was refused: {error}");
-            }
             (page.deleting().is_none()
                 && page.project() == project.cwd
                 && listed(page, &root) == Some(false))

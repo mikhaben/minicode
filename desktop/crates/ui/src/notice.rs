@@ -100,6 +100,7 @@ type Handler = Rc<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
 
 struct Dismiss {
     label: SharedString,
+    icon: HugeIcon,
     disabled: bool,
     handler: Handler,
 }
@@ -111,6 +112,7 @@ pub struct NoticeShell {
     title: SharedString,
     tone: NoticeTone,
     icon: Option<Glyph>,
+    open_header: bool,
     header_actions: Vec<AnyElement>,
     dismiss: Option<Dismiss>,
     actions: Vec<AnyElement>,
@@ -130,6 +132,7 @@ impl NoticeShell {
             title: title.into(),
             tone: NoticeTone::Neutral,
             icon: None,
+            open_header: false,
             header_actions: Vec::new(),
             dismiss: None,
             actions: Vec::new(),
@@ -148,6 +151,11 @@ impl NoticeShell {
         self
     }
 
+    pub fn open_header(mut self) -> Self {
+        self.open_header = true;
+        self
+    }
+
     pub fn header_action(mut self, element: impl IntoElement) -> Self {
         self.header_actions.push(element.into_any_element());
         self
@@ -161,7 +169,21 @@ impl NoticeShell {
     ) -> Self {
         self.dismiss = Some(Dismiss {
             label: label.into(),
+            icon: HugeIcon::X,
             disabled,
+            handler: Rc::new(handler),
+        });
+        self
+    }
+
+    pub fn on_hide(
+        mut self,
+        handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.dismiss = Some(Dismiss {
+            label: "Hide".into(),
+            icon: HugeIcon::Minus,
+            disabled: false,
             handler: Rc::new(handler),
         });
         self
@@ -217,6 +239,8 @@ impl RenderOnce for NoticeShell {
             NoticeTone::Warn => Some(HugeIcon::TriangleAlert.into()),
             NoticeTone::Error => Some(HugeIcon::CircleAlert.into()),
         });
+        let open_header = self.open_header;
+        let mark = mark.filter(|_| !open_header);
         let rule = theme.stroke_separator;
         let dismiss = self.dismiss.map(|dismiss| {
             let faint = theme.text_faint;
@@ -242,7 +266,7 @@ impl RenderOnce for NoticeShell {
                 .justify_center()
                 .size(DISMISS_SIZE)
                 .rounded(RADIUS_DESKTOP.sm);
-            let icon = Icon::new(HugeIcon::X, DISMISS_ICON, faint).stroke(DISMISS_STROKE);
+            let icon = Icon::new(dismiss.icon, DISMISS_ICON, faint).stroke(DISMISS_STROKE);
             if dismiss.disabled {
                 button.opacity(OPACITY.disabled).child(icon)
             } else {
@@ -290,13 +314,17 @@ impl RenderOnce for NoticeShell {
                     .child(
                         div()
                             .flex()
-                            .min_h(HEADER_MIN_HEIGHT)
                             .items_center()
                             .gap(px(8.))
-                            .border_b_1()
-                            .border_color(rule)
-                            .px(PADDING_X)
-                            .py(px(8.))
+                            .map(|header| match open_header {
+                                true => header.pl(PADDING_X).pr(px(8.)).pt(px(8.)),
+                                false => header
+                                    .min_h(HEADER_MIN_HEIGHT)
+                                    .border_b_1()
+                                    .border_color(rule)
+                                    .px(PADDING_X)
+                                    .py(px(8.)),
+                            })
                             .text_color(header_ink)
                             .when_some(mark, |header, glyph| {
                                 header.child(

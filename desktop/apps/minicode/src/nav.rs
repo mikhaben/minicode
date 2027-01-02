@@ -527,6 +527,7 @@ pub fn nav_rail(
         window,
         cx,
     );
+    let hidden_work = crate::notice::cards::background::hidden_work(false, window, cx);
     let update_notice = Workspace::render_backend_update_notice(theme, window, cx);
     div()
         .flex()
@@ -593,6 +594,7 @@ pub fn nav_rail(
                 .flex_none()
                 .gap(px(1.))
                 .p(px(8.))
+                .child(hidden_work)
                 .children(update_notice)
                 .child(settings),
         )

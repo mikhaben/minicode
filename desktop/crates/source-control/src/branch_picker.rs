@@ -24,13 +24,17 @@ use minicode_ui::tooltip::tooltip;
 use crate::actions::TextRunTicket;
 use crate::changes::spinner;
 use crate::problem;
+use minicode_app_core::background::{self, WorkId};
 use minicode_app_core::machine::Machine;
 use minicode_ui::a11y::Named;
 use minicode_ui::type_scale::{PX_10, PX_11, PX_12, PX_13, TextStep, TypeScaled};
 
 mod dialogs;
 mod generation;
+mod pending;
 mod popover;
+
+pub use pending::{Pending, blocked_detail};
 
 const MENU_WIDTH: f32 = 280.;
 const MENU_MIN: f32 = 180.;
@@ -73,23 +77,6 @@ pub struct BranchRow {
     pub remote: Option<String>,
     pub current: bool,
     pub worktree: Option<String>,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Pending {
-    Create(String),
-    Checkout {
-        name: String,
-        remote: Option<String>,
-    },
-}
-
-impl Pending {
-    fn name(&self) -> &str {
-        match self {
-            Pending::Create(name) | Pending::Checkout { name, .. } => name,
-        }
-    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -175,17 +162,6 @@ pub fn trigger_state(
     }
 }
 
-pub fn blocked_detail(pending: &Pending) -> String {
-    match pending {
-        Pending::Create(name) => format!(
-            "Creating \u{201c}{name}\u{201d} would overwrite your local changes. Stash them for later, or commit them on this branch first."
-        ),
-        Pending::Checkout { name, .. } => format!(
-            "Switching to \u{201c}{name}\u{201d} would overwrite your local changes. Stash them for later, or commit them on this branch first."
-        ),
-    }
-}
-
 fn blocked_by_changes(error: &CommandError) -> bool {
     matches!(error, CommandError::Server(wire) if wire.reason.as_deref() == Some(LOCAL_CHANGES))
 }
@@ -232,6 +208,7 @@ pub struct BranchPicker {
     active: usize,
     activity: minicode_ui::menu::picker::PickerActivity,
     busy: bool,
+    work: Option<WorkId>,
     error: Option<String>,
     creating: Option<Creating>,
     blocked: Option<Blocked>,
@@ -287,6 +264,7 @@ impl BranchPicker {
             active: 0,
             activity: Default::default(),
             busy: false,
+            work: None,
             error: None,
             creating: None,
             blocked: None,
@@ -298,7 +276,10 @@ impl BranchPicker {
             dialog_focus: minicode_ui::modal::ModalFocus::new(cx),
             _load: None,
             _query: typed,
-            _release: cx.on_release(|picker: &mut Self, cx| picker.cancel_generation(cx)),
+            _release: cx.on_release(|picker: &mut Self, cx| {
+                picker.cancel_generation(cx);
+                picker.hand_over(cx);
+            }),
         };
         picker.reload(cx);
         picker
@@ -348,6 +329,7 @@ impl BranchPicker {
         self.enabled = enabled;
         if !enabled {
             self.cancel_generation(cx);
+            self.hand_over(cx);
             self._load = None;
             self.open = false;
             self.creating = None;
@@ -438,6 +420,7 @@ impl BranchPicker {
     fn dismiss(&mut self, restore: bool, cx: &mut Context<Self>) {
         let was = self.surface_open();
         self.cancel_generation(cx);
+        self.hand_over(cx);
         self.open = false;
         self.creating = None;
         self.blocked = None;
@@ -451,6 +434,24 @@ impl BranchPicker {
             cx.emit(BranchPickerEvent::Closed);
         }
         cx.notify();
+    }
+
+    fn hand_over(&mut self, cx: &mut App) {
+        if let Some(work) = self.work.take() {
+            background::reveal(work, cx);
+        }
+    }
+
+    fn owns(&mut self, work: WorkId, switched: bool, cx: &mut Context<Self>) -> bool {
+        if self.work == Some(work) {
+            self.work = None;
+            return true;
+        }
+        if switched {
+            cx.emit(BranchPickerEvent::Changed);
+            self.reload(cx);
+        }
+        false
     }
 
     fn rows(&self, cx: &App) -> Vec<BranchRow> {
@@ -521,18 +522,20 @@ impl BranchPicker {
         cx.notify();
     }
 
-    fn switch(&self, pending: &Pending, cx: &App) -> Task<Result<(), CommandError>> {
-        let cwd = self.cwd.clone();
+    fn switch(
+        machine: &Machine,
+        cwd: String,
+        pending: &Pending,
+        cx: &App,
+    ) -> Task<Result<(), CommandError>> {
         match pending.clone() {
             Pending::Create(name) => {
-                let task = self
-                    .machine
-                    .request::<GitCreateBranchMethod>(GitBranchParams { cwd, name }, cx);
+                let task =
+                    machine.request::<GitCreateBranchMethod>(GitBranchParams { cwd, name }, cx);
                 cx.background_spawn(async move { task.await.map(drop) })
             }
             Pending::Checkout { name, remote } => {
-                let task = self
-                    .machine
+                let task = machine
                     .request::<GitCheckoutMethod>(GitCheckoutParams { cwd, name, remote }, cx);
                 cx.background_spawn(async move { task.await.map(drop) })
             }
@@ -552,34 +555,45 @@ impl BranchPicker {
                 .name
                 .update(cx, |field, cx| field.set_disabled(true, cx));
         }
-        let task = self.switch(&pending, cx);
+        let task = Self::switch(&self.machine, self.cwd.clone(), &pending, cx);
+        let work = pending.start(cx);
+        self.work = Some(work);
         cx.notify();
         cx.spawn(async move |picker, cx| {
-            let result = task.await;
-            let _gone = picker.update(cx, |picker, cx| match result {
-                Ok(()) => picker.finish(cx),
-                Err(error) if blocked_by_changes(&error) => picker.block(pending, cx),
-                Err(error) => {
-                    picker.busy = false;
-                    picker.error = Some(problem(error));
-                    picker
-                        .query
-                        .update(cx, |field, cx| field.set_disabled(false, cx));
-                    if let Some(creating) = &picker.creating {
-                        creating
-                            .name
+            let result = task
+                .await
+                .map_err(|error| (blocked_by_changes(&error), problem(error)));
+            let told = result.clone().map_err(|(_, error)| error);
+            cx.update(|cx| pending.settle(work, told, cx));
+            let _gone = picker.update(cx, |picker, cx| {
+                if !picker.owns(work, result.is_ok(), cx) {
+                    return;
+                }
+                match result {
+                    Ok(()) => picker.finish(cx),
+                    Err((true, _)) => picker.block(pending, cx),
+                    Err((false, error)) => {
+                        picker.busy = false;
+                        picker.error = Some(error);
+                        picker
+                            .query
                             .update(cx, |field, cx| field.set_disabled(false, cx));
+                        if let Some(creating) = &picker.creating {
+                            creating
+                                .name
+                                .update(cx, |field, cx| field.set_disabled(false, cx));
+                        }
+                        if let Some(window) = picker.window {
+                            let focus = picker.creating.as_ref().map_or_else(
+                                || picker.query.focus_handle(cx),
+                                |creating| creating.name.focus_handle(cx),
+                            );
+                            cx.defer(move |cx| {
+                                let _ = window.update(cx, |_, window, cx| window.focus(&focus, cx));
+                            });
+                        }
+                        cx.notify();
                     }
-                    if let Some(window) = picker.window {
-                        let focus = picker.creating.as_ref().map_or_else(
-                            || picker.query.focus_handle(cx),
-                            |creating| creating.name.focus_handle(cx),
-                        );
-                        cx.defer(move |cx| {
-                            let _ = window.update(cx, |_, window, cx| window.focus(&focus, cx));
-                        });
-                    }
-                    cx.notify();
                 }
             });
         })
@@ -687,29 +701,43 @@ impl BranchPicker {
             .message
             .update(cx, |field, cx| field.set_disabled(true, cx));
         let pending = blocked.pending.clone();
+        let (machine, cwd) = (self.machine.clone(), self.cwd.clone());
+        let id = pending.start(cx);
+        self.work = Some(id);
         cx.notify();
         cx.spawn(async move |picker, cx| {
-            let done = match work.await {
-                Ok(()) => {
-                    let Ok(switch) = picker.update(cx, |picker, cx| picker.switch(&pending, cx))
-                    else {
-                        return;
-                    };
-                    switch.await
-                }
+            let saved = work.await.map_err(problem);
+            let told = match saved {
+                Ok(()) => cx
+                    .update(|cx| Self::switch(&machine, cwd, &pending, cx))
+                    .await
+                    .map_err(|error| {
+                        let kept = match kind {
+                            Resolve::Stash => "Your changes are stashed.",
+                            Resolve::Commit => "Your changes are committed.",
+                        };
+                        format!("{kept} {}", problem(error))
+                    }),
                 Err(error) => Err(error),
             };
-            let _gone = picker.update(cx, |picker, cx| match done {
-                Ok(()) => picker.finish(cx),
-                Err(error) => {
-                    if let Some(blocked) = &mut picker.blocked {
-                        blocked.busy = None;
-                        blocked.error = Some(problem(error));
-                        blocked
-                            .message
-                            .update(cx, |field, cx| field.set_disabled(false, cx));
+            let done = told.clone();
+            cx.update(|cx| pending.settle(id, told, cx));
+            let _gone = picker.update(cx, |picker, cx| {
+                if !picker.owns(id, done.is_ok(), cx) {
+                    return;
+                }
+                match done {
+                    Ok(()) => picker.finish(cx),
+                    Err(error) => {
+                        if let Some(blocked) = &mut picker.blocked {
+                            blocked.busy = None;
+                            blocked.error = Some(error);
+                            blocked
+                                .message
+                                .update(cx, |field, cx| field.set_disabled(false, cx));
+                        }
+                        cx.notify();
                     }
-                    cx.notify();
                 }
             });
         })
@@ -717,21 +745,13 @@ impl BranchPicker {
     }
 
     fn cancel_blocked(&mut self, cx: &mut Context<Self>) {
-        if self.generating.is_some()
-            || self
-                .blocked
-                .as_ref()
-                .is_some_and(|blocked| blocked.busy.is_some())
-        {
+        if self.generating.is_some() {
             return;
         }
         self.dismiss(true, cx);
     }
 
     fn cancel_create(&mut self, cx: &mut Context<Self>) {
-        if self.busy {
-            return;
-        }
         self.dismiss(true, cx);
     }
 

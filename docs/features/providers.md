@@ -16,7 +16,7 @@ Detect, configure, and update each machine's coding-agent CLIs, choose models, e
 ## How a user gets there
 
 - Minicode desktop: Settings > Providers shows one card per registered CLI with id `provider-card-<harness>` plus the `Advanced` group. Each row's menu button, `provider-path-actions-0` for CLI path and `provider-path-actions-1` for data folder, opens `Copy path`, `Reveal in Finder` or `Reveal in File Manager`, `Change path…`, and `Reset to auto-detected` or `Reset to default folder`.
-- Minicode desktop chat: the composer footer opens `ModelPicker` via Choose Model `⌘⇧.` or Switch Recent Model `⌘.`, and `AccessPicker` via `access-picker`. Launch CLI update notices appear in the workspace notice stack. A CLI can also be updated from its card in Settings > Providers.
+- Minicode desktop chat: the composer footer opens `ModelPicker` via Choose Model `⌘⇧.` or Switch Recent Model `⌘.`, and `AccessPicker` via `access-picker`. Launch CLI update notices appear in the workspace notice stack. Dismissing one while it updates lets the update finish and brings the notice back with the result. A CLI can also be updated from its card in Settings > Providers.
 - MiniBot desktop: Settings > Engine configures `Default model`, `Use last used`, `Model picker in chat`, side-chat model, and backups; the chat composer's model pill opens the same model card.
 - Minicode iOS: the composer footer opens `ModelSheet`, `EffortSheet`, and `AccessSheet`; New session and Settings > Chat > New chats reuse the same sheets.
 - MiniBot mobile: the composer's `ModelChip` opens `ModelSheet`, and Settings > Engine configures defaults and backups.

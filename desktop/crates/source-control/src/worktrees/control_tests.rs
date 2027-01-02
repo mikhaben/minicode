@@ -1,6 +1,14 @@
 use super::*;
 use gpui::{FocusHandle, InteractiveElement, TestAppContext, VisualTestContext};
+use minicode_app_core::background::{Progress, State};
 use minicode_app_core::testing::{MachineFixture as Fixture, until};
+
+fn shown(background: &Background) -> Vec<(String, State, usize)> {
+    background
+        .shown()
+        .map(|(_, work)| (work.title.to_string(), work.state, work.refusals.len()))
+        .collect()
+}
 
 struct EmptyPicker;
 
@@ -253,6 +261,7 @@ fn remove_all_revalidates_approved_worktrees_across_pages_and_reports_partial_re
     };
 
     let fixture = Fixture::new(cx);
+    let background = cx.update(Background::shared);
     let _preflight = cx.update(|cx| {
         fixture.machine.machines.update(cx, |machines, cx| {
             machines.on_client_request::<minicode_connection::minicode_protocol::worktrees::EditorPreflight>(
@@ -333,8 +342,23 @@ fn remove_all_revalidates_approved_worktrees_across_pages_and_reports_partial_re
         "error": minicode_app_core::testing::support::mock_fault::wire_error("forbidden", "Permission denied")
     }));
     press(cx, "worktrees-remove-all-confirm");
+    page.read_with(cx, |page, cx| {
+        assert!(page.bulk.is_none(), "the window closes while removal runs");
+        assert!(page.removing(&trees[5], cx));
+        assert!(!page.bulk_eligible(&trees[5], cx));
+    });
+    assert_eq!(
+        background.read_with(cx, |background, _| shown(background)),
+        [("Removing worktrees".to_owned(), State::Running, 0)]
+    );
+    background.read_with(cx, |background, _| {
+        let (_, work) = background.shown().next().expect("the running removal");
+        assert_eq!(work.progress, Progress::Counted { done: 0, total: 6 });
+    });
     until(cx, "remaining worktrees are loaded", |cx| {
-        page.read(cx).bulk_result.is_some()
+        !shown(background.read(cx))
+            .iter()
+            .any(|(_, state, _)| matches!(state, State::Running))
             && page
                 .read(cx)
                 .data()
@@ -365,13 +389,110 @@ fn remove_all_revalidates_approved_worktrees_across_pages_and_reports_partial_re
             .iter()
             .any(|tree| tree.path == other_tree.path)
     );
-    let status = "Removed 4 worktrees. 2 worktrees couldn’t be removed.";
-    minicode_launch::testing::render_frame(cx);
-    assert!(cx.update(|window, _| {
-        minicode_ui::a11y::Tree::read(window)
-            .expect("reader")
-            .controls()
-            .into_iter()
-            .any(|control| control.name == status)
-    }));
+    assert_eq!(
+        background.read_with(cx, |background, _| shown(background)),
+        [("Removed 4 of 6 worktrees".to_owned(), State::Done, 2)]
+    );
+}
+
+#[gpui::test]
+fn stopping_a_bulk_removal_keeps_the_worktrees_it_has_not_reached(cx: &mut TestAppContext) {
+    use minicode_connection::minicode_protocol::worktrees::{
+        WorktreesCreate, WorktreesCreateParams,
+    };
+    let fixture = Fixture::new(cx);
+    let background = cx.update(Background::shared);
+    let faults = fixture.faults();
+    let atlas = faults
+        .call::<ProjectsList>(ProjectsListParams { app: None })
+        .into_iter()
+        .find(|project| project.id == "project-atlas")
+        .expect("Git fixture");
+    for number in 1..=3 {
+        faults.call::<WorktreesCreate>(WorktreesCreateParams {
+            project_id: atlas.id.clone(),
+            branch: format!("stop-{number}"),
+            ..Default::default()
+        });
+    }
+    let page = cx.new(|cx| {
+        WorktreesPage::new(
+            fixture.machine.clone(),
+            atlas.cwd.clone(),
+            true,
+            stub_picker,
+            cx,
+        )
+    });
+    until(cx, "three auxiliary worktrees", |cx| {
+        page.read(cx)
+            .data()
+            .is_some_and(|list| list.worktrees.len() == 4)
+    });
+    page.update(cx, |page, cx| {
+        page.start_bulk(cx);
+        page.confirm_bulk(cx);
+    });
+    drop(page);
+    cx.update(|cx| {
+        let (id, _) = background
+            .read(cx)
+            .shown()
+            .next()
+            .expect("removal outlives its page");
+        background::stop(id, cx);
+    });
+    until(cx, "the removal stops", |cx| {
+        shown(background.read(cx))
+            .iter()
+            .all(|(_, state, _)| !matches!(state, State::Running))
+    });
+    assert_eq!(
+        background.read_with(cx, |background, _| shown(background))[0].0,
+        "Removed 0 of 3 worktrees"
+    );
+    assert!(fixture.calls("worktrees.removeReviewed").is_empty());
+}
+
+#[gpui::test]
+fn closing_the_create_window_keeps_creating_and_tells_how_it_ended(cx: &mut TestAppContext) {
+    let fixture = Fixture::new(cx);
+    let background = cx.update(Background::shared);
+    cx.update(minicode_ui::field::bind_keys);
+    let cwd = "/Users/demo/code/minicode".to_owned();
+    let (dialog, cx) = cx.add_window_view(|window, cx| {
+        CreateWorktree::new(fixture.machine.clone(), cwd.clone(), cwd, None, window, cx)
+    });
+    let cancelled = Rc::new(std::cell::Cell::new(false));
+    let seen = cancelled.clone();
+    let events = cx.update(|_, cx| {
+        cx.subscribe(&dialog, move |_, event, _| {
+            seen.set(matches!(event, CreateWorktreeEvent::Cancelled));
+        })
+    });
+    dialog.update(cx, |dialog, cx| {
+        dialog.set_name("mc/in-background", cx);
+        dialog.confirm(cx);
+        dialog.cancel(cx);
+    });
+    assert!(cancelled.get(), "a busy window closes");
+    drop(events);
+    assert!(
+        background
+            .read_with(cx, |background, _| shown(background))
+            .is_empty()
+    );
+    let window = cx.windows()[0];
+    drop(dialog);
+    cx.update_window(window, |_, window, _| window.remove_window())
+        .expect("the window closes");
+    cx.run_until_parked();
+    until(cx, "the notice names the new worktree", |cx| {
+        shown(background.read(cx))
+            .first()
+            .is_some_and(|(title, state, _)| {
+                title == "Created worktree mc/in-background" && *state == State::Done
+            })
+    });
+    assert_eq!(fixture.calls("worktrees.create").len(), 1);
 }

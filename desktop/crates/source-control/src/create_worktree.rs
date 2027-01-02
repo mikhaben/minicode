@@ -20,6 +20,7 @@ use minicode_ui::theme::theme;
 use minicode_ui::{Button, HugeIcon};
 
 use crate::problem;
+use minicode_app_core::background::{self, Work, WorkId};
 use minicode_app_core::machine::Machine;
 use minicode_ui::type_scale::{PX_11, PX_12, PX_13, TextStep, TypeScaled};
 use minicode_ui::{InputLook, TextInput};
@@ -137,6 +138,8 @@ pub struct CreateWorktree {
     choice_scroll: gpui::ScrollHandle,
     activity: minicode_ui::menu::picker::PickerActivity,
     _query: Subscription,
+    work: Option<WorkId>,
+    _release: Subscription,
 }
 
 impl EventEmitter<CreateWorktreeEvent> for CreateWorktree {}
@@ -209,6 +212,12 @@ impl CreateWorktree {
             choice_scroll: gpui::ScrollHandle::new(),
             activity: Default::default(),
             _query: query_events,
+            work: None,
+            _release: cx.on_release(|dialog: &mut Self, cx| {
+                if let Some(work) = dialog.work {
+                    background::reveal(work, cx);
+                }
+            }),
         };
         super::resource::follow(
             &mut dialog._branches,
@@ -260,9 +269,7 @@ impl CreateWorktree {
     }
 
     pub fn cancel(&mut self, cx: &mut Context<Self>) {
-        if !self.busy {
-            cx.emit(CreateWorktreeEvent::Cancelled);
-        }
+        cx.emit(CreateWorktreeEvent::Cancelled);
     }
 
     pub fn confirm(&mut self, cx: &mut Context<Self>) {
@@ -274,6 +281,13 @@ impl CreateWorktree {
         self.error = None;
         let (machine, cwd) = (self.machine.clone(), self.base_cwd.clone());
         let (base, existing) = (self.base.clone(), self.existing);
+        let work = background::start(
+            Work::new(format!("Creating worktree {branch}")).in_dialog(),
+            cx,
+        );
+        self.work = Some(work);
+        let (created_in, listed_in, name) =
+            (self.machine.clone(), self.cwd.clone(), branch.clone());
         cx.spawn(async move |dialog, cx| {
             let result = async {
                 let project = cx.update(|cx| {
@@ -299,11 +313,23 @@ impl CreateWorktree {
                 task.await.map_err(problem)
             }
             .await;
+            cx.update(|cx| match &result {
+                Ok(_) => {
+                    background::finish(work, format!("Created worktree {name}"), cx);
+                    super::resource::refresh(&created_in, &listed_in, false, cx);
+                }
+                Err(error) => background::fail(
+                    work,
+                    format!("Couldn’t create worktree {name}"),
+                    error.clone(),
+                    cx,
+                ),
+            });
             let _gone = dialog.update(cx, |dialog, cx| {
                 dialog.busy = false;
+                dialog.work = None;
                 match result {
                     Ok(created) => {
-                        super::resource::refresh(&dialog.machine, &dialog.cwd, false, cx);
                         cx.emit(CreateWorktreeEvent::Created(created.worktree));
                     }
                     Err(error) => dialog.error = Some(error),
@@ -553,9 +579,11 @@ impl Render for CreateWorktree {
         };
         let busy = self.busy;
         let ready = !self.typed(cx).is_empty() && !busy;
-        let cancel = Button::ghost("create-worktree-cancel", "Cancel")
-            .disabled(busy)
-            .on_click(cx.listener(|dialog, _: &ClickEvent, _, cx| dialog.cancel(cx)));
+        let cancel = Button::ghost(
+            "create-worktree-cancel",
+            if busy { "Close" } else { "Cancel" },
+        )
+        .on_click(cx.listener(|dialog, _: &ClickEvent, _, cx| dialog.cancel(cx)));
         let confirm = Button::primary("create-worktree-confirm", CREATE_TITLE)
             .loading(busy)
             .disabled(!ready)

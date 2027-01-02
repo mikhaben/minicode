@@ -14,6 +14,12 @@ use super::{MachinesPage, Removal, topology::AddStep};
 use minicode_ui::type_scale::{PX_12, TypeScaled};
 
 const STEP_ORB: f32 = 14.;
+pub(super) const SETUP_STEPS: [&str; 4] = [
+    "Connecting",
+    "Uploading the backend",
+    "Installing the service",
+    "Opening the connection",
+];
 
 pub(super) fn setup_step(phase: SetupPhase) -> Option<usize> {
     match phase {
@@ -78,7 +84,7 @@ impl MachinesPage {
             move |_, cx| {
                 let _ = weak.update(cx, |page, cx| {
                     if page.setup_job.is_some() {
-                        page.cancel_setup(cx);
+                        page.close_setup(cx);
                     } else {
                         page.close_dialogs(cx);
                     }
@@ -160,15 +166,7 @@ impl MachinesPage {
                         .font_family(minicode_ui::font::mono_family(cx))
                         .child(self.target.read(cx).text().to_owned()),
                 );
-                for (index, label) in [
-                    "Connecting",
-                    "Uploading the backend",
-                    "Installing the service",
-                    "Opening the connection",
-                ]
-                .into_iter()
-                .enumerate()
-                {
+                for (index, label) in SETUP_STEPS.into_iter().enumerate() {
                     dialog = dialog.child(
                         div()
                             .id(format!("setup-step-{index}"))

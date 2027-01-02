@@ -66,6 +66,10 @@ of a spinner or the download icon. The SSH setup dialog
 draws flat `Updating` on the current step, a check (`Updated`) on finished steps and a red cross
 (`UpdateFailed`) on the step that failed; `minicode-ui`'s `orb` module owns these states.
 
+Closing the SSH setup dialog, or Settings, leaves the setup running. A top-right notice shows its
+current step, offers Stop, and stays with the reason and Retry when it fails. A machine update or
+reconnect also continues after its page closes and reports there.
+
 Automatic replacement waits for running work. Update asks for confirmation before interrupting
 that work, accepting an unordered build or crossing a signing-identity change. Confirmation can
 proceed across that identity change; [macOS installation](../../DEV.md#install-on-macos) explains

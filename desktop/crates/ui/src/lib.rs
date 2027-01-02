@@ -8,6 +8,7 @@ pub mod code_block;
 pub mod controls;
 pub mod dates;
 pub mod document;
+pub mod dot_field;
 pub mod draft_files;
 pub mod drop_light;
 pub mod effort_rail;

@@ -537,6 +537,9 @@ impl Render for SettingsView {
                             .pt_3()
                             .pb_2()
                             .child(div().flex_1().min_h_0().child(nav))
+                            .child(crate::notice::cards::background::hidden_work(
+                                false, window, cx,
+                            ))
                             .child(back),
                     ),
             )

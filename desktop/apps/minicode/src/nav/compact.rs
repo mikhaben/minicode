@@ -318,6 +318,9 @@ pub fn compact_rail(
                 .w_full()
                 .gap(px(COMPACT_BOTTOM_GAP))
                 .py(px(COMPACT_GAP))
+                .child(crate::notice::cards::background::hidden_work(
+                    true, window, cx,
+                ))
                 .children(update)
                 .child(settings),
         )

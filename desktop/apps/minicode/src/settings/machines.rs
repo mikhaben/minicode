@@ -19,6 +19,7 @@ pub use topology::PairRequested;
 
 use gpui::{Context, Entity, Task, prelude::*};
 use minicode_app_client::rules::backend_labels;
+use minicode_app_core::background::{self, WorkId};
 use minicode_connection::local::LocalAction;
 use minicode_connection::minicode_client::Step;
 use minicode_connection::minicode_protocol::Method;
@@ -95,9 +96,10 @@ pub struct MachinesPage {
     setup_job: Option<String>,
     setup_state: Option<SshSetupState>,
     setup_reached: usize,
-    setup_feed: Option<Task<()>>,
+    setup_work: Option<WorkId>,
     jobs: std::collections::HashMap<String, String>,
-    job_work: std::collections::HashMap<String, Vec<Task<()>>>,
+    job_work: std::collections::HashMap<String, WorkId>,
+    _release: gpui::Subscription,
     icon_focus: Vec<gpui::FocusHandle>,
     dialog_focus: minicode_ui::modal::ModalFocus,
     work: Option<Task<()>>,
@@ -209,9 +211,19 @@ impl MachinesPage {
             setup_job: None,
             setup_state: None,
             setup_reached: 0,
-            setup_feed: None,
+            setup_work: None,
             jobs: Default::default(),
             job_work: Default::default(),
+            _release: cx.on_release(|page: &mut Self, cx| {
+                for work in page
+                    .setup_work
+                    .take()
+                    .into_iter()
+                    .chain(page.job_work.drain().map(|(_, work)| work))
+                {
+                    background::reveal(work, cx);
+                }
+            }),
             icon_focus: (0..minicode_app_client::rules::machines::MACHINE_ICONS.len())
                 .map(|_| cx.focus_handle())
                 .collect(),

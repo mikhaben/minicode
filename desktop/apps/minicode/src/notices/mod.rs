@@ -1,5 +1,6 @@
 pub mod actions;
 pub mod approvals;
+pub mod background;
 pub mod policy;
 pub mod reminders;
 pub mod updates;

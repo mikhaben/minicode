@@ -231,7 +231,7 @@ impl MachinesPage {
                             .problem
                             .as_ref()
                             .map(|problem| problem.message.as_str()),
-                        job: self.jobs.get(&machine.id).map(String::as_str),
+                        job: self.job_message(&machine.id, cx),
                         hub_name: &hub,
                         machine_name: &name,
                     })
@@ -680,7 +680,7 @@ impl MachinesPage {
             DetailTone::Warn => minicode_ui::NoteTone::Warn,
             DetailTone::Bad => minicode_ui::NoteTone::Bad,
         };
-        let job = self.jobs.contains_key(&id);
+        let job = self.job_message(&id, cx).is_some();
         let element = minicode_ui::Note::new("machine-problem", tone, note.text);
         let Some(action) = note.action else {
             return element;
