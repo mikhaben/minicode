@@ -170,7 +170,7 @@ export function saveTranscript(machineKey: MachineKey, { session, cursor, window
         session,
       };
       const text = JSON.stringify(record);
-      bytes = utf8ByteLength(text);
+      bytes = text.length * 3 <= singleCap ? text.length : utf8ByteLength(text);
       if (bytes <= singleCap) {
         const file = transcriptFile(machineKey, sessionId);
         replace(file, text);

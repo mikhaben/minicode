@@ -478,7 +478,7 @@ describe("readFilePreview", () => {
       mediaStorage: videoStore.storage,
       allowLargeMedia: true,
     })).rejects.toThrow("Preview cancelled");
-    expect(imagePurposes).toEqual(["media"]);
+    expect(new Set(imagePurposes)).toEqual(new Set(["media"]));
     expect(videoStore.aborted).toHaveLength(1);
 
     const oldDaemonPurposes: string[] = [];
@@ -491,7 +491,7 @@ describe("readFilePreview", () => {
       mediaStorage: multiPageStore.storage,
       allowLargeMedia: true,
     })).rejects.toThrow("Update the daemon on this machine");
-    expect(oldDaemonPurposes).toEqual(["media"]);
+    expect(new Set(oldDaemonPurposes)).toEqual(new Set(["media"]));
   });
 
   it("blocks disguised playlists, reference movies and non-video bytes for both path and uploaded videos", async () => {

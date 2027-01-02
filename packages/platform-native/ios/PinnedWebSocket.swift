@@ -226,8 +226,13 @@ final class PinnedWebSocket: @unchecked Sendable {
       charge(content.count)
       onEvent(.text(text))
     case .binary:
-      charge(content.count)
-      onEvent(.binary(content))
+      if let text = DeflateText.inflate(content) {
+        charge(text.utf8.count)
+        onEvent(.text(text))
+      } else {
+        charge(content.count)
+        onEvent(.binary(content))
+      }
     case .close:
       finish(code: Self.number(message.closeCode), reason: String(data: content, encoding: .utf8) ?? "")
     default:

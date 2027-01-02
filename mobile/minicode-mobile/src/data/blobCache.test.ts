@@ -132,7 +132,8 @@ test('an image over 20 MiB waits for Load and names the limit', async () => {
   expect(reads).toHaveLength(0);
   await act(async () => { hook.result.current.load(); });
   expect(hook.result.current.state).toBe('loading');
-  expect(reads).toHaveLength(1);
+  expect(reads.map(read => read.id)).toContain('big');
+  expect(reads.filter(read => read.offset === 0)).toHaveLength(1);
 });
 
 // D71. Defects: a failed read leaves a partial file that later counts as a cache hit, or the

@@ -4,7 +4,7 @@ import type { HostDataSource } from '@minicode/host';
 
 /** Bytes per String.fromCharCode call, below engine argument limits (native uploads policy). */
 const ENCODE_SLICE = 8192;
-function base64(bytes: Uint8Array): string {
+export function base64(bytes: Uint8Array): string {
   let binary = '';
   for (let offset = 0; offset < bytes.length; offset += ENCODE_SLICE) binary += String.fromCharCode(...bytes.subarray(offset, offset + ENCODE_SLICE));
   return btoa(binary);

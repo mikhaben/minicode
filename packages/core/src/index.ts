@@ -5,6 +5,7 @@ export * from "./alertToggles";
 export * from "./modelCatalog";
 export * from "./sessionSync";
 export * from "./blobs";
+export { readPagesAhead } from "./pagesAhead";
 export * from "./records";
 export * from "./fuzzy";
 export * from "./paths";

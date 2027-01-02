@@ -1,6 +1,7 @@
 import { HostError, type HostDataSource } from "@minicode/host";
 import { attachmentExtension } from "./attachments";
 import { readBlob } from "./blobs";
+import { readPagesAhead } from "./pagesAhead";
 
 export type PreviewHost = Pick<HostDataSource, "call">;
 export type FilePreviewProgress = { loaded: number; total?: number };
@@ -33,6 +34,10 @@ function validatedBase64ByteLength(chunk: string): number {
   if (chunk.length % 4 !== 0 || !BASE64_PATTERN.test(chunk)) {
     throw new Error("Invalid base64 chunk in media stream");
   }
+  return base64ByteLength(chunk);
+}
+
+function base64ByteLength(chunk: string): number {
   const pad = chunk.endsWith("==") ? 2 : chunk.endsWith("=") ? 1 : 0;
   return (chunk.length / 4) * 3 - pad;
 }
@@ -251,7 +256,7 @@ export async function readMediaToDisk(params: {
           checkCancelled();
           checkCap(blobSize);
           if (!checkedSpace) { storage.checkFreeSpace?.(blobSize); checkedSpace = true; }
-          const chunkBytes = validatedBase64ByteLength(chunk);
+          const chunkBytes = base64ByteLength(chunk);
           if (offset === 0) inspectFirst(chunk);
           totalWritten += chunkBytes;
           checkCap(totalWritten);
@@ -270,19 +275,18 @@ export async function readMediaToDisk(params: {
         catch { checkCancelled(); return undefined; }
       };
       const startMtime = await statMtime();
-      let offset = 0, size = params.expectedSize;
-      for (;;) {
-        checkCancelled();
-        let page;
-        const purpose = params.useMediaPurpose ? "media" : "preview";
+      let size = params.expectedSize;
+      const purpose = params.useMediaPurpose ? "media" : "preview";
+      const last = await readPagesAhead(async at => {
         try {
-          page = await host.call("files.readBytes", { path, offset, purpose }, { env: environmentId, signal });
+          return await host.call("files.readBytes", { path, offset: at, purpose }, { env: environmentId, signal });
         } catch (error) {
           if (error instanceof HostError && error.wire?.reason === "purpose_unknown") {
             throw new Error("Update the daemon on this machine to preview large media files.");
           }
           throw error;
         }
+      }, (page, offset) => {
         checkCancelled();
         checkCap(page.size);
         if (!checkedSpace) { storage.checkFreeSpace?.(page.size); checkedSpace = true; }
@@ -292,10 +296,9 @@ export async function readMediaToDisk(params: {
         totalWritten += chunkBytes;
         checkCap(totalWritten);
         if (chunkBytes > 0) writer.writeBase64(page.data);
-        offset = page.offset;
-        onProgress?.({ loaded: offset, total: size });
-        if (page.eof) { finalSize = size; break; }
-      }
+        onProgress?.({ loaded: page.offset, total: page.size });
+      }, params.expectedSize);
+      finalSize = last.size;
       if (startMtime != null) {
         const afterMtime = await statMtime();
         if (afterMtime != null && afterMtime !== startMtime) {

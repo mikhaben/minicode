@@ -1,4 +1,5 @@
 import type { HostDataSource } from "@minicode/host";
+import { readPagesAhead } from "./pagesAhead";
 
 /**
  * Reads a blob page by page. With `onPage`, each page's base64 goes to it as it arrives and
@@ -15,13 +16,11 @@ export async function readBlob(
     onPage?: (chunk: string, offset: number, size: number) => void;
   },
 ): Promise<{ name: string; mimeType: string; size: number; chunks: string[] }> {
-  let offset = 0;
   let size = params.size;
   let mimeType: string | undefined;
   let name = "";
   const chunks: string[] = [];
-  for (;;) {
-    const page = await host.call("blobs.read", { id: params.id, offset }, { env: params.env, signal: params.signal });
+  const last = await readPagesAhead(at => host.call("blobs.read", { id: params.id, offset: at }, { env: params.env, signal: params.signal }), (page, offset) => {
     const padding = page.data.endsWith("==") ? 2 : page.data.endsWith("=") ? 1 : 0;
     const bytes = page.data.length / 4 * 3 - padding;
     if ((size !== undefined && size !== page.size) ||
@@ -41,7 +40,6 @@ export async function readBlob(
       if (params.onPage) params.onPage(page.data, offset, page.size);
       else chunks.push(page.data);
     }
-    offset = page.offset;
-    if (offset === size) return { name, mimeType, size, chunks };
-  }
+  }, params.size);
+  return { name, mimeType: last.mimeType, size: last.size, chunks };
 }

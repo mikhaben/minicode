@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import { Directory, File, Paths } from 'expo-file-system';
 import { host } from '@minicode/host';
-import { FILE_PREVIEW_IMAGE_BYTES, readBlob } from '@minicode/core';
+import { FILE_PREVIEW_IMAGE_BYTES, readBlob, readPagesAhead } from '@minicode/core';
 import type { ImageRef } from '@minicode/protocol';
 import { errorMessage } from '../app/types';
 import type { MachineKey } from './machines';
@@ -11,7 +11,6 @@ import { hashString, whenIdle } from './storeKit';
 export const IMAGE_PREVIEW_BYTES = FILE_PREVIEW_IMAGE_BYTES;
 /** Policy (perf.md P10): the blob file cache keeps at most this many bytes, oldest evicted first. */
 export const BLOB_CACHE_BYTES = 256 * 1024 * 1024;
-/** Policy (perf.md P10): two reads keep about 1 MiB of pages in flight ahead of session deltas. */
 export const BLOB_READS = 2;
 const IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/heic', 'image/heif']);
 const BLOB_ID = /^[A-Za-z0-9-]{1,128}$/;
@@ -86,18 +85,15 @@ function forget(entry: Entry) {
   }
 }
 
-async function readPathImage(machineKey: MachineKey, path: string, signal: AbortSignal, onPage: (chunk: string) => void) {
-  let offset = 0, size: number | undefined;
-  for (;;) {
-    const page = await host.call('files.readBytes', { path, purpose: 'attach', offset }, { env: machineKey, signal });
+function readPathImage(machineKey: MachineKey, path: string, signal: AbortSignal, onPage: (chunk: string) => void) {
+  let size: number | undefined;
+  return readPagesAhead(offset => host.call('files.readBytes', { path, purpose: 'attach', offset }, { env: machineKey, signal }), (page, offset) => {
     if ((size !== undefined && size !== page.size) || !Number.isSafeInteger(page.size) || page.size < 0 ||
       !Number.isSafeInteger(page.offset) || page.offset < offset || page.offset > page.size ||
       (!page.eof && page.offset === offset) || page.eof !== (page.offset === page.size)) throw new Error(`Image ${path} has an invalid page at offset ${offset}`);
     if (!signal.aborted) onPage(page.data);
-    if (page.eof) return { size: page.size };
-    offset = page.offset;
     size = page.size;
-  }
+  });
 }
 
 function start(entry: Entry) {
