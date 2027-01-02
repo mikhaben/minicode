@@ -11,7 +11,7 @@ Minicode owns one job queue per machine. Local jobs run as leases under `minicod
 - CLI entry points: `backend/server/src/agent_cli/jobs.rs`, `backend/server/src/agent_cli/jobs/{commands,connect,output,remote}.rs`, `backend/server/src/agent_cli/devices.rs`, `backend/crates/core/platform/src/process/{held,relay}.rs`
 - Machine health actions (`machines list`, `machines status`): `backend/crates/workflows/agents/src/machines.rs`
 - Desktop Jobs, Overview Jobs tab, device preview and Machines settings: `desktop/apps/minicode/src/jobs/`, `desktop/apps/minicode/src/session_view/jobs.rs`, `desktop/apps/minicode/src/overview/jobs.rs`, `desktop/apps/minicode/src/jobs/device.rs`, `desktop/apps/minicode/src/settings/machines/jobs.rs`
-- Phone Jobs screen and shared helpers: `packages/core/src/jobs.ts`, `packages/client/src/jobs.ts`, `mobile/minicode-mobile/src/screens/JobsPage.tsx`, `mobile/minicode-mobile/src/data/jobs.ts`
+- Phone Jobs screen and shared helpers: `packages/core/src/jobs.ts`, `packages/client/src/jobs.ts`, `mobile/minicode-mobile/src/screens/JobsPage.tsx`, `mobile/minicode-mobile/src/features/jobs/`, `mobile/minicode-mobile/src/data/jobs.ts`
 - Phone chat jobs pill and sheet: `mobile/minicode-mobile/src/chat/AgentBubble.tsx`, `mobile/minicode-mobile/src/sheets/JobsSheet.tsx`
 - Battery and idle-sleep assertions: `backend/crates/core/platform/src/power.rs`
 
@@ -25,10 +25,15 @@ Minicode owns one job queue per machine. Local jobs run as leases under `minicod
 - Stop and Unqueue appear on hover or keyboard focus. Unqueue sends a stop request even if the job starts while the request is in flight. The daemon's result determines whether the job was removed from the queue, is stopping, or already finished.
 - Job details link to the source session and use its usual Copy session ID action. The inspector shows the machine, job timing, folder, and available outcome, lock, and commit information. Captured local and remote output can be searched or copied. Jobs without captured local output point to the source session or terminal.
 
+## Phone Jobs page
+
+- Open a machine and tap Jobs for every job on it, in the same rows, order and gaps as the [chat's jobs sheet](#phone-chat-jobs). A job sent to another machine names that machine in gray. Remote agents and their checkout controls follow the list.
+- The machine's own page shows its job slots with the queue length, its battery, and the slots of machines connected to it, while it is connected. A machine without a battery has no Battery row.
+
 ## Phone chat jobs
 
 - A chat whose session or subagents have jobs floats a Jobs pill beside its Agents pill. The corner badge is the total in gray. While jobs run or wait, the icon turns blue with the active count beside it. The Agents pill counts the same way.
-- Tap the pill for the jobs sheet: the same jobs and order as the desktop Overview tab, each with its status and the subagent that started it. Tap a row to open the job's page, which has Stop.
+- Tap the pill for the jobs sheet: the same jobs and order as the desktop Overview tab, with a gap between running, waiting and finished jobs, each with its title, the subagent that started it in gray, which shortens first, and a status dot always at the right: blue working, green passed, red failed, gray stopped or offline. A waiting job shows its place in the queue, like `#12`, in gray instead of the dot. Tap a row to open the job's page, which has Stop.
 - Jobs of remote subagents appear when their machine is paired with the phone.
 
 ## Rules and limits

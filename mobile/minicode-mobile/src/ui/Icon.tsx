@@ -9,11 +9,15 @@ import Settings01Icon from '@hugeicons/core-free-icons/Settings01Icon';
 import MoreHorizontalIcon from '@hugeicons/core-free-icons/MoreHorizontalIcon';
 import Copy01Icon from '@hugeicons/core-free-icons/Copy01Icon';
 import FilePlusCornerIcon from '@hugeicons/core-free-icons/FilePlusCornerIcon';
+import CarouselHorizontalIcon from '@hugeicons/core-free-icons/CarouselHorizontalIcon';
 import LeftToRightListBulletIcon from '@hugeicons/core-free-icons/LeftToRightListBulletIcon';
 import ArrowDownOneZeroIcon from '@hugeicons/core-free-icons/ArrowDownOneZeroIcon';
 import Clock01Icon from '@hugeicons/core-free-icons/Clock01Icon';
 import Folder01Icon from '@hugeicons/core-free-icons/Folder01Icon';
 import GitBranchIcon from '@hugeicons/core-free-icons/GitBranchIcon';
+import BatteryChargingIcon from '@hugeicons/core-free-icons/BatteryCharging01Icon';
+import BatteryIcon from '@hugeicons/core-free-icons/BatteryMedium02Icon';
+import Layers01Icon from '@hugeicons/core-free-icons/Layers01Icon';
 import GaugeIcon from '@hugeicons/core-free-icons/GaugeIcon';
 import SquareLock02Icon from '@hugeicons/core-free-icons/SquareLock02Icon';
 import ShieldAlertIcon from '@hugeicons/core-free-icons/ShieldAlertIcon';
@@ -135,6 +139,7 @@ const glyphs = {
   inspectCode: InspectCodeIcon,
   note: FilePlusCornerIcon,
   activity: LeftToRightListBulletIcon,
+  carousel: CarouselHorizontalIcon,
   sort: ArrowDownOneZeroIcon,
   message: Message01Icon,
   candy: CandyIcon,
@@ -149,6 +154,9 @@ const glyphs = {
   folder: Folder01Icon,
   branch: GitBranchIcon,
   gauge: GaugeIcon,
+  battery: BatteryIcon,
+  batteryCharging: BatteryChargingIcon,
+  layers: Layers01Icon,
   lock: SquareLock02Icon,
   shieldAlert: ShieldAlertIcon,
   clip: Attachment01Icon,

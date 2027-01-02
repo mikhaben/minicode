@@ -116,11 +116,23 @@ export function sessionJobs(sources: readonly SessionJobSource[]): SessionJob[] 
     collect(active?.queued, queued);
     collect(active?.recent, recent);
   }
+  return inJobOrder(running, queued, recent);
+}
+
+function inJobOrder(running: SessionJob[], queued: SessionJob[], recent: SessionJob[]): SessionJob[] {
   const position = ({ job }: SessionJob) => job.queuePosition ?? Number.MAX_SAFE_INTEGER;
   const ended = ({ job }: SessionJob) => job.endedAt ?? job.updatedAt;
-  queued.sort((a, b) => position(a) - position(b));
-  recent.sort((a, b) => ended(b) - ended(a));
-  return [...running, ...queued, ...recent];
+  return [
+    ...running,
+    ...queued.sort((a, b) => position(a) - position(b)),
+    ...recent.sort((a, b) => ended(b) - ended(a)),
+  ];
+}
+
+export function machineJobs(machine: string, active: JobsActiveState | undefined): SessionJob[] {
+  const rows = (jobs: readonly Job[] = []): SessionJob[] =>
+    jobs.map((job) => ({ machine, job, offline: isJobMachineOffline(job, active) }));
+  return inJobOrder(rows(active?.running), rows(active?.queued), rows(active?.recent));
 }
 
 export function jobStateLabel(state: JobDisplayState): string {

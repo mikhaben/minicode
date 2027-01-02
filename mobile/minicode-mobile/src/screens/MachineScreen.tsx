@@ -8,6 +8,7 @@ import type { HostControls } from '../app/AppNavigator';
 import { useClient } from '../app/ClientContext';
 import { reconnectMachine } from '../app/hostRuntime';
 import { useClock } from '@minicode/ui-native';
+import { MachineCapacity } from '../features/jobs/MachineCapacity';
 import { useMinute } from '../features/automations/AutomationRow';
 import { retryKey } from '../data/commands';
 import type { Routes } from '../app/types';
@@ -119,6 +120,7 @@ export function MachineScreen({ machineId, hosts, navigation }: {
         {build ? <Row title="Backend build" value={build} /> : null}
         <Row title="Connection" value={saved.baseUrl.replace(/^https?:\/\//, '')} />
       </Group>
+      {state.kind === 'connected' && <View style={styles.gap}><MachineCapacity machine={machineId} now={now} /></View>}
       <View style={styles.gap}><Group>
         {state.kind === 'connected' && <Row icon="gauge" title="Monitor" chevron onPress={() => navigation.push('MachineMonitor', { machineId })} />}
         {state.kind === 'connected' && <Row icon="terminal" title="Jobs" chevron onPress={() => navigation.push('Jobs', { machine: machineId })} />}
