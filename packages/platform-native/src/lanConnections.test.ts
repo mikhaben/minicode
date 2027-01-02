@@ -77,6 +77,28 @@ test('a changed route replaces the old one, a welcome without one clears it, and
   expect(f.local).toHaveLength(3);
   f.controller.dispose();
 });
+test('a Mac that permits local access but is not listening keeps its route through the outage, a restart and the loss of the saved address', async () => {
+  const permitted = { capabilities: ['device-upgrade-v1', 'lan-enabled-v1'] };
+  const f = world();
+  await f.credentials.saveToken('a', token); await f.credentials.saveLan('a', token.deviceToken, route);
+  f.controller.setMachines([{ ...paired, lan: route }]); await settle(RESUME_REPLACE_AFTER_MS);
+  const touched = [jest.spyOn(f.storage, 'setItemAsync'), jest.spyOn(f.storage, 'getItemAsync')];
+  f.saved[0].welcome(permitted); await settle();
+  for (const spy of touched) expect(spy).not.toHaveBeenCalled();
+  f.saved[0].drop(1006); await settle(250);
+  expect(f.local).toHaveLength(2);
+  f.local[1].socket.welcome(); await settle();
+  expect(f.controller.machines.status('a').kind).toBe('open');
+  const read = await f.credentials.readToken('a');
+  expect(read).toEqual({ ...token, lan: route });
+  f.controller.dispose();
+  const next = world();
+  next.controller.setMachines([{ ...paired, ...read }]); await settle();
+  next.local[0].socket.welcome(); await settle();
+  expect(next.controller.machines.status('a').kind).toBe('open');
+  expect(next.saved).toHaveLength(0);
+  next.controller.dispose();
+});
 test.each(['User interaction is not allowed', 'I/O error synthetic-token atlas.local'])('a route the Keychain refuses (%s) is used at once, retried by the next welcome, then left alone while unchanged', async message => {
   const f = world(), logged = jest.spyOn(console, 'error').mockImplementation(() => {});
   await f.credentials.saveToken('a', token);
