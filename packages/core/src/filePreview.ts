@@ -187,51 +187,54 @@ export function fileFromReference(reference: string, cwd: string, explicitLocati
   };
 }
 
-const SEXTETS = new Map([..."ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"].map((c, i) => [c, i]));
+function binaryOfBase64(page: string): string {
+  try { return atob(page); } catch {
+    const sextets = page.replace(/[^A-Za-z0-9+/]/g, "");
+    return atob(sextets.length % 4 === 1 ? sextets.slice(0, -1) : sextets);
+  }
+}
 
 export function textOfBase64(pages: readonly string[]): string {
   return decodedText(pages).text;
 }
 
 function decodedText(pages: readonly string[]): { text: string; kind?: "binary" | "non-utf8" } {
-  const units: number[] = [];
   let output = "", need = 0, point = 0, minimum = 0, nul = false, invalid = false;
-  const flush = () => { output += String.fromCharCode(...units); units.length = 0; };
-  const put = (code: number) => {
-    if (code > 0xffff) { const v = code - 0x10000; units.push(0xd800 + (v >> 10), 0xdc00 + (v & 0x3ff)); } else units.push(code);
-    if (units.length > 4096) flush();
+  const replacement = () => { invalid = true; output += "\ufffd"; };
+  const ascii = (run: string) => {
+    if (!run) return;
+    if (need > 0) { need = 0; replacement(); }
+    nul ||= run.includes("\0");
+    output += run;
   };
-  const replacement = () => { invalid = true; put(0xfffd); };
-  const byte = (value: number) => {
-    nul ||= value === 0;
+  const highByte = (value: number) => {
     if (need > 0) {
-      if ((value & 0xc0) === 0x80) {
+      if (value < 0xc0) {
         point = (point << 6) | (value & 0x3f);
         if (--need === 0) {
           if (point < minimum || point > 0x10ffff || (point >= 0xd800 && point <= 0xdfff)) replacement();
-          else put(point);
+          else output += String.fromCodePoint(point);
         }
         return;
       }
       need = 0; replacement();
     }
-    if (value < 0x80) put(value);
-    else if (value >= 0xc2 && value < 0xe0) { point = value & 0x1f; need = 1; minimum = 0x80; }
+    if (value >= 0xc2 && value < 0xe0) { point = value & 0x1f; need = 1; minimum = 0x80; }
     else if (value >= 0xe0 && value < 0xf0) { point = value & 0x0f; need = 2; minimum = 0x800; }
     else if (value >= 0xf0 && value < 0xf5) { point = value & 0x07; need = 3; minimum = 0x10000; }
     else replacement();
   };
   for (const page of pages) {
-    let bits = 0, count = 0;
-    for (const char of page) {
-      const sextet = SEXTETS.get(char);
-      if (sextet === undefined) continue;
-      bits = (bits << 6) | sextet; count += 6;
-      if (count >= 8) { count -= 8; byte((bits >> count) & 0xff); bits &= (1 << count) - 1; }
+    const binary = binaryOfBase64(page);
+    let read = 0;
+    for (const high of binary.matchAll(/[\x80-\xff]+/g)) {
+      ascii(binary.slice(read, high.index));
+      for (let index = 0; index < high[0].length; index++) highByte(high[0].charCodeAt(index));
+      read = high.index + high[0].length;
     }
+    ascii(binary.slice(read));
   }
   if (need > 0) replacement();
-  flush();
   return { text: output, kind: nul ? "binary" : invalid ? "non-utf8" : undefined };
 }
 

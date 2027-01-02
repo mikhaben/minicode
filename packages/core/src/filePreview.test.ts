@@ -195,6 +195,12 @@ describe("image sniffing and display downsampling", () => {
 });
 
 describe("textOfBase64", () => {
+  it("reads past characters that are not base64 and a byte sequence cut by an ASCII one", () => {
+    expect(textOfBase64(["aG\nk=", "aA"])).toBe("hih");
+    expect(textOfBase64(["4oBh"])).toBe("\ufffda");
+    expect(textOfBase64(["4oA=", "YQ=="])).toBe("\ufffda");
+  });
+
   it("decodes UTF-8 across pages", () => {
     expect(textOfBase64(["aGk="])).toBe("hi");
     expect(textOfBase64(["w6kg8J+YgA=="])).toBe("é 😀");

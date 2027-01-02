@@ -6,7 +6,7 @@ import type { HostDataSource } from '@minicode/host';
 const ENCODE_SLICE = 8192;
 export function base64(bytes: Uint8Array): string {
   let binary = '';
-  for (let offset = 0; offset < bytes.length; offset += ENCODE_SLICE) binary += String.fromCharCode(...bytes.subarray(offset, offset + ENCODE_SLICE));
+  for (let offset = 0; offset < bytes.length; offset += ENCODE_SLICE) binary += String.fromCharCode.apply(null, bytes.subarray(offset, offset + ENCODE_SLICE) as unknown as number[]);
   return btoa(binary);
 }
 function fileBytes(uri: string): BlobBytes & { close(): void } {

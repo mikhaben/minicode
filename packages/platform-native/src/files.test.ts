@@ -1,6 +1,6 @@
 import { File } from 'expo-file-system';
 import type { HostDataSource } from '@minicode/host';
-import { createUploadQueue } from './files';
+import { base64, createUploadQueue } from './files';
 jest.mock('expo-file-system', () => ({ File: jest.fn() }));
 
 test('one upload queue captures machines before waiting, sends real core chunks and closes every file', async () => {
@@ -34,4 +34,14 @@ test('disposing an upload source rejects a late receipt even when the transport 
   const result = queue.upload({ uri: 'synthetic:late', name: 'late.txt', mimeType: 'text/plain' }, { environmentId: 'a', signal: abort.signal });
   await began; queue.dispose(); answer({ offset: 3, complete: true });
   await expect(result).rejects.toThrow('Upload cancelled'); expect(close).toHaveBeenCalledTimes(1);
+});
+test('a full upload chunk is encoded without walking its bytes one by one', () => {
+  const chunk = Uint8Array.from({ length: 512 * 1024 }, (_, index) => index * 31);
+  const expected = Buffer.from(chunk).toString('base64');
+  const walk = jest.spyOn(Object.getPrototypeOf(Uint8Array.prototype), Symbol.iterator as never);
+  const encoded = base64(chunk);
+  const walks = walk.mock.calls.length;
+  walk.mockRestore();
+  expect(encoded === expected).toBe(true);
+  expect(walks).toBe(0);
 });
