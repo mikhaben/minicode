@@ -28,7 +28,7 @@ function find(ctx: MockContext, noteId: string): SessionNote {
 }
 
 function closed(note: SessionNote) {
-  return note.state !== "open";
+  return note.state !== "open" && note.state !== "postponed";
 }
 
 export const sessionNotesDomain = {
@@ -53,6 +53,14 @@ export const sessionNotesDomain = {
         ctx.fail("conflict", "session_note_resolved", `sticky note ${noteId} is already ${note.state}`);
       }
       Object.assign(note, { state, resolvedAt: ctx.scheduler.now(), resolvedBy: "user" }, words ? { response: words } : {});
+      publish(ctx, note.sessionId);
+      return structuredClone(note);
+    },
+    "sessionNotes.postpone": (ctx, { noteId }) => {
+      const note = find(ctx, noteId);
+      if (note.state === "postponed") return structuredClone(note);
+      if (closed(note)) ctx.fail("conflict", "session_note_resolved", `sticky note ${noteId} is already ${note.state}`);
+      note.state = "postponed";
       publish(ctx, note.sessionId);
       return structuredClone(note);
     },

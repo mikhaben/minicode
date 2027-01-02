@@ -2,7 +2,7 @@ use super::*;
 use minicode_protocol::session_notes::{
     SessionNote, SessionNoteAction, SessionNoteIdParams, SessionNoteKind, SessionNoteResolver,
     SessionNoteState, SessionNotesChangedTopic, SessionNotesDismiss, SessionNotesList,
-    SessionNotesParams, SessionNotesRespond, SessionNotesRespondParams,
+    SessionNotesParams, SessionNotesPostpone, SessionNotesRespond, SessionNotesRespondParams,
 };
 use minicode_protocol::sessions::{SessionAttention, SessionAttentionKind, SessionsListEvent};
 
@@ -75,6 +75,15 @@ fn delivered_body(flow: &Flow, note: &str) -> String {
 async fn dismiss(client: &TestClient, note: &str) -> Result<SessionNote, CallError> {
     client
         .call::<SessionNotesDismiss>(SessionNoteIdParams {
+            note_id: note.to_owned(),
+            app: None,
+        })
+        .await
+}
+
+async fn postpone(client: &TestClient, note: &str) -> Result<SessionNote, CallError> {
+    client
+        .call::<SessionNotesPostpone>(SessionNoteIdParams {
             note_id: note.to_owned(),
             app: None,
         })
@@ -232,6 +241,13 @@ async fn a_session_row_carries_its_oldest_open_ask_until_it_closes() {
         Some(SessionAttentionKind::Question)
     );
 
+    postpone(&client, &question).await.unwrap();
+    let row = crate::flow::summary(&client, &project, &session).await;
+    assert_eq!(
+        row.open_ask.map(|ask| ask.title).as_deref(),
+        Some("Keep the CSV export?"),
+        "a postponed question still waits for the user"
+    );
     dismiss(&client, &question).await.unwrap();
     let proposed = Some((SessionAttentionKind::Question, "Split the migration in two"));
     open_ask_becomes(&mut list, &session, proposed).await;
@@ -375,6 +391,104 @@ async fn a_response_steers_a_running_turn_and_starts_an_idle_one() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn postponing_tells_a_running_agent_and_rides_the_next_turn_of_an_idle_one() {
+    let flow = sticky_flow(&["agents/sticky.jsonl"], "agents.sticky_turn");
+    let client = flow.daemon.connect().await;
+    let project = flow.open_project(&client).await;
+    let params = json!({ "projectId": project.id, "harness": "claude",
+        "model": "claude:sonnet-5", "runtimeMode": "supervised", "agentMode": "off",
+        "initialMessage": { "text": "Leave sticky notes" } });
+    let session = command::<SessionsCreate>(&client, "create-sticky", params)
+        .await
+        .unwrap()
+        .session_id;
+    reached(&flow, "agents.sticky_turn");
+    let env = flow.fake.starts()[0].env.clone();
+    let mut feed = Follower::new(&client, &session).await;
+    let mut asked = Vec::new();
+    for prompt in ["Keep the CSV export?", "Which region?"] {
+        let input = json!({ "prompt": prompt, "choices": ["Yes", "No"] });
+        asked.push(id(
+            &cli_ok(&flow, &env, "sticky.async-ask", input, None).await
+        ));
+    }
+    let [export, region] = &asked[..] else {
+        unreachable!()
+    };
+
+    let postponed = postpone(&client, export).await.unwrap();
+    assert_eq!(postponed.state, SessionNoteState::Postponed);
+    assert_eq!((postponed.resolved_at, postponed.resolved_by), (None, None));
+    assert_eq!(postpone(&client, export).await.unwrap(), postponed);
+    assert_eq!(
+        sticky_deliveries(&flow),
+        [format!("sticky:{export}:postponed")]
+    );
+    let waiting = cli_ok(&flow, &env, "sticky.list", json!({}), None).await;
+    let states: Vec<_> = waiting["notes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|note| note["state"].as_str().unwrap())
+        .collect();
+    assert_eq!(states, ["postponed", "open"]);
+
+    release(&flow, "agents.sticky_turn");
+    let steered = feed
+        .until("the running turn hears the postponement", |value| {
+            idle(value)
+                && super::super::texts(value, "assistant")
+                    .iter()
+                    .any(|text| text == "Heard the answer.")
+        })
+        .await;
+    let blocks = agent_blocks(steered);
+    assert_eq!(blocks.len(), 1, "{blocks:?}");
+    assert_eq!(
+        blocks[0].agent_messages[0].body,
+        format!(
+            "Async ask {export} postponed: the user will answer later. Keep going without it.\n\n\
+             You asked: Keep the CSV export?"
+        )
+    );
+
+    postpone(&client, region).await.unwrap();
+    let answered = respond(&client, export, SessionNoteAction::Answer, Some("Yes"))
+        .await
+        .unwrap();
+    assert_eq!(answered.state, SessionNoteState::Answered);
+    assert_eq!(answered.resolved_by, Some(SessionNoteResolver::User));
+    let woken = feed
+        .until("the late answer starts the idle session's turn", |value| {
+            idle(value)
+                && super::super::texts(value, "assistant")
+                    .iter()
+                    .any(|text| text == "Changing the plan.")
+        })
+        .await;
+    let heard: Vec<String> = agent_blocks(woken)
+        .iter()
+        .skip(1)
+        .map(|block| {
+            block
+                .agent_messages
+                .iter()
+                .map(|message| message.body.lines().next().unwrap_or_default())
+                .collect::<Vec<_>>()
+                .join(" | ")
+        })
+        .collect();
+    assert_eq!(
+        heard,
+        [format!(
+            "Async ask {region} postponed: the user will answer later. Keep going without it. | \
+             Async ask {export} answered: Yes"
+        )],
+        "the postponement started no turn of its own"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn dismissing_sends_nothing_and_the_agent_resolves_its_own_sticky_notes() {
     let flow = sticky_flow(&["agents/operator.jsonl"], HELD_TURNS[0]);
     let client = flow.daemon.connect().await;
@@ -433,6 +547,8 @@ async fn dismissing_sends_nothing_and_the_agent_resolves_its_own_sticky_notes() 
     assert_eq!(stale.code, ErrorCode::Conflict);
     assert_eq!(stale.reason.as_deref(), Some("session_note_resolved"));
     let stale = refused(dismiss(&client, &question).await);
+    assert_eq!(stale.reason.as_deref(), Some("session_note_resolved"));
+    let stale = refused(postpone(&client, &question).await);
     assert_eq!(stale.reason.as_deref(), Some("session_note_resolved"));
     let again = cli_refused(
         &flow,
@@ -733,6 +849,8 @@ async fn a_session_cannot_reach_another_sessions_sticky_notes() {
     let hidden = refused(respond(&bot, &question, SessionNoteAction::Answer, Some("yes")).await);
     assert_eq!(hidden.reason.as_deref(), Some("session_note_not_found"));
     let hidden = refused(dismiss(&bot, &question).await);
+    assert_eq!(hidden.reason.as_deref(), Some("session_note_not_found"));
+    let hidden = refused(postpone(&bot, &question).await);
     assert_eq!(hidden.reason.as_deref(), Some("session_note_not_found"));
     assert_eq!(
         listed(&client, &first).await[0].state,

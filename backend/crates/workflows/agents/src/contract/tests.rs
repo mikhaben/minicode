@@ -391,7 +391,7 @@ fn sticky_notes_serve_every_minicode_mode_and_say_how_responses_arrive() {
     }
     let ask = command_help(AgentMode::Own, MINICODE, "sticky.async-ask").unwrap();
     let does = ask["does"].as_str().unwrap();
-    for promise in ["does not block", "arrives later as a message", "dismiss"] {
+    for promise in ["does not block", "arrives later as a message", "postpones"] {
         assert!(does.contains(promise), "{promise}: {does}");
     }
     let mut input = Map::new();

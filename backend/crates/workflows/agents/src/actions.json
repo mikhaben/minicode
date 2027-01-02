@@ -903,7 +903,7 @@
       ],
       "app": "minicode",
       "effectful": true,
-      "summary": "Ask a question with 2 to 4 choices. This does not block your turn. Two single-select choices appear as buttons. Use multiSelect when several answers apply. The answer arrives later as a message with the question and its id. A dismissal sends nothing. Use your native blocking question tool if you must wait.",
+      "summary": "Ask a question with 2 to 4 choices. This does not block your turn. Two single-select choices appear as buttons. Use multiSelect when several answers apply. The answer arrives later as a message with the question and its id. If the user postpones it, a message says so: keep going, the answer may still come. Use your native blocking question tool if you must wait.",
       "example": "minicode-cli sticky async-ask --prompt 'Should the export include archived rows?' --choices '[\"Yes\",\"No\"]'",
       "returns": "The question: id, sessionId, kind, text, choices, state, createdAt.",
       "fields": {
@@ -953,7 +953,7 @@
       ],
       "app": "minicode",
       "effectful": false,
-      "summary": "This session's open async questions, oldest first; --all adds resolved ones: answered, dismissed (the user closed it and nothing was sent) or resolved by you.",
+      "summary": "This session's async questions that still wait, oldest first: open, or postponed (the user will answer later); --all adds closed ones: answered, dismissed or resolved by you.",
       "example": "minicode-cli sticky list --all",
       "returns": "notes: each question with id, kind, text, choices, state, response, createdAt, resolvedAt and resolvedBy.",
       "fields": {
