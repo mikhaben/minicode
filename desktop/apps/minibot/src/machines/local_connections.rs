@@ -138,7 +138,7 @@ impl MachinesPage {
             .child(cell_text(
                 LABEL,
                 Some(
-                    "With this on, each paired phone must connect the usual way once before it can connect locally."
+                    "After turning this on, connect each phone once using its saved address."
                         .into(),
                 ),
                 look,

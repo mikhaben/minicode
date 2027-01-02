@@ -1,4 +1,4 @@
-use gpui::{AnyElement, Context, FontWeight, Task, div, prelude::*, px};
+use gpui::{AnyElement, Context, FontWeight, div, prelude::*, px};
 use minicode_app_client::rules::settings::AnySettingChange;
 use minicode_connection::link::MachineStatus;
 use minicode_connection::minicode_client::Step;
@@ -86,28 +86,28 @@ impl MachinesPage {
             return;
         }
         self.busy = true;
+        self.error = None;
         let key = change.key();
         let value = change.value().expect("a hub setting serializes");
         self.machine_settings.edit(AnySettingChange::Daemon(change));
         let request = self
             .local
             .request::<SettingsSet>(SettingsSetParams { key, value }, cx);
-        let work: Task<()> = cx.spawn(async move |page, cx| {
+        cx.spawn(async move |page, cx| {
             let result = request.await;
             let _ = page.update(cx, |page, cx| {
                 page.busy = false;
                 match result {
                     Ok(result) => {
                         page.machine_settings.accept(result.saved, result.revision);
-                        page.error = None;
                     }
                     Err(error) => page.error = Some(error.to_string()),
                 }
                 page.machine_settings.settle(key.as_str());
                 cx.notify();
             });
-        });
-        self.work = Some(work);
+        })
+        .detach();
         cx.notify();
     }
 
@@ -164,7 +164,7 @@ impl MachinesPage {
                             .mt(px(2.))
                             .text_step(PX_12)
                             .text_color(look.text_tertiary)
-                            .child("With this on, each paired phone must connect the usual way once before it can connect locally."),
+                            .child("After turning this on, connect each phone once using its saved address."),
                     ),
             )
             .child(toggle);

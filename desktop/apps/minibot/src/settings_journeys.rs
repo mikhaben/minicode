@@ -349,6 +349,10 @@ fn settings_capture_uses_the_browser_peer_identity_and_address(cx: &mut TestAppC
         assert_eq!(atlas.own.as_deref(), Some("synthetic-atlas"));
     });
     until_drawn(cx, "local-connections");
+    click(cx, "machine-row-atlas");
+    assert!(!drawn(cx, "local-connections"));
+    click(cx, "machine-row-local");
+    until_drawn(cx, "local-connections");
 }
 
 #[gpui::test]

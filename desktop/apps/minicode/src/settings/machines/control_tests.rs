@@ -462,3 +462,59 @@ fn local_connections_show_only_for_this_mac(cx: &mut TestAppContext) {
     assert!(!shown(cx, Selected::Ssh("relay".into()), Platform::Darwin));
     assert!(!shown(cx, Selected::Peer("m1".into()), Platform::Darwin));
 }
+
+#[gpui::test]
+fn stopping_a_job_while_local_connections_save_keeps_both_results(cx: &mut TestAppContext) {
+    use crate::settings::view::control_tests::press;
+    let fixture = Fixture::new(cx);
+    cx.update(minicode_ui::locator::start_locating);
+    let (page, cx) = cx.add_window_view(|window, cx| {
+        window.activate_window();
+        MachinesPage::new(fixture.machine.clone(), cx)
+    });
+    cx.simulate_resize(size(px(1240.), px(2000.)));
+    cx.simulate_a11y_activation();
+    crate::settings::flow_tests::until(cx, "this Mac's settings and jobs arrive", |app| {
+        let page = page.read(app);
+        page.settings_loaded
+            && page.status.is_some()
+            && page.description.is_some()
+            && page.jobs_state.is_some()
+    });
+    let faults = fixture.faults();
+    faults.send(serde_json::json!({ "action": "hold", "method": "settings.set" }));
+    click(cx, "Allow local connections");
+    crate::settings::flow_tests::until(cx, "the permission is sent", |_| {
+        !fixture.calls("settings.set").is_empty()
+    });
+    page.update(cx, |page, cx| {
+        let running = serde_json::from_value(serde_json::json!({
+            "id": "synthetic-job", "seq": 1, "role": "local", "app": "minicode",
+            "cwd": "/synthetic", "title": "Synthetic build", "status": "running",
+            "createdAt": 1, "updatedAt": 1
+        }))
+        .expect("a synthetic running job");
+        page.jobs_state
+            .as_mut()
+            .expect("the jobs state")
+            .running
+            .push(running);
+        cx.notify();
+    });
+    press(cx, "stop-job-synthetic-job");
+    crate::settings::flow_tests::until(cx, "the mock refuses the unknown job", |app| {
+        page.read(app).error.is_some()
+    });
+    assert_eq!(fixture.calls("jobs.stop").len(), 1);
+
+    faults.send(serde_json::json!({ "action": "release", "method": "settings.set" }));
+    crate::settings::flow_tests::until(cx, "the permission is saved", |app| {
+        !page.read(app).busy
+            && allows_local(&page, app)
+            && page.read(app).machine_settings.pending.is_empty()
+    });
+    assert!(
+        page.read_with(cx, |page, _| page.error.is_some()),
+        "the save must not hide why the job was not stopped"
+    );
+}
