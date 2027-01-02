@@ -102,7 +102,7 @@ export function SessionList({ items, projects, actions, machineNames, showRowMac
     <View style={styles.list} testID={testID} onLayout={onLayout}
       onTouchStart={() => interact('touching', true)} onTouchEnd={() => interact('touching', false)} onTouchCancel={() => interact('touching', false)}>
       <FlashList ref={list} testID={testID ? `${testID}-scroll` : undefined} data={cells} renderItem={renderItem} keyExtractor={keyOf} getItemType={item => item.kind === 'pinned' ? `pinned-${item.item.kind}` : item.kind}
-        ListHeaderComponent={header} ListEmptyComponent={empty} ListFooterComponent={footer} contentContainerStyle={contentStyle} maintainVisibleContentPosition={NO_CONTENT_ANCHOR}
+        ListHeaderComponent={header} ListEmptyComponent={empty} ListFooterComponent={footer} contentContainerStyle={contentStyle} maintainVisibleContentPosition={NO_CONTENT_ANCHOR} overrideProps={FIRST_SCREEN_AT_ONCE}
         onScrollBeginDrag={() => interact('dragging', true)} onScrollEndDrag={event => {
           const velocity = event.nativeEvent.velocity;
           if (velocity && (velocity.x !== 0 || velocity.y !== 0)) interact('momentum', true);
@@ -113,6 +113,7 @@ export function SessionList({ items, projects, actions, machineNames, showRowMac
     </View>
   </RowActionsContext.Provider>;
 }
+const FIRST_SCREEN_AT_ONCE = { initialDrawBatchSize: 24 };
 function keyOf(item: ListItem) { return item.key; }
 const makeStyles = (theme: ThemeTokens) => StyleSheet.create({
   list: { flex: 1 },

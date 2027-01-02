@@ -20,6 +20,8 @@ The chat shows the newest prose after a stretch of work, with earlier updates av
 
 Install the root pnpm workspace once; do not install dependencies separately here. [package.json](package.json) owns start, lint, test, export and prebuild commands. Metro starts offline/localhost-only on 8081. Root `pnpm check` covers phone typechecks/tests, the shared code-standards guard and this app's `lint` command, which runs Expo lint and the structure check.
 
+[metro.config.js](metro.config.js) runs each module at its first use, not at launch. A module that must run before the first render is imported for its effect in [index.ts](index.ts), as the runtime and the splash screen are. Screens register through `getComponent` and sheets through `get component()`, so each loads as it first opens; the structure check refuses the eager forms. The chat and New session load once Home is ready and the phone is idle.
+
 Jest exercises the live screens over [synthetic machines](src/testing/machines.ts), native doubles and a manual scheduler. A highlighted command/skill draft is rendered as styled children, not the field's `value`; tests use `shownDraft` from [chat helpers](src/testing/chat.tsx). Synthetic fixtures do not prove real native permissions, gestures, keyboard behavior, VoiceOver, Hermes or visual fidelity. The phone has no replay target; use [TESTING.md](../../test/TESTING.md) for Simulator mechanics and known gaps.
 
 ## Generated iOS project

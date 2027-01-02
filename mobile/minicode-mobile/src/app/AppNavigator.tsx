@@ -33,6 +33,7 @@ import { AutomationRunsScreen } from '../screens/AutomationRunsScreen';
 import { JobDetailScreen, JobsPage } from '../screens/JobsPage';
 import { savedMachines, type SavedMachine } from '../data/machineList';
 import { routePushTaps } from '../data/phoneAlerts';
+import { whenIdle } from '../data/storeKit';
 import { routeWidgetLinks, type WidgetLink } from './links';
 import type { PushSessionTarget, PushTapTarget } from '@minicode/platform-native';
 import { MachineWarningsProvider } from '../data/machineWarnings';
@@ -48,6 +49,7 @@ const Stack = createNativeStackNavigator<Routes>();
  * shows (D108); frozen, it renders once with the latest rows as it shows again.
  */
 const FROZEN_WHEN_HIDDEN = { freezeOnBlur: true };
+const OPENED_MOST = [() => ChatScreen, () => NewSessionScreen];
 /** Lets sheets and other code outside a screen navigate (D63). */
 export const navigationRef = createNavigationContainerRef<Routes>();
 /** Opens a machine's automation page from anywhere, such as the chat's context sheet (D81). */
@@ -116,26 +118,27 @@ export function AppNavigator({ hosts }: { hosts: HostControls }) {
   // Swipe back from anywhere on the page (D03). Only Home freezes while a page covers it (D108); other hidden screens stay live (D79).
   const screenOptions = useMemo(() => ({ headerShown: false, animation: 'slide_from_right' as const, gestureEnabled: true, fullScreenGestureEnabled: true, freezeOnBlur: false, contentStyle: { backgroundColor: theme.bg } }), [theme.bg]);
   const [navigatorReady, setNavigatorReady] = useState(false);
+  useEffect(() => { if (navigatorReady) for (const load of OPENED_MOST) whenIdle(load); }, [navigatorReady]);
   useEffect(() => navigatorReady ? routePushTaps(openTappedSession) : undefined, [navigatorReady]);
   useEffect(() => navigatorReady ? routeWidgetLinks(openWidgetLink) : undefined, [navigatorReady]);
   return <MachineWarningsProvider hosts={hosts}><NavigationContainer ref={navigationRef} theme={navigationTheme} onReady={() => setNavigatorReady(true)}>
     <Stack.Navigator screenOptions={screenOptions} UNSTABLE_router={openOnce}>
       <Stack.Screen name="Home" component={HomeScreen} options={FROZEN_WHEN_HIDDEN} />
-      <Stack.Screen name="Chat" component={ChatScreen} />
-      <Stack.Screen name="File" component={FileScreen} options={{ presentation: 'modal' }} />
-      <Stack.Screen name="Run" component={RunScreen} />
-      <Stack.Screen name="NewSession" component={NewSessionScreen} />
+      <Stack.Screen name="Chat" getComponent={() => ChatScreen} />
+      <Stack.Screen name="File" getComponent={() => FileScreen} options={{ presentation: 'modal' }} />
+      <Stack.Screen name="Run" getComponent={() => RunScreen} />
+      <Stack.Screen name="NewSession" getComponent={() => NewSessionScreen} />
       <Stack.Screen name="Settings" component={SettingsRoute} />
       <Stack.Screen name="Accounts">{props => <AccountsPage key={props.route.params.machine} machine={props.route.params.machine} onMachine={machine => props.navigation.setParams({ machine })} />}</Stack.Screen>
       <Stack.Screen name="SettingsPage">{props => <SettingsPageRoute {...props} hosts={hosts} />}</Stack.Screen>
       <Stack.Screen name="Machine">{props => <MachineScreen machineId={props.route.params.machineId} hosts={hosts} navigation={props.navigation} />}</Stack.Screen>
-      <Stack.Screen name="MachineMonitor" component={MachineMonitorScreen} />
-      <Stack.Screen name="MachineHistory" component={MachineHistoryScreen} />
+      <Stack.Screen name="MachineMonitor" getComponent={() => MachineMonitorScreen} />
+      <Stack.Screen name="MachineHistory" getComponent={() => MachineHistoryScreen} />
       <Stack.Screen name="Project">{props => <ProjectPage key={`${props.route.params.machine}\n${props.route.params.projectId}`} {...props.route.params} navigation={props.navigation} />}</Stack.Screen>
       <Stack.Screen name="Archived">{props => <ArchivedScreen onOpen={(session, machine) => props.navigation.push('Chat', { machine, sessionId: session.id, projectId: session.projectId })} />}</Stack.Screen>
       <Stack.Screen name="Notes">{props => <NotesScreen navigation={props.navigation} />}</Stack.Screen>
       <Stack.Screen name="Note">{props => <NoteScreen key={props.route.params.noteId} params={props.route.params} navigation={props.navigation} onMachine={machine => props.navigation.setParams({ machine })} />}</Stack.Screen>
-      <Stack.Screen name="Objective" component={ObjectiveScreen} />
+      <Stack.Screen name="Objective" getComponent={() => ObjectiveScreen} />
       <Stack.Screen name="Pair">{props => <PairRoute {...props} hosts={hosts} />}</Stack.Screen>
       <Stack.Screen name="Automations">{props => <AutomationsScreen navigation={props.navigation} />}</Stack.Screen>
       <Stack.Screen name="Automation">{props => <AutomationScreen key={`${props.route.params.machine}\n${props.route.params.id}`} machine={props.route.params.machine} id={props.route.params.id} navigation={props.navigation} />}</Stack.Screen>

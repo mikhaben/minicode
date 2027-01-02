@@ -18,6 +18,8 @@ const rules = [
   { name: 'mascot frames outside the mascot components; render Mascot or MascotGlyph', pattern: /\.(restPath|talkPath)\b/, allowed: MASCOTS },
   { name: 'KeyboardAvoidingView (PC-19)', pattern: /\bKeyboardAvoidingView\b/, allowed: [] },
   { name: 'data: URI (PC-17)', pattern: /['"`]data:/, allowed: [] },
+  { name: 'sheet loaded at launch; write get component() { return Sheet; }', pattern: /\bcomponent:\s/, only: 'src/sheets/registry.tsx' },
+  { name: 'screen loaded at launch; write getComponent={() => Screen}', pattern: /\scomponent=\{(?!(HomeScreen|SettingsRoute)\})/, only: 'src/app/AppNavigator.tsx' },
 ];
 
 function sources(dir) {
@@ -33,7 +35,7 @@ const violations = [];
 for (const path of files) {
   const file = relative(root, path).split(sep).join('/');
   readFileSync(path, 'utf8').split('\n').forEach((line, index) => {
-    for (const rule of rules) if (rule.pattern.test(line) && !rule.allowed.includes(file)) violations.push(`${file}:${index + 1}: ${rule.name}`);
+    for (const rule of rules) if (rule.pattern.test(line) && (rule.only ? rule.only === file : !rule.allowed.includes(file))) violations.push(`${file}:${index + 1}: ${rule.name}`);
   });
 }
 if (violations.length) {

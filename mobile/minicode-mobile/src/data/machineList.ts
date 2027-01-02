@@ -56,8 +56,7 @@ function tokensChanged() { for (const listener of [...tokenListeners]) listener(
  */
 export async function loadMachineTokens(storage: SecureStorage = SecureStore): Promise<void> {
   tokens.clear();
-  const read: { machine: SavedMachine; token: MachineToken | undefined }[] = [];
-  for (const machine of savedMachines()) read.push({ machine, token: await readToken(machine.environmentId, storage) });
+  const read = await Promise.all(savedMachines().map(async machine => ({ machine, token: await readToken(machine.environmentId, storage) })));
   for (const { machine, token } of read) {
     if (machine.state === 'disconnecting') await finishDisconnect(machine.environmentId, { event: 'disconnected', actor: 'this' }, storage).catch(() => {});
     else if (machine.state === 'paired' && !token) { endMachine(machine.environmentId, { event: 'accessEnded' }); disposeMachineData(machine.environmentId); }
@@ -85,15 +84,13 @@ export function machineCredentials(): PairedHost[] {
  * `complete` is false then.
  */
 export async function peekMachineCredentials(storage: SecureStorage = SecureStore): Promise<{ credentials: PairedHost[]; complete: boolean }> {
-  const credentials: PairedHost[] = [];
-  let complete = true;
-  for (const machine of savedMachines()) {
-    if (machine.state !== 'paired') continue;
-    const token = await readToken(machine.environmentId, storage).catch(() => undefined);
-    if (token) credentials.push({ ...token, environmentId: machine.environmentId, baseUrl: machine.baseUrl, name: machine.name });
-    else complete = false;
-  }
-  return { credentials, complete };
+  const paired = savedMachines().filter(machine => machine.state === 'paired');
+  const read = await Promise.all(paired.map(async ({ environmentId, baseUrl, name }): Promise<PairedHost | undefined> => {
+    const token = await readToken(environmentId, storage).catch(() => undefined);
+    return token && { ...token, environmentId, baseUrl, name };
+  }));
+  const credentials = read.filter(credential => credential !== undefined);
+  return { credentials, complete: credentials.length === paired.length };
 }
 /** Calls `listener` with the credentials once the tokens are read, and whenever they change after that. */
 export function watchCredentials(listener: (credentials: PairedHost[]) => void): () => void {
