@@ -10,6 +10,7 @@ pub use validate::KnownIds;
 
 use crate::{CallContext, Module, ModuleId, Registrar};
 use minicode_kernel::error::{BackendError, ErrorCode};
+use minicode_platform::{HostOs, host_os};
 use minicode_protocol::ClientKind;
 
 const NEW_CHAT_DEFAULTS_V1: &str = "new-chat-defaults-v1";
@@ -19,6 +20,24 @@ use minicode_protocol::settings::{
 
 fn local_desktop(ctx: &CallContext) -> bool {
     ctx.client.kind == ClientKind::Desktop && ctx.client.device.is_none() && ctx.grant.is_none()
+}
+
+fn check_local_access(local: bool, os: HostOs) -> Result<(), BackendError> {
+    if !local {
+        return Err(BackendError::new(
+            ErrorCode::Forbidden,
+            "Local connections are turned on or off only in the desktop app on this machine.",
+        )
+        .with_reason("local_desktop_only"));
+    }
+    if os != HostOs::MacOs {
+        return Err(BackendError::new(
+            ErrorCode::Unsupported,
+            "Local phone connections require macOS.",
+        )
+        .with_reason("macos_required"));
+    }
+    Ok(())
 }
 
 pub struct SettingsModule {
@@ -44,12 +63,8 @@ impl Module for SettingsModule {
             if let Some(refused) = validate::set_refusal(params.key) {
                 return Err(refused);
             }
-            if params.key == SettingKey::ConnectionsAllowLocal && !local_desktop(&ctx) {
-                return Err(BackendError::new(
-                    ErrorCode::Forbidden,
-                    "Local connections are turned on or off only in the desktop app on this machine.",
-                )
-                .with_reason("local_desktop_only"));
+            if params.key == SettingKey::ConnectionsAllowLocal {
+                check_local_access(local_desktop(&ctx), host_os())?;
             }
             let change = SettingChange::decode(params.key, params.value).map_err(|error| {
                 service::refused(
@@ -65,5 +80,20 @@ impl Module for SettingsModule {
             Ok(latest)
         });
         api.capability(NEW_CHAT_DEFAULTS_V1);
+    }
+}
+
+#[test]
+fn local_phone_permission_requires_a_mac_and_its_own_desktop() {
+    assert!(check_local_access(true, HostOs::MacOs).is_ok());
+    assert_eq!(
+        check_local_access(true, HostOs::Linux).unwrap_err().code,
+        ErrorCode::Unsupported
+    );
+    for os in [HostOs::MacOs, HostOs::Linux] {
+        assert_eq!(
+            check_local_access(false, os).unwrap_err().code,
+            ErrorCode::Forbidden
+        );
     }
 }
