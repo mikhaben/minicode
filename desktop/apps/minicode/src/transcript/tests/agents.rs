@@ -545,3 +545,35 @@ fn terminal_unknown_passive_report_shows_delivery_uncertain_and_invalidates_when
         "terminal unknown passive context block and settled unacked steer must show Delivery uncertain"
     );
 }
+
+#[gpui::test]
+fn a_long_report_opens_in_its_own_space(cx: &mut TestAppContext) {
+    let rows = (1..=12)
+        .map(|row| format!("| Job number {row} | Top-right notice, `notices/updates.rs` | No, but it can't be dismissed while running | None | Yes; keep the dialog, since the result belongs there |\n"))
+        .collect::<String>();
+    let body = format!(
+        "The round is ready.\n\n## Layouts\n- **One**: today\n- **Two**: rows\n\n| Job | Where | Blocks? | Progress | Code? |\n|---|---|---|---|---|\n{rows}\nThe size is sample data.\n\n## Decisions\n1. **Setup:** a question needs an answer partway through. I suggest a notice that asks for it, but it is not drawn.\n2. **Stop:** this is new.\n\n## Checks\nI rendered every layout."
+    );
+    let host = session(json!([
+        { "role": "user", "id": "u1", "text": "Start", "startedAt": 1000 },
+        { "role": "assistant", "id": "a1", "text": "Started" },
+        read_steer("r1", vec![outcome("long", "octopus", "settled", &body)]),
+        { "role": "assistant", "id": "a2", "text": "Waiting on the builds." },
+        { "role": "user", "id": "u2", "text": "Next", "startedAt": 3000 },
+        { "role": "assistant", "id": "a3", "text": "On it." },
+    ]));
+    let mut transcript = Transcript::default();
+    transcript.sync(&host);
+    transcript.set_senders(HashMap::from([sender("octopus", "Octopus")]));
+    let (_, cx) = mount_host(transcript, cx);
+    let more = cx.debug_bounds("agent-message:long-more").expect("more");
+    cx.simulate_click(more.center(), Modifiers::none());
+    minicode_launch::testing::render_frame(cx);
+    let bubble = cx
+        .debug_bounds("bubble-agent-message:long")
+        .expect("the open report");
+    let next = cx
+        .debug_bounds("user-turn-user:u2")
+        .expect("the message after it");
+    assert!(bubble.bottom() <= next.top(), "{bubble:?} covers {next:?}");
+}
