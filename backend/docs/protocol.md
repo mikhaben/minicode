@@ -2,11 +2,15 @@
 
 This is how a client talks to `minicode-host`: which socket to open, how to say hello, how requests, commands and subscriptions behave, and what each refusal means. It is written for whoever builds the UI's connector. The exact shape of every frame, method and topic is in `server/schema/protocol.schema.json` (JSON Schema 2020-12, generated from the Rust types); this file explains the rules the schema can't express.
 
-Protocol generation: 6.
+The [protocol crate](../crates/core/protocol/src/lib.rs) defines the current `PROTOCOL_GENERATION`.
 
 ## Listeners and admission
 
-The daemon serves WebSocket at `GET /ws` on two listeners. The Unix socket answers 404 at every other path. Loopback TCP also serves the pairing routes; every other path answers 404.
+The daemon serves WebSocket at `GET /ws`. Only the loopback TCP listener also serves the pairing routes. Other paths answer 404.
+
+- **Local phone TLS** is opt-in on macOS. `connections.allowLocal` defaults to false. Only a local desktop without a paired device or agent grant can write it. Other callers get `forbidden` with reason `local_desktop_only`. The setting grants permission. Only a bound listener produces a route. The daemon binds its existing port separately on eligible private IPv4 Ethernet and Wi-Fi addresses, admits peers on that interface's subnet and withdraws a listener and its connections when the address disappears or permission ends.
+
+  This listener serves only a TLS WebSocket upgrade to `/ws` with `minicode.1` and the registered mobile device's bearer token. Pairing and tickets stay on the original origin. An authenticated mobile `welcome` may include `lan: {host, port, certSha256}`. The host is the Mac's Bonjour name or a private IPv4 address. The pin is the lowercase hexadecimal SHA-256 digest of the DER leaf certificate. Learn or replace it only from a matching machine over the saved HTTPS origin. Check it during TLS negotiation before sending credentials. A pre-welcome failure on this alternate route is cause to try the saved address. Local connections use `via=lan` in the log.
 
 - **The Unix socket** `<data>/server/host.sock`, mode 0600 inside 0700 folders. Before the upgrade the daemon checks the connecting process's uid and drops the connection unread when it isn't the daemon's own user. The CLI, the agent CLI `minicode-cli` (see [The agent CLI](#the-agent-cli)), the desktop app's Tauri shell and SSH bridges use it. That uid check is the socket's whole boundary: a process running as the daemon's user can connect without an agent grant and act as a `cli` client, so tier limits, an app's scope and "only the user answers" bind granted connections, not code running as the user (root plan D374).
 - **Loopback TCP** on `127.0.0.1` and the namespace's port (3784 for `prod`, 3785 for `dev`). Webviews and paired devices upgrade with `Sec-WebSocket-Protocol: minicode.1, ticket.<ticket>`, with exactly one `ticket.` entry. The daemon selects `minicode.1`. It never reads a ticket from the URL, because URLs end up in logs.
@@ -76,7 +80,7 @@ The client's first frame is `hello`. The daemon reads `protocol` before the rest
 
 | `bye` reason | When | Close code |
 | --- | --- | --- |
-| `protocol_mismatch` | `hello.protocol` isn't 6. `supported` lists `[6]` | 4426 |
+| `protocol_mismatch` | `hello.protocol` differs from the daemon's generation. `supported` lists the generation the daemon accepts. | 4426 |
 | `hello_required` | any other frame before `hello`, invalid client identity fields, or hello text over 64 KiB (`hello_bytes`). Retrying the same hello cannot succeed | 4400 |
 | `hello_timeout` | no `hello` within 10 s, as when the client was suspended right after the upgrade. Connect again at once | 4408 |
 | `duplicate_hello` | a second `hello` on the connection | 4400 |
@@ -572,6 +576,8 @@ Requests belong to one connection instead. Only the connection the daemon put on
 
 ## Machines
 
+On a Mac the keeper may first try another Mac's Bonjour name learned from the authenticated `backend.describe.localHostName` or a valid single-label `.local` host name. It keeps this hint in metadata by environment and removes it when the machine is removed or retargeted. The saved SSH destination still owns configuration, user, port and host-key lookup. The alternate requires strict known-host verification and noninteractive login. A held password, configured jump host, proxy or bind option skips it. Before falling back the keeper waits for the failed local process tree to stop, including when a different environment answers. Cancellation and unconfirmed cleanup prevent the next dial. Only the saved route can park a machine or authorize automatic installation. A short-lived local link gives the saved route the next attempt.
+
 A machine is a computer this daemon reaches over SSH, with its own Minicode Host. Every method and topic here runs only in the local environment.
 
 `ssh.setup.run {jobId, target, port?, name?}` sets one up and answers `{machineId, outcome?}` when it is connected. The request stays in flight the whole time; its `cancel` frame, or the caller's disconnect, cancels it. One setup runs at a time; another fails `busy` with reason `setup_running`. `target` is a host name, an address or a `~/.ssh/config` alias, at most 255 bytes (`ssh_target_bytes`), letters, digits and `._@:[]-`, with at most one `@`, neither first nor last, and not starting with `-`; `port` is 1 to 65535. A blank `name` takes the machine's host name, else the target, and a name keeps at most 100 characters. `machines.reconnect {id, jobId}` and `machines.update {id, jobId}` run the same setup for a saved machine, keeping its record; both install, since every setup runs the remote's `service install`.
@@ -1015,4 +1021,5 @@ Until the first public release stored data has no migration steps (root plan D34
 | `ssh_answer_bytes` | 8,192 bytes per SSH prompt answer | `client.respond` fails `limit_exceeded`; the prompt stays pending |
 | `client_request_ms` (SSH prompt) | 120 s for the setup's client to answer `ssh.prompt` | the setup fails `interaction_required` |
 | `remote_rpc_ms` | 30 s for a machine's daemon to answer `backend.describe` over its bridge | `timeout` |
+| `remote_local_ms` | 3 s for the local SSH attempt from configuration lookup through welcome | stop and join it before trying the saved address |
 | `socket_path_bytes` | 104 bytes on macOS, 108 on Linux, NUL included | the daemon refuses to start, naming the path |

@@ -1,2 +1,3 @@
 export { createConnector } from "./connector";
-export type { Connector, ConnectorOptions, ConnectInfo, ConnectRefusal, DirectDial, SocketFactory, SocketLike, UncertainCommand } from "./connector";
+export { lanRoute } from "./lan";
+export type { Connector, ConnectorOptions, ConnectInfo, ConnectRefusal, DirectDial, LanOptions, OpenedSocket, SocketFactory, SocketLike, UncertainCommand } from "./connector";

@@ -58,7 +58,8 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.mikeben.minicode",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSLocalNetworkUsageDescription": "Allow Minicode to connect directly to your paired machines on this network"
       }
     },
     "experiments": {

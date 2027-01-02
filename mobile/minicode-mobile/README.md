@@ -4,6 +4,8 @@ The iOS client connects to every paired machine at once. Installed builds have n
 
 ## Runtime and limits
 
+[Local connections](../../docs/features/connections.md#local-connections-between-trusted-devices) require the native LanSocket module and iOS Local Network permission. Builds without the module keep using the saved origin. Pair through that origin even when the Mac is on the same Wi-Fi.
+
 [hostRuntime](src/app/hostRuntime.ts) supplies machine-qualified routing over the shared native platform runtime. Credentials stay in SecureStore; preferences/cache/drafts belong to the phone. A project's identity and notes belong to its machine. Never merge machine settings into device preferences.
 
 Uncertain commands are explicitly retried with their original ID and parameters. Disconnect revokes when possible, removes the credential and keeps the machine entry/drafts; pairing a reset machine warns before replacing an entry containing drafts or unsent commands.

@@ -1,5 +1,5 @@
 import { METHOD_ATTRS, olderSide, PROTOCOL_GENERATION } from "@minicode/protocol";
-import type { BuildStamp, ClientKind, DeviceIdentity, MethodName, ServerFrame, Welcome } from "@minicode/protocol";
+import type { BuildStamp, ClientKind, DeviceIdentity, LanRoute, MethodName, ServerFrame, Welcome } from "@minicode/protocol";
 import { HostError, limitError, RequestFailure, serverError } from "../errors";
 import { PROTOCOL_MISMATCH_TEXT, VALUE_UNCHANGED, type CallOptions, type HostDataSource, type HostStatus, type MethodParams, type MethodResult, type OutboxEntry, type ReadOptions, type ReadResult, type SubscribePriority } from "../types";
 import { createReassembler, decodeDeflateText, FrameFailure, parseFrame, stableJSON } from "./frames";
@@ -7,6 +7,7 @@ import { isLoopbackUrl } from "../pairing/link";
 import { decodeBinary } from "./binary";
 import { createSubscriptions } from "./subscriptions";
 import { createClientRequests } from "./clientRequests";
+import { lanRoute } from "./lan";
 
 export interface SocketLike {
   binaryType: "arraybuffer";
@@ -21,6 +22,13 @@ export interface SocketLike {
 export type SocketFactory = (url: string, protocols: string[], headers?: Record<string, string>) => SocketLike;
 export type ConnectInfo = { url: string; ticket: string };
 export type DirectDial = { url: string; token: string };
+export type OpenedSocket = { url: string; socket: SocketLike };
+export interface LanOptions {
+  open(): OpenedSocket | undefined;
+  learned(route: LanRoute | undefined): void;
+  headStartMs: number;
+  deadlineMs: number;
+}
 const DEVICE_UPGRADE_CAPABILITY = "device-upgrade-v1";
 /** What to update, from the generations a refusing daemon speaks; a close without its `bye` names none, so which side is older is unknown. */
 function protocolMismatch(supported: readonly number[]): string {
@@ -35,6 +43,7 @@ export interface ConnectorOptions {
   /** `signal` aborts when the dial is abandoned, so its ticket request ends with it. */
   connectInfo(signal: AbortSignal): Promise<ConnectInfo | ConnectRefusal>;
   direct?: () => DirectDial;
+  lan?: LanOptions;
   /** `app` is the app the connection acts for, which every desktop, web and mobile hello states (backend D323). */
   /** `version` and `stamp` are this app's release, which a machine records on its device (backend D383). */
   client: { id: string; name: string; kind: ClientKind; app: string; version?: string | null; stamp?: BuildStamp | null };
@@ -82,7 +91,8 @@ type Pending = {
   commandId?: string; key?: string; signature: string; sent: boolean; read?: { have?: string };
   promise: Promise<unknown>; resolve(value: unknown): void; reject(error: HostError): void; cleanup(): void; abort(): void;
 };
-type Dial = { socket?: SocketLike; openTimer?: unknown; started: number; opened?: number; fail(message: string, reason: string): void; abort: AbortController; direct: boolean };
+type Dial = { socket?: SocketLike; openTimer?: unknown; started: number; opened?: number; fail(message: string, reason: string): void; abort: AbortController; direct: boolean; takeOver?: () => void };
+type LanAttempt = { socket: SocketLike; timer?: unknown; started: number; opened?: number; unwelcomed: boolean; savedFailure: [message: string, reason: string] };
 type Replacement = { id: number; socket?: SocketLike; openTimer?: unknown; welcomeTimer?: unknown; abort: AbortController; direct: boolean; unwelcomed: boolean };
 const DELIVERY_BUDGET_MS = 8;
 /**
@@ -133,6 +143,9 @@ export function createConnector(options: ConnectorOptions): Connector {
   /** Hellos sent on sockets abandoned before their welcome, each of which may still reach the daemon. */
   let abandonedHellos = 0;
   const dials = new Set<Dial>();
+  let lan: LanAttempt | undefined;
+  let preferSaved = false;
+  let savedDialTimer: unknown;
   let hedgeTimer: unknown;
   let welcomeTimer: unknown;
   let welcomeDue = 0;
@@ -269,12 +282,21 @@ export function createConnector(options: ConnectorOptions): Connector {
     current.abort.abort();
     current.socket?.close(1000);
   }
+  function cancelLan() {
+    if (!lan) return;
+    const current = lan;
+    lan = undefined;
+    scheduler.clearTimeout(current.timer);
+    if (current.unwelcomed) abandonedHellos++;
+    current.socket.close(1000);
+  }
   function retire(message: string) {
     generation++;
     scheduler.clearTimeout(stableTimer);
-    for (const timer of [hedgeTimer, welcomeTimer, silenceTimer, probeTimer]) scheduler.clearTimeout(timer);
-    hedgeTimer = welcomeTimer = silenceTimer = probeTimer = undefined;
+    for (const timer of [hedgeTimer, savedDialTimer, welcomeTimer, silenceTimer, probeTimer]) scheduler.clearTimeout(timer);
+    hedgeTimer = savedDialTimer = welcomeTimer = silenceTimer = probeTimer = undefined;
     cancelReplacement(true);
+    cancelLan();
     if (unwelcomed) abandonedHellos++;
     unwelcomed = false;
     const activeSocket = socket;
@@ -358,6 +380,10 @@ export function createConnector(options: ConnectorOptions): Connector {
     scheduler.clearTimeout(silenceTimer);
     if (status.kind === "open" && !suspended) silenceTimer = scheduler.setTimeout(() => probe(probeDeadlineMs), probeAfterMs);
   }
+  function armStable() {
+    // C8: monocode's STABLE_CONNECTION_PERIOD resets backoff after 60 s.
+    stableTimer = scheduler.setTimeout(() => { delay = 250; attempt = 0; preferSaved = false; }, 60_000);
+  }
   function inbound() {
     const probed = probeTimer !== undefined;
     scheduler.clearTimeout(probeTimer); probeTimer = undefined;
@@ -406,12 +432,13 @@ export function createConnector(options: ConnectorOptions): Connector {
       }
       return;
     }
-    if (!waiting && wakeOptions.probeMs !== undefined && dials.size) {
-      if ([...dials].every(each => now() - (each.opened ?? each.started) >= STALE_DIAL_MS)) {
+    const attempts = lan ? [...dials, lan] : [...dials];
+    if (!waiting && wakeOptions.probeMs !== undefined && attempts.length) {
+      if (attempts.every(each => now() - (each.opened ?? each.started) >= STALE_DIAL_MS)) {
         retire("The network changed");
         waiting = true;
       } else {
-        for (const each of dials) if (each.opened !== undefined) requireWelcomeWithin(wakeOptions.probeMs, each);
+        for (const each of dials) if (each.opened !== undefined && each.socket === socket) requireWelcomeWithin(wakeOptions.probeMs, each);
       }
     }
     if (waiting) { scheduler.clearTimeout(reconnectTimer); delay = 250; void dial(); }
@@ -452,13 +479,12 @@ export function createConnector(options: ConnectorOptions): Connector {
       }
       welcome = frame;
       unwelcomed = false;
-      nextDialDirect = options.direct !== undefined && (socketOpenedDirect || frame.capabilities.includes(DEVICE_UPGRADE_CAPABILITY));
+      acceptedSaved(frame);
       scheduler.clearTimeout(welcomeTimer);
       welcomeTimer = undefined;
       setStatus({ kind: "open", welcome });
       armSilence();
-      // C8: monocode's STABLE_CONNECTION_PERIOD resets backoff after 60 s.
-      stableTimer = scheduler.setTimeout(() => { delay = 250; attempt = 0; }, 60_000);
+      armStable();
       subscriptions.opened();
       for (const request of [...pending.values()]) sendRequest(request);
     } else if (frame.t === "res") {
@@ -516,11 +542,22 @@ export function createConnector(options: ConnectorOptions): Connector {
       fail("environment_mismatch", `expected ${options.expectEnvironmentId}, host says ${frame.environmentId}`); return;
     }
     const repSocket = rep.socket;
-    const probed = probeTimer !== undefined;
     replacement = undefined;
     scheduler.clearTimeout(replacementTimer); replacementTimer = undefined;
     scheduler.clearTimeout(rep.openTimer);
     scheduler.clearTimeout(rep.welcomeTimer);
+    socketOpenedDirect = rep.direct;
+    acceptedSaved(frame);
+    delay = 250;
+    attempt = 0;
+    adopt(repSocket, frame);
+  }
+  function acceptedSaved(frame: Welcome) {
+    nextDialDirect = options.direct !== undefined && (socketOpenedDirect || frame.capabilities.includes(DEVICE_UPGRADE_CAPABILITY));
+    options.lan?.learned(lanRoute(frame.lan));
+  }
+  function adopt(next: SocketLike, frame: Welcome) {
+    const probed = probeTimer !== undefined;
     const oldSocket = socket;
     if (oldSocket) {
       oldSocket.onopen = oldSocket.onmessage = oldSocket.onclose = oldSocket.onerror = null;
@@ -529,18 +566,14 @@ export function createConnector(options: ConnectorOptions): Connector {
     if (oldSocket && oldSocket.readyState !== 3) oldSocket.close(1000);
     if (probed) options.onProbeChange?.(false);
     const current = generation;
-    socket = repSocket;
-    socketOpenedDirect = rep.direct;
+    socket = next;
     welcome = frame;
     unwelcomed = false;
     lastReceived = now();
-    nextDialDirect = options.direct !== undefined && (socketOpenedDirect || frame.capabilities.includes(DEVICE_UPGRADE_CAPABILITY));
-    delay = 250;
-    attempt = 0;
-    const isActive = () => current === generation && socket === repSocket && !closed;
-    repSocket.onopen = null;
-    repSocket.onmessage = event => handleOpenMessage(repSocket, isActive, event);
-    repSocket.onclose = event => {
+    const isActive = () => current === generation && socket === next && !closed;
+    next.onopen = null;
+    next.onmessage = event => handleOpenMessage(next, isActive, event);
+    next.onclose = event => {
       if (!isActive()) return;
       if (event.code === 4401) fail("unpaired", "This device was unpaired");
       else if (event.code === 4410) replaced(event.reason || "Another connection took over");
@@ -548,18 +581,38 @@ export function createConnector(options: ConnectorOptions): Connector {
       else if (event.code === 4400) fail("invalid_frame", event.reason || "The machine refused this connection");
       else dropped(event.reason || "Connection closed");
     };
-    repSocket.onerror = () => { if (isActive()) dropped("Socket error"); };
+    next.onerror = () => { if (isActive()) dropped("Socket error"); };
     setStatus({ kind: "open", welcome });
     armSilence();
-    stableTimer = scheduler.setTimeout(() => { delay = 250; attempt = 0; }, 60_000);
+    armStable();
     subscriptions.opened();
     commandsAwaitingProbe = false;
     for (const request of [...pending.values()]) sendRequest(request);
   }
-  function openDirect({ url, token }: DirectDial) {
+  function readUntilWelcome(opened: SocketLike, isCurrent: () => boolean, accepted: (frame: Welcome) => void, refused: (frame: Extract<ServerFrame, { t: "bye" }>) => void, failed: (message: string, reason: string) => void) {
+    const parts = createReassembler();
+    const accept = (frame: ServerFrame) => {
+      if (!isCurrent()) return;
+      if (frame.t === "part") {
+        const joined = parts.accept(frame);
+        if (joined) accept(joined);
+      } else if (frame.t === "welcome") accepted(frame);
+      else if (frame.t === "bye") refused(frame);
+    };
+    opened.onmessage = event => {
+      if (!isCurrent()) return;
+      try {
+        if (typeof event.data === "string") accept(parseFrame(event.data));
+        else if (event.data.byteLength && new DataView(event.data).getUint8(0) === 3) accept(parseFrame(decodeDeflateText(event.data)));
+      } catch (error) {
+        failed(error instanceof Error ? error.message : String(error), "invalid_frame");
+      }
+    };
+  }
+  function openDirect({ url, token }: DirectDial): OpenedSocket {
     return { url, socket: options.openSocket(url, ["minicode.1"], { Authorization: `Bearer ${token}` }) };
   }
-  function openTicketed({ url, ticket }: ConnectInfo) {
+  function openTicketed({ url, ticket }: ConnectInfo): OpenedSocket {
     return { url, socket: options.openSocket(url, ["minicode.1", `ticket.${ticket}`]) };
   }
   function sendHello(opened: SocketLike, url: string, attempt: number, since: number): boolean {
@@ -583,7 +636,7 @@ export function createConnector(options: ConnectorOptions): Connector {
       cancelReplacement(true);
       if (!socket && status.kind === "open") dropped(message, reason);
     };
-    let target: () => { url: string; socket: SocketLike };
+    let target: () => OpenedSocket;
     if (direct) {
       target = () => openDirect(direct());
     } else {
@@ -602,7 +655,6 @@ export function createConnector(options: ConnectorOptions): Connector {
       const { url, socket: opened } = target();
       rep.socket = opened;
       opened.binaryType = "arraybuffer";
-      const repReassembler = createReassembler();
       deadline(openDeadlineMs, () => failRep(`Socket did not open within ${openDeadlineMs} ms`, "open_timeout"), handle => { rep.openTimer = handle; });
       opened.onopen = () => {
         if (!isCurrent()) return;
@@ -611,30 +663,15 @@ export function createConnector(options: ConnectorOptions): Connector {
         if (sendHello(opened, url, 1, started)) rep.unwelcomed = true;
         else failRep("Hello write failed");
       };
-      const accept = (frame: ServerFrame) => {
-        if (!isCurrent()) return;
-        if (frame.t === "part") {
-          const joined = repReassembler.accept(frame);
-          if (joined) accept(joined);
-        } else if (frame.t === "welcome") {
-          rep.unwelcomed = false;
-          adoptReplacement(rep, frame);
-        } else if (frame.t === "bye") {
-          if (frame.reason === "revoked") fail("unpaired", "This device was unpaired");
-          else if (frame.reason === "protocol_mismatch") fail(frame.reason, protocolMismatch(frame.supported));
-          else if (["hello_required", "duplicate_hello", "invalid_frame"].includes(frame.reason)) fail(frame.reason, frame.message);
-          else failRep(frame.message, frame.reason);
-        }
-      };
-      opened.onmessage = event => {
-        if (!isCurrent()) return;
-        try {
-          if (typeof event.data === "string") accept(parseFrame(event.data));
-          else if (event.data.byteLength && new DataView(event.data).getUint8(0) === 3) accept(parseFrame(decodeDeflateText(event.data)));
-        } catch (error) {
-          failRep(error instanceof Error ? error.message : String(error), "invalid_frame");
-        }
-      };
+      readUntilWelcome(opened, isCurrent, frame => {
+        rep.unwelcomed = false;
+        adoptReplacement(rep, frame);
+      }, frame => {
+        if (frame.reason === "revoked") fail("unpaired", "This device was unpaired");
+        else if (frame.reason === "protocol_mismatch") fail(frame.reason, protocolMismatch(frame.supported));
+        else if (["hello_required", "duplicate_hello", "invalid_frame"].includes(frame.reason)) fail(frame.reason, frame.message);
+        else failRep(frame.message, frame.reason);
+      }, failRep);
       opened.onclose = event => {
         if (!isCurrent()) return;
         if (rep.direct && !rep.unwelcomed) failRep(event.reason || "Connection closed");
@@ -651,11 +688,56 @@ export function createConnector(options: ConnectorOptions): Connector {
     waiting = false;
     if (status.kind === "reconnecting") setStatus({ ...status, nextRetryAt: now() });
     const current = ++generation;
+    const savedFirst = preferSaved;
+    preferSaved = false;
+    if (!savedFirst && startLan(current)) savedDialTimer = scheduler.setTimeout(() => startSaved(current, false), options.lan!.headStartMs);
+    else startSaved(current, savedFirst);
+  }
+  function startSaved(current: number, lanWaits: boolean) {
+    scheduler.clearTimeout(savedDialTimer);
+    savedDialTimer = undefined;
     hedgeTimer = scheduler.setTimeout(() => {
       hedgeTimer = undefined;
-      if (current === generation && !socket && online && !closed && !suspended) void startDial(current);
+      if (current !== generation || socket || !online || closed || suspended) return;
+      if (lanWaits) startLan(current);
+      void startDial(current);
     }, hedgeAfterMs);
     void startDial(current);
+  }
+  function startLan(current: number): boolean {
+    let opening: OpenedSocket | undefined;
+    try { opening = options.lan?.open(); } catch { return false; }
+    if (!opening) return false;
+    const { url, socket: opened } = opening;
+    const attempt: LanAttempt = { socket: opened, started: now(), unwelcomed: false, savedFailure: ["Connection closed", "disconnected"] };
+    const round = episodeAttempts + (dials.size ? 0 : 1);
+    lan = attempt;
+    opened.binaryType = "arraybuffer";
+    const isCurrent = () => lan === attempt;
+    const failed = () => {
+      if (!isCurrent()) return;
+      preferSaved ||= attempt.unwelcomed;
+      cancelLan();
+      if (savedDialTimer !== undefined) startSaved(current, false);
+      else if (!dials.size) dropped(...attempt.savedFailure);
+      else [...dials].find(each => each.takeOver)?.takeOver?.();
+    };
+    deadline(options.lan!.deadlineMs, failed, handle => { attempt.timer = handle; });
+    opened.onopen = () => {
+      if (!isCurrent()) return;
+      attempt.opened = now();
+      attempt.unwelcomed = sendHello(opened, url, round, episodeStart);
+      if (!attempt.unwelcomed) failed();
+    };
+    readUntilWelcome(opened, isCurrent, frame => {
+      if (frame.protocol !== PROTOCOL_GENERATION || options.expectEnvironmentId !== undefined && frame.environmentId !== options.expectEnvironmentId) { failed(); return; }
+      scheduler.clearTimeout(attempt.timer);
+      lan = undefined;
+      preferSaved = true;
+      adopt(opened, frame);
+    }, failed, failed);
+    opened.onclose = opened.onerror = failed;
+    return true;
   }
   async function startDial(current: number) {
     episodeAttempts++;
@@ -668,9 +750,11 @@ export function createConnector(options: ConnectorOptions): Connector {
       if (dial.direct && status.kind !== "open") nextDialDirect = false;
       if (socket === dial.socket && socket !== undefined) { dropped(message, reason); return; }
       abandon(dial);
-      if (!dials.size) dropped(message, reason);
+      if (dials.size) return;
+      if (lan) lan.savedFailure = [message, reason];
+      else dropped(message, reason);
     };
-    let target: () => { url: string; socket: SocketLike };
+    let target: () => OpenedSocket;
     if (direct) {
       target = () => openDirect(direct());
     } else {
@@ -690,17 +774,23 @@ export function createConnector(options: ConnectorOptions): Connector {
       dial.socket = opened;
       opened.binaryType = "arraybuffer";
       deadline(openDeadlineMs, () => transient(`Socket did not open within ${openDeadlineMs} ms`, "open_timeout"), handle => { dial.openTimer = handle; });
-      opened.onopen = () => {
+      const takeOver = () => {
         if (!active() || socket) return;
+        cancelLan();
         socket = opened;
         socketOpenedDirect = dial.direct;
-        scheduler.clearTimeout(dial.openTimer); dial.openTimer = undefined;
         scheduler.clearTimeout(hedgeTimer); hedgeTimer = undefined;
         for (const other of dials) if (other !== dial) abandon(other);
-        dial.opened = now();
         requireWelcomeWithin(welcomeDeadlineMs, dial);
         if (sendHello(opened, url, episodeAttempts, episodeStart)) unwelcomed = true;
         else transient("Hello write failed");
+      };
+      opened.onopen = () => {
+        if (!active() || socket) return;
+        scheduler.clearTimeout(dial.openTimer); dial.openTimer = undefined;
+        dial.opened = now();
+        if (lan?.unwelcomed) dial.takeOver = takeOver;
+        else takeOver();
       };
       opened.onmessage = event => handleOpenMessage(opened, active, event);
       opened.onclose = event => {
@@ -799,7 +889,7 @@ export function createConnector(options: ConnectorOptions): Connector {
       startEpisode();
       restartEpisodeOnResume = !online;
       scheduler.clearTimeout(reconnectTimer);
-      retire("Reconnecting"); delay = 250; attempt = 1;
+      retire("Reconnecting"); delay = 250; attempt = 1; preferSaved = false;
       waiting = true;
       const lastError = status.kind === "reconnecting" ? status.lastError : status.kind === "failed" ? { reason: status.reason, message: status.message } : { reason: "disconnected", message: "Reconnecting" };
       setStatus({ kind: "reconnecting", attempt, lastError, nextRetryAt: online ? now() : null });

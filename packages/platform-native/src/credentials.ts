@@ -1,9 +1,11 @@
 import { WHEN_UNLOCKED_THIS_DEVICE_ONLY } from 'expo-secure-store';
 import type * as SecureStore from 'expo-secure-store';
+import { lanRoute } from '@minicode/host/connector';
+import type { LanRoute } from '@minicode/protocol';
 import type { NativeConnectionOptions } from './connections';
 
 export type SecureStorage = Pick<typeof SecureStore, 'getItemAsync' | 'setItemAsync' | 'deleteItemAsync'>;
-export type MachineToken = { deviceId: string; deviceToken: string };
+export type MachineToken = { deviceId: string; deviceToken: string; lan?: LanRoute };
 export type CredentialRepository = ReturnType<typeof createCredentialRepository>;
 type CredentialOptions = { namespace: string; storage: SecureStorage; randomBytes: () => Uint8Array };
 const repositories = new WeakMap<SecureStorage, Map<string, ReturnType<typeof buildRepository>>>();
@@ -51,18 +53,28 @@ function buildRepository({ namespace, storage, randomBytes }: CredentialOptions)
     const raw = await storage.getItemAsync(key(environmentId), options);
     try {
       const value: unknown = JSON.parse(raw ?? 'null');
-      if (value && typeof value === 'object' && 'deviceId' in value && typeof value.deviceId === 'string' && 'deviceToken' in value && typeof value.deviceToken === 'string')
-        return { deviceId: value.deviceId, deviceToken: value.deviceToken };
+      if (value && typeof value === 'object' && 'deviceId' in value && typeof value.deviceId === 'string' && 'deviceToken' in value && typeof value.deviceToken === 'string') {
+        const lan = 'lan' in value ? lanRoute(value.lan) : undefined;
+        return { deviceId: value.deviceId, deviceToken: value.deviceToken, ...(lan ? { lan } : {}) };
+      }
     } catch {}
     return undefined;
+  }
+  async function writeToken(environmentId: string, token: MachineToken): Promise<void> {
+    try { await storage.setItemAsync(key(environmentId), JSON.stringify(token), options); }
+    catch (error) { throw new Error(`Could not save the machine's token: ${String(error instanceof Error ? error.message : error).split(token.deviceToken).join('[redacted]')}`); }
   }
   return {
     readToken,
     saveToken(environmentId: string, token: MachineToken): Promise<void> {
       const captured = { deviceId: token.deviceId, deviceToken: token.deviceToken };
+      return serialize(() => writeToken(environmentId, captured));
+    },
+    saveLan(environmentId: string, expectedToken: string, lan: LanRoute | undefined): Promise<void> {
       return serialize(async () => {
-        try { await storage.setItemAsync(key(environmentId), JSON.stringify(captured), options); }
-        catch (error) { throw new Error(`Could not save the machine's token: ${String(error instanceof Error ? error.message : error).split(captured.deviceToken).join('[redacted]')}`); }
+        const token = await readToken(environmentId);
+        if (token?.deviceToken !== expectedToken || JSON.stringify(token.lan) === JSON.stringify(lan)) return;
+        await writeToken(environmentId, { deviceId: token.deviceId, deviceToken: token.deviceToken, ...(lan ? { lan } : {}) });
       });
     },
     deleteToken(environmentId: string): Promise<void> { return serialize(() => storage.deleteItemAsync(key(environmentId), options)); },
