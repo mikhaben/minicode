@@ -1,8 +1,11 @@
 mod compact;
 mod other;
 mod queue;
+mod quick;
 
-pub use queue::{QUESTION_QUEUE, QUESTION_QUEUE_NEXT, QUESTION_QUEUE_PREVIOUS, Queue, StepRequest};
+pub use queue::{
+    QUESTION_QUEUE, QUESTION_QUEUE_NEXT, QUESTION_QUEUE_PREVIOUS, Queue, StepRequest, Unfold,
+};
 
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -37,7 +40,7 @@ pub const QUESTION_BACK: &str = "question-back";
 pub const QUESTION_CONTINUE: &str = "question-continue";
 pub const QUESTION_TIMER: &str = "question-timer";
 pub const OTHER_ANSWER: &str = "Other answer";
-pub use compact::{QUESTION_COLLAPSE, QUESTION_ERROR, STICKY_DISMISS, STICKY_RESPONSE_MAX_CHARS};
+pub use compact::{QUESTION_COLLAPSE, QUESTION_ERROR, STICKY_LATER, STICKY_RESPONSE_MAX_CHARS};
 pub use other::{
     ATTACH_FILES, QUESTION_ATTACH, QUESTION_LIMIT, QUESTION_OTHER_FIELD, reply_without_files,
     upload_answer,
@@ -443,7 +446,7 @@ impl QuestionForm {
         }
         self.highlighted = index;
         let row = if self.current().is_some_and(|q| self.quick_choices(q)) {
-            index.saturating_sub(1)
+            0
         } else {
             index
         };
@@ -513,8 +516,8 @@ impl QuestionForm {
             return;
         }
         match event.keystroke.key.as_str() {
-            "down" => self.highlight((index + 1) % count, window, cx),
-            "up" => self.highlight((index + count - 1) % count, window, cx),
+            "down" | "right" => self.highlight((index + 1) % count, window, cx),
+            "up" | "left" => self.highlight((index + count - 1) % count, window, cx),
             "home" => self.highlight(0, window, cx),
             "end" => self.highlight(count - 1, window, cx),
             "enter" | "space" => self.choose(index, window, cx),
@@ -599,10 +602,7 @@ impl QuestionForm {
             .flex_none()
             .items_center()
             .gap(px(HEADER_GAP))
-            .child(
-                Icon::new(HugeIcon::MessageSquare, px(HEADER_ICON), theme.needs)
-                    .stroke(ICON_STROKE),
-            )
+            .child(self.render_mark(theme))
             .child(
                 div()
                     .min_w_0()
@@ -610,7 +610,7 @@ impl QuestionForm {
                     .truncate()
                     .text_step(SMALL_TEXT)
                     .text_color(theme.text_tertiary)
-                    .child(title(&self.prompt, question)),
+                    .child(self.heading(question)),
             )
             .children((page.total > 1).then(|| {
                 div()
@@ -633,7 +633,9 @@ impl QuestionForm {
                     button.on_click(cx.listener(|form, _, _, cx| form.advance(false, cx)))
                 }),
             )
-            .child(self.render_collapse_button(theme, cx))
+            .children(
+                (!self.explicit_custom_option).then(|| self.render_collapse_button(theme, cx)),
+            )
     }
 
     fn render_prompt_block(&self, question: &UserQuestion, theme: &Theme) -> AnyElement {
@@ -658,14 +660,13 @@ impl QuestionForm {
             .into_any_element()
     }
 
-    fn render_options(
-        &mut self,
+    fn render_option_rows(
+        &self,
         question: &UserQuestion,
         theme: &Theme,
-        window: &mut Window,
+        window: &Window,
         cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let quick = self.quick_choices(question);
+    ) -> Vec<AnyElement> {
         let options = self.display_options_for(question);
         let count = options.len();
         let chosen = self
@@ -681,7 +682,8 @@ impl QuestionForm {
             .map(|text| text.trim().to_owned())
             .unwrap_or_default();
         let has_files = !self.current_files(question).is_empty();
-        let rows = options.into_iter().enumerate().map(|(index, option)| {
+        let rows = options.into_iter().enumerate();
+        rows.map(|(index, option)| {
             let is_custom = self.is_custom_option(question, &option.id);
             let active = chosen.contains(&option.id);
             let kept = is_custom && !active && (!custom.is_empty() || has_files);
@@ -763,12 +765,10 @@ impl QuestionForm {
                 .id(("question-option", index))
                 .debug_selector(move || selector.clone())
                 .named(Role::Button, label)
-                .when(!quick, |button| {
-                    button.aria_toggled(if active {
-                        gpui::accesskit::Toggled::True
-                    } else {
-                        gpui::accesskit::Toggled::False
-                    })
+                .aria_toggled(if active {
+                    gpui::accesskit::Toggled::True
+                } else {
+                    gpui::accesskit::Toggled::False
                 })
                 .relative()
                 .flex()
@@ -799,15 +799,10 @@ impl QuestionForm {
                         )
                 })
                 .children(ring)
-                .when(!quick, |button| button.child(mark))
-                .when(quick, |button| button.text_center().bg(theme.fill_hover))
+                .child(mark)
                 .child(words);
             if !is_custom {
-                return div()
-                    .when(quick, |row| row.flex_1().min_w_0())
-                    .when(!quick, |row| row.flex_none())
-                    .child(button)
-                    .into_any_element();
+                return div().flex_none().child(button).into_any_element();
             }
             div()
                 .flex_none()
@@ -821,14 +816,7 @@ impl QuestionForm {
                     div()
                         .px(px(ANSWER_PAD))
                         .pb(px(ANSWER_PAD))
-                        .capture_key_down(cx.listener(
-                            move |form, event: &KeyDownEvent, window, cx| {
-                                if event.keystroke.key == "escape" {
-                                    cx.stop_propagation();
-                                    form.highlight(index, window, cx);
-                                }
-                            },
-                        ))
+                        .capture_key_down(self.leave_other(index, cx))
                         .child(self.render_other(question, theme, cx))
                         .into_any_element()
                 }))
@@ -838,17 +826,22 @@ impl QuestionForm {
                         .flatten(),
                 )
                 .into_any_element()
-        });
-        let mut rows: Vec<AnyElement> = rows.collect();
-        if quick {
-            let pair = div()
-                .debug_selector(|| "question-quick-choices".to_owned())
-                .flex()
-                .flex_none()
-                .gap(px(LIST_GAP))
-                .children(rows.drain(..2));
-            rows.insert(0, pair.into_any_element());
-        }
+        })
+        .collect()
+    }
+
+    fn render_options(
+        &mut self,
+        question: &UserQuestion,
+        theme: &Theme,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let rows = if self.quick_choices(question) {
+            self.render_quick_rows(question, theme, window, cx)
+        } else {
+            self.render_option_rows(question, theme, window, cx)
+        };
         self.follow_reveal(question, window, cx);
         let edges = self.follow_edges(window);
         let fade = |shown: bool| px(if shown { LIST_FADE } else { 0. });
@@ -887,7 +880,7 @@ impl Render for QuestionForm {
             return div().into_any_element();
         };
         let theme = *theme(cx);
-        if self.collapsed {
+        if self.is_collapsed() {
             return self.render_compact_card(&question, &theme, cx);
         }
         let cap = self.follow_cap(window);
@@ -975,7 +968,7 @@ impl Render for QuestionForm {
                             .overflow_y_scroll()
                             .px(px(CARD_PAD_X))
                             .py(px(CARD_PAD_Y))
-                            .children(self.from.as_ref().map(|from| {
+                            .children(self.sender_line().map(|from| {
                                 let from_selector = from_selector.clone();
                                 request_from(from, &theme)
                                     .debug_selector(move || from_selector.clone())

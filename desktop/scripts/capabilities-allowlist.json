@@ -6,6 +6,7 @@
     "devices.open": "Called by agents through minicode-cli devices; desktop UI views and closes open devices through devices.active, devices.action and devices.close.",
     "jobs.files.get": "Called daemon-to-daemon over the SSH bridge by the origin jobs service to stream collected job files from a remote runner; desktop opens locally collected files directly.",
     "projects.browse": "The phone's folder browser calls it; neither native desktop uses that folder-browser method.",
+    "sessionNotes.dismiss": "Phones installed before sessionNotes.postpone still call it; the current apps postpone instead.",
     "sessionNotes.list": "Minicode iOS refreshes a refused response through listSessionPins in features/pins/feed.ts. Desktop reads the initial snapshot and updates through sessionNotes.changed.",
     "sessions.archive": "The phone's Archive pages archived sessions through it; both native desktops derive archived rows from SessionsListTopic and do not page the archive.",
     "sessions.list": "Both native desktops follow SessionsListTopic instead of the one-shot history method, in desktop/apps/minicode/src/workspace/connection.rs::follow_project and desktop/apps/minibot/src/side_data.rs::project_feed.",

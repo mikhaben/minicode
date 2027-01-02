@@ -29,7 +29,7 @@ use super::{
 pub const QUESTION_COLLAPSE: &str = "question-collapse";
 pub const QUESTION_ERROR: &str = "question-error";
 pub const STICKY_RESPONSE_MAX_CHARS: usize = 1_000;
-pub const STICKY_DISMISS: &str = "Dismiss";
+pub const STICKY_LATER: &str = "Later";
 pub const STICKY_CUSTOM_FALLBACK: &str = "Custom answer";
 
 const COMPACT_PAD_Y: f32 = 6.;
@@ -77,7 +77,27 @@ impl QuestionForm {
     }
 
     pub fn is_collapsed(&self) -> bool {
-        self.collapsed
+        self.collapsed || self.unfold().is_some()
+    }
+
+    pub(super) fn sender_line(&self) -> Option<&super::RequestFrom> {
+        self.from.as_ref().filter(|_| !self.explicit_custom_option)
+    }
+
+    pub(super) fn heading(&self, question: &UserQuestion) -> String {
+        match &self.from {
+            Some(from) if self.explicit_custom_option => from.label.clone(),
+            _ => title(&self.prompt, question),
+        }
+    }
+
+    pub(super) fn render_mark(&self, theme: &Theme) -> Icon {
+        let icon = if self.explicit_custom_option {
+            HugeIcon::CircleHelp
+        } else {
+            HugeIcon::MessageSquare
+        };
+        Icon::new(icon, px(HEADER_ICON), theme.needs).stroke(ICON_STROKE)
     }
 
     pub fn set_collapsed(&mut self, collapsed: bool, cx: &mut Context<Self>) {
@@ -106,7 +126,7 @@ impl QuestionForm {
     pub fn configure_sticky(&mut self, cx: &mut Context<Self>) {
         self.explicit_custom_option = true;
         self.max_chars = STICKY_RESPONSE_MAX_CHARS;
-        self.skip_label = STICKY_DISMISS;
+        self.skip_label = STICKY_LATER;
         self.start_page(cx);
         cx.notify();
     }
@@ -157,8 +177,11 @@ impl QuestionForm {
     }
 
     pub(super) fn choose_sticky(&mut self, question: &UserQuestion, option_id: &str) {
+        let closes = option_id == CUSTOM_OPTION_ID && self.quick_choices(question);
         let chosen = self.pages.answers.entry(question.id.clone()).or_default();
-        if !question.multi_select {
+        if closes && chosen.iter().any(|id| id == option_id) {
+            chosen.clear();
+        } else if !question.multi_select {
             *chosen = vec![option_id.to_owned()];
         } else if let Some(at) = chosen.iter().position(|id| id == option_id) {
             chosen.remove(at);
@@ -278,10 +301,10 @@ impl QuestionForm {
         } else {
             summary
         };
+        let unfold = self.unfold();
         let prefix = self
-            .from
-            .as_ref()
-            .map(|from| from.label.clone())
+            .waiting_words()
+            .or_else(|| self.from.as_ref().map(|from| from.label.clone()))
             .or_else(|| {
                 (heading != FALLBACK_TITLE && heading != display_summary).then_some(heading)
             });
@@ -320,12 +343,12 @@ impl QuestionForm {
                     .cursor_pointer()
                     .reachable(focus::minicode_outline(theme))
                     .hover(move |card| card.bg(hover_bg))
-                    .on_click(cx.listener(|form, _, _, cx| form.toggle_collapsed(cx)))
+                    .on_click(cx.listener(move |form, _, window, cx| match &unfold {
+                        Some(unfold) => unfold(window, cx),
+                        None => form.toggle_collapsed(cx),
+                    }))
                     .child(self.card.probe())
-                    .child(
-                        Icon::new(HugeIcon::MessageSquare, px(HEADER_ICON), theme.needs)
-                            .stroke(ICON_STROKE),
-                    )
+                    .child(self.render_mark(theme))
                     .children(prefix.map(|prefix| {
                         div()
                             .flex_none()

@@ -89,7 +89,11 @@ pub fn answered_from_sticky_note(note: &SessionNote) -> Option<AnsweredQuestion>
                 (!words.is_empty()).then_some(words),
             )
         }
-        NoteState::Open | NoteState::Dismissed | NoteState::Resolved | NoteState::Unknown => {
+        NoteState::Open
+        | NoteState::Postponed
+        | NoteState::Dismissed
+        | NoteState::Resolved
+        | NoteState::Unknown => {
             return None;
         }
     };

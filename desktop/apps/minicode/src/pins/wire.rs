@@ -5,7 +5,7 @@ pub use minicode_connection::minicode_protocol::session_notes::{
     SessionNote, SessionNoteKind as NoteKind, SessionNoteState as NoteState,
 };
 use minicode_connection::minicode_protocol::session_notes::{
-    SessionNoteIdParams, SessionNotesChangedTopic, SessionNotesDismiss, SessionNotesParams,
+    SessionNoteIdParams, SessionNotesChangedTopic, SessionNotesParams, SessionNotesPostpone,
     SessionNotesRespond, SessionNotesRespondParams,
 };
 
@@ -38,9 +38,11 @@ impl PinsLink for MachineLink {
                 text,
                 choices,
             } => (note_id, action, text, choices),
-            PinCall::Dismiss { note_id } => {
-                let sent = machine
-                    .request::<SessionNotesDismiss>(SessionNoteIdParams { note_id, app: None }, cx);
+            PinCall::Postpone { note_id } => {
+                let sent = machine.request::<SessionNotesPostpone>(
+                    SessionNoteIdParams { note_id, app: None },
+                    cx,
+                );
                 return cx.spawn(async move |_| sent.await.map(drop).map_err(call_error));
             }
         };
