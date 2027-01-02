@@ -277,9 +277,9 @@ export async function readMediaToDisk(params: {
       const startMtime = await statMtime();
       let size = params.expectedSize;
       const purpose = params.useMediaPurpose ? "media" : "preview";
-      const last = await readPagesAhead(async at => {
+      const last = await readPagesAhead(async (at, pages) => {
         try {
-          return await host.call("files.readBytes", { path, offset: at, purpose }, { env: environmentId, signal });
+          return await host.call("files.readBytes", { path, offset: at, purpose }, { env: environmentId, signal: pages });
         } catch (error) {
           if (error instanceof HostError && error.wire?.reason === "purpose_unknown") {
             throw new Error("Update the daemon on this machine to preview large media files.");
@@ -297,7 +297,7 @@ export async function readMediaToDisk(params: {
         checkCap(totalWritten);
         if (chunkBytes > 0) writer.writeBase64(page.data);
         onProgress?.({ loaded: page.offset, total: page.size });
-      }, params.expectedSize);
+      }, { size: params.expectedSize, signal });
       finalSize = last.size;
       if (startMtime != null) {
         const afterMtime = await statMtime();

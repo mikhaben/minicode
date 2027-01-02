@@ -20,7 +20,7 @@ export async function readBlob(
   let mimeType: string | undefined;
   let name = "";
   const chunks: string[] = [];
-  const last = await readPagesAhead(at => host.call("blobs.read", { id: params.id, offset: at }, { env: params.env, signal: params.signal }), (page, offset) => {
+  const last = await readPagesAhead((at, signal) => host.call("blobs.read", { id: params.id, offset: at }, { env: params.env, signal }), (page, offset) => {
     const padding = page.data.endsWith("==") ? 2 : page.data.endsWith("=") ? 1 : 0;
     const bytes = page.data.length / 4 * 3 - padding;
     if ((size !== undefined && size !== page.size) ||
@@ -40,6 +40,6 @@ export async function readBlob(
       if (params.onPage) params.onPage(page.data, offset, page.size);
       else chunks.push(page.data);
     }
-  }, params.size);
+  }, { size: params.size, signal: params.signal });
   return { name, mimeType: last.mimeType, size: last.size, chunks };
 }

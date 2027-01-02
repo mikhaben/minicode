@@ -14,16 +14,25 @@ function source(...pages: BlobReadResult[]) {
   return { call, host: { call: call as HostDataSource["call"] } };
 }
 
-it("joins aligned pages into the blob's base64 and forwards its routing and abort options", async () => {
+it("joins aligned pages into the blob's base64 and forwards its routing", async () => {
   const { host, call } = source(first, last);
-  const signal = new AbortController().signal;
-  const blob = await readBlob(host, { id: "image", env: "peer", signal, size: 5 });
+  const blob = await readBlob(host, { id: "image", env: "peer", size: 5 });
   expect(blob).toEqual({ name: "image.png", mimeType: "image/png", size: 5, chunks: ["YWJj", "ZGU="] });
   expect(blob.chunks.join("")).toBe("YWJjZGU=");
   expect(call.mock.calls).toEqual([
-    ["blobs.read", { id: "image", offset: 0 }, { env: "peer", signal }],
-    ["blobs.read", { id: "image", offset: 3 }, { env: "peer", signal }],
+    ["blobs.read", { id: "image", offset: 0 }, { env: "peer", signal: expect.any(AbortSignal) }],
+    ["blobs.read", { id: "image", offset: 3 }, { env: "peer", signal: expect.any(AbortSignal) }],
   ]);
+});
+
+it("the caller's abort reaches the page being read", async () => {
+  const caller = new AbortController();
+  const call = vi.fn((_method: string, _params: unknown, options: { signal: AbortSignal }) => new Promise<never>((_, reject) => {
+    options.signal.addEventListener("abort", () => reject(new Error("aborted")));
+  }));
+  const reading = readBlob({ call } as unknown as Parameters<typeof readBlob>[0], { id: "image", signal: caller.signal });
+  caller.abort();
+  await expect(reading).rejects.toThrow("aborted");
 });
 
 it("refuses a page that does not advance", async () => {

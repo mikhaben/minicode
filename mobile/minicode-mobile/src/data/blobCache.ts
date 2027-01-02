@@ -87,13 +87,13 @@ function forget(entry: Entry) {
 
 function readPathImage(machineKey: MachineKey, path: string, signal: AbortSignal, onPage: (chunk: string) => void) {
   let size: number | undefined;
-  return readPagesAhead(offset => host.call('files.readBytes', { path, purpose: 'attach', offset }, { env: machineKey, signal }), (page, offset) => {
+  return readPagesAhead((offset, pages) => host.call('files.readBytes', { path, purpose: 'attach', offset }, { env: machineKey, signal: pages }), (page, offset) => {
     if ((size !== undefined && size !== page.size) || !Number.isSafeInteger(page.size) || page.size < 0 ||
       !Number.isSafeInteger(page.offset) || page.offset < offset || page.offset > page.size ||
       (!page.eof && page.offset === offset) || page.eof !== (page.offset === page.size)) throw new Error(`Image ${path} has an invalid page at offset ${offset}`);
     if (!signal.aborted) onPage(page.data);
     size = page.size;
-  });
+  }, { signal });
 }
 
 function start(entry: Entry) {
