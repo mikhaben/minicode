@@ -854,6 +854,14 @@ async fn only_this_machines_desktop_turns_it_on_and_a_restart_keeps_the_choice_a
         .unwrap()
         .values;
     assert_eq!(value, [SettingChange::ConnectionsAllowLocal(false)]);
+    if minicode_platform::host_os() == minicode_platform::HostOs::Linux {
+        let error = server_error(allow_locally(&desktop, true).await);
+        assert_eq!(
+            (error.code, error.reason.as_deref()),
+            (ErrorCode::Unsupported, Some("macos_required"))
+        );
+        return;
+    }
     allow_locally(&desktop, true).await.unwrap();
     let first = learned(&daemon, &phone.device_token).await;
     drop((desktop, refused));
