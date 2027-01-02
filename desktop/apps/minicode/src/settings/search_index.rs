@@ -457,6 +457,12 @@ pub(super) const ROWS: &[(&str, &str, Option<&str>, &str)] = &[
         "update backend daemon automatic manual ssh machines",
     ),
     (
+        "machines",
+        "Allow local connections",
+        Some("local-connections"),
+        "phone wifi lan same network paired tailscale",
+    ),
+    (
         "inbox",
         "GitLab URL",
         Some("gitlab"),

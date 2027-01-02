@@ -90,6 +90,7 @@ impl MachinesPage {
             .gap_3()
             .pt_6()
             .child(bar)
+            .children(self.local_connections(tile, look, cx))
             .child(body)
     }
 

@@ -1,12 +1,23 @@
-use gpui::{Context, Task};
+use gpui::{AnyElement, Context, FontWeight, div, prelude::*, px};
 use minicode_app_client::rules::settings::AnySettingChange;
+use minicode_connection::link::MachineStatus;
 use minicode_connection::minicode_client::Step;
+use minicode_connection::minicode_protocol::backend::Platform;
 use minicode_connection::minicode_protocol::settings::{
     MachineUpdateMode, SettingChange, SettingKey, SettingsSet, SettingsSetParams, SettingsTopic,
     SettingsTopicParams,
 };
+use minicode_ui::controls::{Toggle, ToggleLook, section_label};
+use minicode_ui::theme;
+use minicode_ui::type_scale::{PX_12, PX_13, TypeScaled};
 
-use super::MachinesPage;
+use super::{MachinesPage, topology::Selected};
+
+const ALLOW_LOCAL: &str = "Allow local connections";
+const WATCHED: [(&str, SettingKey); 2] = [
+    ("Remote updates", SettingKey::MachinesUpdateMode),
+    (ALLOW_LOCAL, SettingKey::ConnectionsAllowLocal),
+];
 
 impl MachinesPage {
     pub(super) fn follow_hub_settings(&mut self, cx: &mut Context<Self>) {
@@ -32,17 +43,14 @@ impl MachinesPage {
                             Ok(Step::Snapshot { data, .. } | Step::Event { data, .. }) => {
                                 page.machine_settings.snapshot(&data);
                                 page.settings_loaded = true;
-                                if let Some(invalid) = data
-                                    .invalid
-                                    .iter()
-                                    .find(|invalid| invalid.key == SettingKey::MachinesUpdateMode)
-                                {
-                                    page.stream_errors.insert(
-                                        "Remote updates",
-                                        format!("{}: {}", invalid.key.as_str(), invalid.error),
-                                    );
-                                } else {
-                                    page.stream_errors.remove("Remote updates");
+                                for (label, key) in WATCHED {
+                                    match data.invalid.iter().find(|invalid| invalid.key == key) {
+                                        Some(invalid) => page.stream_errors.insert(
+                                            label,
+                                            format!("{}: {}", invalid.key.as_str(), invalid.error),
+                                        ),
+                                        None => page.stream_errors.remove(label),
+                                    };
                                 }
                             }
                             Err(error) => {
@@ -67,39 +75,105 @@ impl MachinesPage {
     }
 
     pub(super) fn set_update_mode(&mut self, mode: MachineUpdateMode, cx: &mut Context<Self>) {
-        if self.busy || !self.settings_loaded || mode == MachineUpdateMode::Unknown {
+        if mode == MachineUpdateMode::Unknown {
+            return;
+        }
+        self.save_hub_setting(SettingChange::MachinesUpdateMode(mode), cx);
+    }
+
+    fn save_hub_setting(&mut self, change: SettingChange, cx: &mut Context<Self>) {
+        if self.busy || !self.settings_loaded {
             return;
         }
         self.busy = true;
-        let key = SettingKey::MachinesUpdateMode;
-        self.machine_settings
-            .edit(AnySettingChange::Daemon(SettingChange::MachinesUpdateMode(
-                mode,
-            )));
-        let request = self.local.request::<SettingsSet>(
-            SettingsSetParams {
-                key,
-                value: serde_json::to_value(mode).expect("update mode serializes"),
-            },
-            cx,
-        );
-        let work: Task<()> = cx.spawn(async move |page, cx| {
+        self.error = None;
+        let key = change.key();
+        let value = change.value().expect("a hub setting serializes");
+        self.machine_settings.edit(AnySettingChange::Daemon(change));
+        let request = self
+            .local
+            .request::<SettingsSet>(SettingsSetParams { key, value }, cx);
+        cx.spawn(async move |page, cx| {
             let result = request.await;
             let _ = page.update(cx, |page, cx| {
                 page.busy = false;
                 match result {
                     Ok(result) => {
                         page.machine_settings.accept(result.saved, result.revision);
-                        page.error = None;
                     }
                     Err(error) => page.error = Some(error.to_string()),
                 }
                 page.machine_settings.settle(key.as_str());
                 cx.notify();
             });
-        });
-        self.work = Some(work);
+        })
+        .detach();
         cx.notify();
+    }
+
+    pub(super) fn render_local_connections(&self, cx: &Context<Self>) -> Option<AnyElement> {
+        let on_mac = self
+            .description
+            .as_ref()
+            .is_some_and(|description| description.platform == Platform::Darwin);
+        if self.selected != Selected::Hub || self.status.is_none() || !on_mac {
+            return None;
+        }
+        let look = *theme(cx);
+        let online = matches!(self.local.status(cx), Some(MachineStatus::Open { .. }));
+        let saving = self
+            .machine_settings
+            .pending
+            .iter()
+            .any(|change| change.key() == SettingKey::ConnectionsAllowLocal.as_str());
+        let weak = cx.weak_entity();
+        let toggle = Toggle::new(
+            "machine-local-connections",
+            ALLOW_LOCAL,
+            self.machine_settings
+                .confirmed
+                .daemon
+                .connections_allow_local,
+            ToggleLook::minicode(&look),
+        )
+        .disabled(!online || !self.settings_loaded || self.busy && !saving)
+        .pending(saving)
+        .on_change(crate::settings::with_switch_sound(move |allow, _, cx| {
+            let _ = weak.update(cx, |page, cx| {
+                page.save_hub_setting(SettingChange::ConnectionsAllowLocal(allow), cx)
+            });
+        }));
+        let row = div()
+            .flex()
+            .items_center()
+            .justify_between()
+            .gap_4()
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .child(
+                        div()
+                            .text_step(PX_13)
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(look.text)
+                            .child(ALLOW_LOCAL),
+                    )
+                    .child(
+                        div()
+                            .mt(px(2.))
+                            .text_step(PX_12)
+                            .text_color(look.text_tertiary)
+                            .child("After turning this on, connect each phone once using its saved address."),
+                    ),
+            )
+            .child(toggle);
+        Some(
+            div()
+                .child(section_label("Phones", cx))
+                .child(self.reveal.control("local-connections", row, cx))
+                .into_any_element(),
+        )
     }
 }
 

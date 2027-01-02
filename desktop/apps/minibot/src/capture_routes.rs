@@ -15,7 +15,13 @@ pub(super) fn source(
     use minicode_connection::machines::{MachineId, Machines};
     let state = shot?.state.trim_end_matches("-light");
     if super::capture_home::applies(shot) {
-        return endpoint.map(|endpoint| super::capture_home::connect(endpoint, runtime, cx));
+        return endpoint.map(|endpoint| {
+            let live = super::capture_home::connect(endpoint, runtime, cx);
+            if state == "minibot-settings-machines" {
+                super::capture_home::connect_this_mac(&live, endpoint, cx);
+            }
+            live
+        });
     }
     if state == "minibot-no-machines" {
         return Some(crate::live::Live::new(None, runtime, cx));

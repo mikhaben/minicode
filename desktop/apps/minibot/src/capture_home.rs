@@ -89,6 +89,19 @@ pub(super) fn connect(
     Live::on_machine(machines, MachineId("atlas".into()), cx)
 }
 
+pub(crate) fn connect_this_mac(live: &Live, endpoint: &MockEndpoint, cx: &mut gpui::App) {
+    if let Some((machines, _)) = live.settings_connection() {
+        machines.update(cx, |machines, cx| {
+            machines.connect_url(
+                MachineId::local(),
+                endpoint.url.clone(),
+                endpoint.ticket.clone(),
+                cx,
+            );
+        });
+    }
+}
+
 impl MiniApp {
     pub(super) fn capture_machine_rows(
         &self,

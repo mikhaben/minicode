@@ -364,3 +364,157 @@ fn accept_agents_defaults_off_and_updates_remote_agent_settings(cx: &mut TestApp
         })
     });
 }
+
+fn allows_local(page: &Entity<MachinesPage>, app: &gpui::App) -> bool {
+    page.read(app)
+        .machine_settings
+        .confirmed
+        .daemon
+        .connections_allow_local
+}
+
+#[gpui::test]
+fn local_connections_start_off_and_change_only_once_this_mac_confirms(cx: &mut TestAppContext) {
+    let fixture = Fixture::new(cx);
+    cx.update(minicode_ui::locator::start_locating);
+    let (page, cx) = cx.add_window_view(|window, cx| {
+        window.activate_window();
+        MachinesPage::new(fixture.machine.clone(), cx)
+    });
+    cx.simulate_resize(size(px(1240.), px(1600.)));
+    cx.simulate_a11y_activation();
+    crate::settings::flow_tests::until(cx, "this Mac's settings arrive", |app| {
+        let page = page.read(app);
+        page.settings_loaded && page.status.is_some() && page.description.is_some()
+    });
+    assert!(!cx.read(|app| allows_local(&page, app)));
+
+    let faults = fixture.faults();
+    faults.send(serde_json::json!({ "action": "hold", "method": "settings.set" }));
+    click(cx, "Allow local connections");
+    crate::settings::flow_tests::until(cx, "the permission is sent", |_| {
+        !fixture.calls("settings.set").is_empty()
+    });
+    assert!(
+        !cx.read(|app| allows_local(&page, app)),
+        "an unanswered write is not shown as saved"
+    );
+    minicode_launch::testing::render_frame(cx);
+    let switch = cx
+        .debug_bounds("machine-local-connections")
+        .expect("the saving switch stays drawn");
+    cx.simulate_click(switch.center(), gpui::Modifiers::none());
+    cx.run_until_parked();
+    faults.send(serde_json::json!({ "action": "release", "method": "settings.set" }));
+    crate::settings::flow_tests::until(cx, "the permission is saved", |app| {
+        !page.read(app).busy && allows_local(&page, app)
+    });
+    let sent = fixture.calls("settings.set");
+    assert_eq!(sent.len(), 1);
+    assert_eq!(sent[0]["params"]["key"], "connections.allowLocal");
+    assert_eq!(sent[0]["params"]["value"], true);
+    assert!(sent[0].get("env").is_none_or(|env| env.is_null()));
+
+    faults.send(serde_json::json!({
+        "action": "fail", "method": "settings.set", "times": 1,
+        "error": crate::support::mock_fault::wire_error("forbidden", "Synthetic refusal"),
+    }));
+    click(cx, "Allow local connections");
+    crate::settings::flow_tests::until(cx, "the refusal is shown", |app| {
+        !page.read(app).busy && page.read(app).error.is_some()
+    });
+    assert!(
+        cx.read(|app| allows_local(&page, app)),
+        "a refused turn-off must not look off"
+    );
+    click(cx, "Allow local connections");
+    crate::settings::flow_tests::until(cx, "the retry turns it off", |app| {
+        !page.read(app).busy && !allows_local(&page, app) && page.read(app).error.is_none()
+    });
+}
+
+#[gpui::test]
+fn local_connections_show_only_for_this_mac(cx: &mut TestAppContext) {
+    let fixture = Fixture::new(cx);
+    let (page, cx) = cx.add_window_view(|window, cx| {
+        window.activate_window();
+        let mut page = MachinesPage::new(fixture.machine.clone(), cx);
+        page.capture_topology(cx);
+        page
+    });
+    cx.simulate_resize(size(px(1240.), px(1600.)));
+    let shown = |cx: &mut gpui::VisualTestContext, selected, platform| {
+        page.update(cx, |page, cx| {
+            page.selected = selected;
+            page.description
+                .as_mut()
+                .expect("a captured description")
+                .platform = platform;
+            cx.notify();
+        });
+        minicode_launch::testing::render_frame(cx);
+        cx.debug_bounds("machine-local-connections").is_some()
+    };
+    use minicode_connection::minicode_protocol::backend::Platform;
+    use topology::Selected;
+    assert!(shown(cx, Selected::Hub, Platform::Darwin));
+    assert!(!shown(cx, Selected::Hub, Platform::Linux));
+    assert!(!shown(cx, Selected::Ssh("relay".into()), Platform::Darwin));
+    assert!(!shown(cx, Selected::Peer("m1".into()), Platform::Darwin));
+}
+
+#[gpui::test]
+fn stopping_a_job_while_local_connections_save_keeps_both_results(cx: &mut TestAppContext) {
+    use crate::settings::view::control_tests::press;
+    let fixture = Fixture::new(cx);
+    cx.update(minicode_ui::locator::start_locating);
+    let (page, cx) = cx.add_window_view(|window, cx| {
+        window.activate_window();
+        MachinesPage::new(fixture.machine.clone(), cx)
+    });
+    cx.simulate_resize(size(px(1240.), px(2000.)));
+    cx.simulate_a11y_activation();
+    crate::settings::flow_tests::until(cx, "this Mac's settings and jobs arrive", |app| {
+        let page = page.read(app);
+        page.settings_loaded
+            && page.status.is_some()
+            && page.description.is_some()
+            && page.jobs_state.is_some()
+    });
+    let faults = fixture.faults();
+    faults.send(serde_json::json!({ "action": "hold", "method": "settings.set" }));
+    click(cx, "Allow local connections");
+    crate::settings::flow_tests::until(cx, "the permission is sent", |_| {
+        !fixture.calls("settings.set").is_empty()
+    });
+    page.update(cx, |page, cx| {
+        let running = serde_json::from_value(serde_json::json!({
+            "id": "synthetic-job", "seq": 1, "role": "local", "app": "minicode",
+            "cwd": "/synthetic", "title": "Synthetic build", "status": "running",
+            "createdAt": 1, "updatedAt": 1
+        }))
+        .expect("a synthetic running job");
+        page.jobs_state
+            .as_mut()
+            .expect("the jobs state")
+            .running
+            .push(running);
+        cx.notify();
+    });
+    press(cx, "stop-job-synthetic-job");
+    crate::settings::flow_tests::until(cx, "the mock refuses the unknown job", |app| {
+        page.read(app).error.is_some()
+    });
+    assert_eq!(fixture.calls("jobs.stop").len(), 1);
+
+    faults.send(serde_json::json!({ "action": "release", "method": "settings.set" }));
+    crate::settings::flow_tests::until(cx, "the permission is saved", |app| {
+        !page.read(app).busy
+            && allows_local(&page, app)
+            && page.read(app).machine_settings.pending.is_empty()
+    });
+    assert!(
+        page.read_with(cx, |page, _| page.error.is_some()),
+        "the save must not hide why the job was not stopped"
+    );
+}
