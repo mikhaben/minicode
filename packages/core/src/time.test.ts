@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { formatAgo, formatClock, formatClockText, formatDate, formatDayLabel, formatDayTime, formatRelative, localDay, localeClock } from "./time";
 import { formatElapsed } from "./index";
 
@@ -138,5 +138,31 @@ describe("formatDayLabel", () => {
   it("shares a local day exactly within one calendar day", () => {
     expect(localDay(local(2026, 10, 12, 0, 0))).toBe(localDay(local(2026, 10, 12, 23, 59)));
     expect(localDay(local(2026, 10, 11, 23, 59))).not.toBe(localDay(local(2026, 10, 12, 0, 0)));
+  });
+});
+
+describe("shared formatters", () => {
+  const zone = process.env.TZ;
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    if (zone === undefined) delete process.env.TZ; else process.env.TZ = zone;
+  });
+
+  it("builds one formatter for a screen of old rows, whatever their number", () => {
+    vi.useFakeTimers({ now: local(2031, 3, 1) });
+    const build = vi.spyOn(Intl, "DateTimeFormat");
+    for (let row = 0; row < 500; row++) formatRelative(Date.now() - (8 + row % 40) * DAY, Date.now(), "en-GB");
+    expect(build.mock.calls.length).toBeLessThanOrEqual(2);
+  });
+
+  it("follows a time zone changed while the app runs", () => {
+    process.env.TZ = "UTC";
+    const at = Date.UTC(2031, 2, 1, 9, 5);
+    vi.useFakeTimers({ now: at });
+    expect(formatClock(at, "24h", "en-GB")).toBe("09:05");
+    process.env.TZ = "Asia/Tokyo";
+    vi.advanceTimersByTime(5_000);
+    expect(formatClock(at, "24h", "en-GB")).toBe("18:05");
   });
 });

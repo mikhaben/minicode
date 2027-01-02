@@ -6,6 +6,28 @@ export type ClockFormat = "12h" | "24h";
 
 const DAY_MS = 86_400_000;
 
+const SHAPES = {
+  date: { day: "numeric", month: "short" },
+  dateWithYear: { day: "numeric", month: "short", year: "numeric" },
+  clock24h: { hour: "2-digit", minute: "2-digit", hourCycle: "h23" },
+  clock12h: { hour: "numeric", minute: "2-digit", hourCycle: "h12" },
+  weekday: { weekday: "short" },
+  weekdayLong: { weekday: "long" },
+} as const satisfies Record<string, Intl.DateTimeFormatOptions>;
+
+const FORMATTER_LIFE_MS = 5_000;
+const formatters = new Map<string, Intl.DateTimeFormat>();
+let formattersSince = 0;
+
+function formatAs(shape: keyof typeof SHAPES, at: number, locale: string | undefined): string {
+  const now = Date.now();
+  if (Math.abs(now - formattersSince) >= FORMATTER_LIFE_MS) { formatters.clear(); formattersSince = now; }
+  const key = `${shape} ${locale ?? ""}`;
+  let formatter = formatters.get(key);
+  if (!formatter) formatters.set(key, formatter = new Intl.DateTimeFormat(locale, SHAPES[shape]));
+  return formatter.format(at);
+}
+
 /** Compact age for list rows: "now", "5m", "2h 5m", "3d", then `formatDate`. */
 export function formatRelative(value: number, now: number, locale?: string): string {
   if (!Number.isFinite(value) || value <= 0) return "";
@@ -57,18 +79,12 @@ export function formatAgo(value: number, now: number, style: AgoStyle, locale?: 
 /** "7 Oct" in the current year, "7 Oct 2025" in another, in the locale's order ("Oct 7" in en-US). */
 export function formatDate(at: number, now: number, locale?: string): string {
   const sameYear = new Date(at).getFullYear() === new Date(now).getFullYear();
-  return new Intl.DateTimeFormat(locale, {
-    day: "numeric",
-    month: "short",
-    ...(sameYear ? {} : { year: "numeric" }),
-  }).format(at);
+  return formatAs(sameYear ? "date" : "dateWithYear", at, locale);
 }
 
 /** "09:05" on a 24-hour clock, "9:05 AM" on a 12-hour one. */
 export function formatClock(at: number, clock: ClockFormat, locale?: string): string {
-  return new Intl.DateTimeFormat(locale, clock === "24h"
-    ? { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }
-    : { hour: "numeric", minute: "2-digit", hourCycle: "h12" }).format(at);
+  return formatAs(`clock${clock}`, at, locale);
 }
 
 /** A stored "HH:MM" time, such as an automation's trigger, on the user's clock; other text unchanged. */
@@ -88,7 +104,7 @@ export function formatDayTime(at: number, now: number, clock: ClockFormat, local
   if (days === 0) return `Today ${time}`;
   if (days === -1) return `Yesterday ${time}`;
   if (days === 1) return `Tomorrow ${time}`;
-  if (Math.abs(days) <= 6) return `${new Intl.DateTimeFormat(locale, { weekday: "short" }).format(at)} ${time}`;
+  if (Math.abs(days) <= 6) return `${formatAs("weekday", at, locale)} ${time}`;
   return `${formatDate(at, now, locale)}, ${time}`;
 }
 
@@ -101,7 +117,7 @@ export function formatNextRun(at: number, now: number, clock: ClockFormat, local
   const ahead = at - now;
   if (ahead < HOUR_MS) return `in ${Math.max(1, Math.round(ahead / MINUTE_MS))}m at ${time}`;
   if (ahead < DAY_MS) return `in ${Math.floor(ahead / HOUR_MS)}h at ${time}`;
-  if (ahead < NEXT_WEEKDAY_SPAN_MS) return `next ${new Intl.DateTimeFormat(locale, { weekday: "short" }).format(at)} ${time}`;
+  if (ahead < NEXT_WEEKDAY_SPAN_MS) return `next ${formatAs("weekday", at, locale)} ${time}`;
   const sameYear = new Date(at).getFullYear() === new Date(now).getFullYear();
   return sameYear ? `${formatDate(at, now, locale)} ${time}` : `${formatDate(at, now, locale)}, ${time}`;
 }
@@ -123,7 +139,7 @@ export function formatDayLabel(at: number, now: number, locale?: string): string
   if (days === 0) return "Today";
   if (days === -1) return "Yesterday";
   if (days === 1) return "Tomorrow";
-  if (Math.abs(days) <= 6) return new Intl.DateTimeFormat(locale, { weekday: "long" }).format(at);
+  if (Math.abs(days) <= 6) return formatAs("weekdayLong", at, locale);
   return formatDate(at, now, locale);
 }
 
