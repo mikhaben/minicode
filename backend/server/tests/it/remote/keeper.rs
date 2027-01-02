@@ -18,8 +18,8 @@ use minicode_runtime::backend::SCHEMA as BACKEND_SCHEMA;
 use minicode_runtime::backend::blobs::Blobs;
 use minicode_runtime::settings::{KnownIds, SettingsService};
 use minicode_runtime::{
-    ClientRequests, Clients, DesktopPresence, Module, ModuleContext, Registry, Running, WorkFence,
-    start_modules,
+    ClientRequests, Clients, DesktopPresence, Module, ModuleContext, ModuleWorkers, Registry,
+    Running, WorkFence, start_modules,
 };
 use minicode_testkit::scenario::{self, LOG_ENV, SCENARIO_ENV};
 use tokio_util::sync::CancellationToken;
@@ -59,6 +59,48 @@ fn ssh_starts(log: &Path) -> usize {
     scenario::read_log(log)
         .map(|records| crate::support::fake::starts(&records).len())
         .unwrap_or(0)
+}
+
+pub(super) async fn keeping(
+    store: Store,
+    data: &Path,
+    runner: SshRunner,
+    payload: Arc<dyn PayloadSource>,
+) -> (RemoteService, ModuleWorkers) {
+    let clock = Clock::system();
+    let service = RemoteService::new(
+        Machines::new(store.clone(), clock.clone()),
+        runner,
+        payload,
+        SettingsService::new(
+            store.clone(),
+            clock.clone(),
+            KnownIds {
+                harnesses: Default::default(),
+            },
+        ),
+        Namespace::Prod,
+    );
+    let module = RemoteModule::new(service.clone());
+    let clients = Clients::new();
+    let mut registry = Registry::new();
+    Arc::clone(&module).bind(&mut registry);
+    let jobs = registry.take_jobs();
+    let ctx = ModuleContext {
+        store: store.clone(),
+        fence: WorkFence::open(store.clone()).await.unwrap(),
+        clock: clock.clone(),
+        data_dir: data.to_owned(),
+        namespace: Namespace::Prod,
+        desktops: DesktopPresence::watch(&clients),
+        requests: ClientRequests::new(clients.clone(), clock.clone()),
+        blobs: Blobs::new(store, data, clock),
+    };
+    let modules: Vec<Arc<dyn Running>> = vec![module];
+    let workers = start_modules(modules, jobs, ctx, clients.on_attach())
+        .await
+        .unwrap();
+    (service, workers)
 }
 
 async fn keeper_case() {
@@ -129,39 +171,7 @@ async fn keeper_case() {
         Arc::new(login),
         Askpass::new(&data, PathBuf::from(HOST), root.join("askpass.sock")),
     );
-    let clock = Clock::system();
-    let service = RemoteService::new(
-        Machines::new(store.clone(), clock.clone()),
-        runner,
-        Arc::new(NoPayload),
-        SettingsService::new(
-            store.clone(),
-            clock.clone(),
-            KnownIds {
-                harnesses: Default::default(),
-            },
-        ),
-        Namespace::Prod,
-    );
-    let module = RemoteModule::new(service);
-    let clients = Clients::new();
-    let mut registry = Registry::new();
-    Arc::clone(&module).bind(&mut registry);
-    let jobs = registry.take_jobs();
-    let ctx = ModuleContext {
-        store: store.clone(),
-        fence: WorkFence::open(store.clone()).await.unwrap(),
-        clock: clock.clone(),
-        data_dir: data.clone(),
-        namespace: Namespace::Prod,
-        desktops: DesktopPresence::watch(&clients),
-        requests: ClientRequests::new(clients.clone(), clock.clone()),
-        blobs: Blobs::new(store, &data, clock),
-    };
-    let modules: Vec<Arc<dyn Running>> = vec![module];
-    let workers = start_modules(modules, jobs, ctx, clients.on_attach())
-        .await
-        .unwrap();
+    let (_, workers) = keeping(store, &data, runner, Arc::new(NoPayload)).await;
     let deadline = Instant::now() + Duration::from_secs(20);
     while ssh_starts(&ssh_log) < 3 {
         assert!(

@@ -14,6 +14,7 @@ use tokio_util::sync::CancellationToken;
 
 use super::askpass::{Answers, Password, PromptRoute};
 use super::machines::{Machines, NewMachine, StoredMachine, gone, machine_name};
+use super::ssh::lan::{self, LocalHost};
 use super::ssh::{
     BridgeOwner, Input, OpenedBridge, SshConnection, SshError, SshFailure, SshRunner,
 };
@@ -41,6 +42,7 @@ use minicode_runtime::{CallContext, ClientRequests, DesktopPresence, TopicItem};
 mod bridge_link;
 mod install;
 mod keeper;
+mod local;
 #[cfg(test)]
 mod tests;
 
@@ -97,6 +99,7 @@ struct State {
     parked: HashMap<String, MachineProblem>,
     disconnected: HashSet<String>,
     toggling: HashSet<String>,
+    saved_next: HashSet<String>,
     passwords: HashMap<String, Password>,
     updates_tried: HashMap<(String, String), Option<BackendError>>,
     #[cfg(test)]
@@ -411,6 +414,7 @@ impl RemoteService {
                 state.parked.remove(&stored.id);
                 state.updates_tried.retain(|(id, _), _| id != &stored.id);
                 state.disconnected.remove(&stored.id);
+                state.saved_next.remove(&stored.id);
             }
         }
         if deleted.is_err() {
@@ -844,6 +848,14 @@ fn disconnected() -> BackendError {
 fn cancelled() -> BackendError {
     BackendError::new(ErrorCode::Cancelled, "The connection setup was cancelled")
         .with_reason("setup_cancelled")
+}
+
+fn reconnect_cancelled() -> BackendError {
+    BackendError::new(
+        ErrorCode::Cancelled,
+        "the automatic connection gave way to a setup or a removal",
+    )
+    .with_reason("reconnect_cancelled")
 }
 
 fn is_reservation_refusal(error: &BackendError) -> bool {

@@ -76,6 +76,7 @@ impl RemoteService {
                         ceiling = None;
                         continue;
                     }
+                    self.state().saved_next.insert(id.clone());
                     tracing::info!(
                         event = "remote.reconnect",
                         subsystem = "remote",
@@ -160,6 +161,12 @@ impl RemoteService {
         cancel: &CancellationToken,
     ) -> Result<(), BackendError> {
         let stored = self.inner.machines.stored(id).await?;
+        if lan::supported()
+            && let Some(host) = self.local_host(&stored).await
+            && let Some(settled) = self.local_link(&stored, &host, connection, cancel).await
+        {
+            return settled;
+        }
         let held = self.state().passwords.get(id).cloned();
         let gave = held.is_some();
         let opened = self
@@ -172,7 +179,7 @@ impl RemoteService {
                 cancel,
             )
             .await;
-        let OpenedBridge { client, owner } = match opened {
+        let opened = match opened {
             Ok(opened) => opened,
             Err(error) => {
                 if let Some(cleanup) = &error.cleanup {
@@ -183,11 +190,26 @@ impl RemoteService {
                 return Err(error);
             }
         };
-        let welcome = client.welcome().clone();
+        let welcome = opened.client.welcome();
         let remote = BuildOrder {
             version: welcome.version.clone(),
             committed_at: welcome.stamp.as_ref().map(|stamp| stamp.committed_at),
         };
+        self.link_saved(&stored, opened, cancel).await?;
+        let _ = self
+            .auto_update(id, &stored.ssh, connection, held, Some(&remote), cancel)
+            .await;
+        Ok(())
+    }
+
+    pub(super) async fn link_saved(
+        &self,
+        stored: &StoredMachine,
+        opened: OpenedBridge,
+        cancel: &CancellationToken,
+    ) -> Result<(), BackendError> {
+        let OpenedBridge { client, owner } = opened;
+        let welcome = client.welcome().clone();
         if welcome.environment_id != stored.environment_id {
             let error = BackendError::new(
                 ErrorCode::Conflict,
@@ -197,11 +219,11 @@ impl RemoteService {
                 ),
             )
             .with_reason("environment_changed");
-            return Err(self.close_bridge_of(id, error, client, owner).await);
+            return Err(self.close_bridge_of(&stored.id, error, client, owner).await);
         }
         let linked = self
             .link(
-                id,
+                &stored.id,
                 &stored.name,
                 client,
                 owner,
@@ -211,11 +233,7 @@ impl RemoteService {
             )
             .await;
         self.publish().await;
-        linked?;
-        let _ = self
-            .auto_update(id, &stored.ssh, connection, held, Some(&remote), cancel)
-            .await;
-        Ok(())
+        linked
     }
 
     pub(super) async fn update_mode(&self) -> MachineUpdateMode {

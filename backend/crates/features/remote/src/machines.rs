@@ -9,6 +9,8 @@ const NAME_CHARS: usize = 100;
 
 const EVENTS_PER_MACHINE: i64 = 50;
 
+const LOCAL_HOST_KEY: &str = "remote.localHost.";
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct StoredMachine {
     pub id: String,
@@ -90,6 +92,15 @@ impl Machines {
                         |row| row.get(0),
                     )
                     .optional()?;
+                let previous = match by_environment.as_ref().or(new.existing.as_ref()) {
+                    Some(id) => find(tx, id)?,
+                    None => None,
+                };
+                if let Some(previous) = previous
+                    && (previous.ssh != new.ssh || previous.environment_id != new.environment_id)
+                {
+                    forget_local_host(tx, &previous.environment_id)?;
+                }
                 let added = by_environment.is_none() && new.existing.is_none();
                 let id = by_environment
                     .or_else(|| new.existing.clone())
@@ -174,7 +185,60 @@ impl Machines {
     pub(crate) async fn delete(&self, id: &str) -> Result<bool, BackendError> {
         let id = id.to_owned();
         self.store
-            .write(move |tx| Ok(tx.execute("DELETE FROM machines WHERE id = ?1", [id])? > 0))
+            .write(move |tx| {
+                let environment: Option<String> = tx
+                    .query_row(
+                        "DELETE FROM machines WHERE id = ?1 RETURNING environment_id",
+                        [id],
+                        |row| row.get(0),
+                    )
+                    .optional()?;
+                if let Some(environment) = &environment {
+                    forget_local_host(tx, environment)?;
+                }
+                Ok(environment.is_some())
+            })
+            .await
+            .map_err(store_error)
+    }
+
+    pub(crate) async fn local_host(
+        &self,
+        environment_id: &str,
+    ) -> Result<Option<String>, BackendError> {
+        let key = format!("{LOCAL_HOST_KEY}{environment_id}");
+        self.store
+            .read(move |conn| {
+                Ok(conn
+                    .query_row("SELECT value FROM metadata WHERE key = ?1", [key], |row| {
+                        row.get(0)
+                    })
+                    .optional()?)
+            })
+            .await
+            .map_err(store_error)
+    }
+
+    pub(crate) async fn learn_local_host(
+        &self,
+        id: &str,
+        environment_id: &str,
+        host: &str,
+    ) -> Result<bool, BackendError> {
+        let key = format!("{LOCAL_HOST_KEY}{environment_id}");
+        let (id, environment_id, host) =
+            (id.to_owned(), environment_id.to_owned(), host.to_owned());
+        self.store
+            .write(move |tx| {
+                let written = tx.execute(
+                    "INSERT INTO metadata (key, value) SELECT ?1, ?2 WHERE EXISTS \
+                     (SELECT 1 FROM machines WHERE id = ?3 AND environment_id = ?4) \
+                     ON CONFLICT (key) DO UPDATE SET value = excluded.value \
+                     WHERE value <> excluded.value",
+                    [key, host, id, environment_id],
+                )?;
+                Ok(written > 0)
+            })
             .await
             .map_err(store_error)
     }
@@ -215,6 +279,17 @@ fn find(conn: &rusqlite::Connection, id: &str) -> Result<Option<StoredMachine>, 
             Ok(machine)
         })
         .transpose()
+}
+
+fn forget_local_host(
+    tx: &rusqlite::Transaction<'_>,
+    environment_id: &str,
+) -> Result<(), rusqlite::Error> {
+    tx.execute(
+        "DELETE FROM metadata WHERE key = ?1",
+        [format!("{LOCAL_HOST_KEY}{environment_id}")],
+    )?;
+    Ok(())
 }
 
 fn history(conn: &rusqlite::Connection, id: &str) -> Result<Vec<MachineEvent>, rusqlite::Error> {
