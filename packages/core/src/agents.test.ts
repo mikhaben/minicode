@@ -3,7 +3,7 @@ import type { AgentMessage, EndReason, HostSessionSummary, WatchedSessions } fro
 import type { HostDataSource, SubscriptionHandlers } from "@minicode/host";
 import { createMockHost, createManualScheduler } from "@minicode/host/mock";
 import { createWireValidator } from "@minicode/host/testing";
-import { agentCountsByParent, agentEnvelope, agentSender, aggregateRowStatus, canUseOperator, chainLabel, childrenOf, descendantsOf, firstWaiting, isAgentSteer, reportStatus, setAgentMode, stopAllMessage, stopAllWork, subAgentStatus, turnForChild, watchActiveAgents, watchAgents, type ActiveAgent } from "./agents";
+import { agentCountsByParent, agentEnvelope, agentSender, agentTree, aggregateRowStatus, canUseOperator, chainLabel, childrenOf, descendantsOf, firstWaiting, isAgentSteer, reportStatus, setAgentMode, stopAllMessage, stopAllWork, subAgentStatus, turnForChild, watchActiveAgents, watchAgents, type ActiveAgent } from "./agents";
 
 function row(id: string, patch: Partial<HostSessionSummary> = {}): HostSessionSummary {
   return { id, projectId: "p1", cwd: "/tmp/p1", harness: "claude", model: "claude:opus-5-5", runtimeMode: "supervised", title: id, status: "idle", revision: 1,
@@ -38,6 +38,19 @@ describe("the tree", () => {
     const loop = [row("a", { parentSessionId: "b" }), row("b", { parentSessionId: "a" })];
     expect(ids(descendantsOf(loop, "a"))).toEqual(["b"]);
     expect(chainLabel(loop, "root", "a")).toBe("a");
+  });
+
+  it("answers the same from an indexed tree as from the rows, in any row order", () => {
+    const shuffled = [tree[5], tree[3], tree[7], tree[1], tree[0], tree[6], tree[2], tree[4]], indexed = agentTree(shuffled);
+    for (const { id } of tree) for (const extra of [[], ["elsewhere", "docs", "gone"]]) {
+      expect(childrenOf(indexed, id, ["tests"])).toEqual(childrenOf(shuffled, id, ["tests"]));
+      expect(descendantsOf(indexed, id)).toEqual(descendantsOf(shuffled, id));
+      expect(aggregateRowStatus(indexed, id, extra)).toBe(aggregateRowStatus(shuffled, id, extra));
+      expect(firstWaiting(indexed, id, extra)).toEqual(firstWaiting(shuffled, id, extra));
+      expect(chainLabel(indexed, "root", id)).toBe(chainLabel(shuffled, "root", id));
+    }
+    childrenOf(indexed, "root").reverse();
+    expect(ids(childrenOf(indexed, "root"))).toEqual(["docs", "fixer", "tests"]);
   });
 
   it("labels a chain from the root's child down", () => {

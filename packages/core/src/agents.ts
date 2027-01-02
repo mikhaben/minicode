@@ -52,12 +52,29 @@ export function watchActiveAgents(
 
 const byCreation = (a: AgentRow, b: AgentRow) => a.createdAt - b.createdAt || a.id.localeCompare(b.id);
 
+export type AgentTree<T extends AgentRow = AgentRow> = { readonly byId: ReadonlyMap<string, T>; readonly byParent: ReadonlyMap<string, readonly T[]> };
+type Rows<T extends AgentRow> = readonly T[] | AgentTree<T>;
+
+export function agentTree<T extends AgentRow>(rows: Rows<T>): AgentTree<T> {
+  if ("byParent" in rows) return rows;
+  const byId = new Map<string, T>(), byParent = new Map<string, T[]>();
+  for (const row of rows) {
+    byId.set(row.id, row);
+    if (!row.parentSessionId) continue;
+    const list = byParent.get(row.parentSessionId);
+    if (list) list.push(row);
+    else byParent.set(row.parentSessionId, [row]);
+  }
+  for (const list of byParent.values()) if (list.length > 1) list.sort(byCreation);
+  return { byId, byParent };
+}
+
 /**
  * The sessions `parentId` started, in `order` (the ids `watchAgents` lists) when given, else in
  * the order they were created; children `order` leaves out come last, by creation.
  */
-export function childrenOf<T extends AgentRow>(rows: readonly T[], parentId: string, order?: readonly string[]): T[] {
-  const children = rows.filter((row) => row.parentSessionId === parentId).sort(byCreation);
+export function childrenOf<T extends AgentRow>(rows: Rows<T>, parentId: string, order?: readonly string[]): T[] {
+  const children = "byParent" in rows ? [...rows.byParent.get(parentId) ?? []] : rows.filter((row) => row.parentSessionId === parentId).sort(byCreation);
   if (!order) return children;
   const rank = new Map(order.map((id, index) => [id, index]));
   return children.sort((a, b) => (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity) || byCreation(a, b));
@@ -124,27 +141,16 @@ export function agentCountsByParent(rows: readonly (CountedAgent & Partial<Pick<
 }
 
 /** Every agent below `rootId`, level by level, at most three levels deep; a cycle ends the walk. */
-export function descendantsOf<T extends AgentRow>(rows: readonly T[], rootId: string): T[] {
-  const byParent = new Map<string, T[]>();
-  for (const row of rows) {
-    if (!row.parentSessionId) continue;
-    const list = byParent.get(row.parentSessionId);
-    if (list) list.push(row);
-    else byParent.set(row.parentSessionId, [row]);
-  }
+export function descendantsOf<T extends AgentRow>(rows: Rows<T>, rootId: string): T[] {
+  const { byParent } = agentTree(rows);
   const seen = new Set([rootId]), found: T[] = [];
-  let level = [rootId];
+  let level: readonly string[] = [rootId];
   for (let depth = 0; depth < MAX_AGENT_DEPTH && level.length; depth++) {
     const next: T[] = [];
-    for (const id of level) {
-      const children = byParent.get(id);
-      if (!children) continue;
-      if (children.length > 1) children.sort(byCreation);
-      for (const child of children) {
-        if (seen.has(child.id)) continue;
-        seen.add(child.id);
-        next.push(child);
-      }
+    for (const id of level) for (const child of byParent.get(id) ?? []) {
+      if (seen.has(child.id)) continue;
+      seen.add(child.id);
+      next.push(child);
     }
     found.push(...next);
     level = next.map((row) => row.id);
@@ -205,8 +211,8 @@ export function stopAllMessage(work: StopAllWork): string {
  * The titles from `rootId`'s child down to `sessionId`, such as "Token fixer › Fixture builder".
  * A session that is not an agent below `rootId` reads as its own title, and an unknown one as "".
  */
-export function chainLabel(rows: readonly AgentRow[], rootId: string, sessionId: string): string {
-  const byId = new Map(rows.map((row) => [row.id, row]));
+export function chainLabel(rows: Rows<AgentRow>, rootId: string, sessionId: string): string {
+  const { byId } = agentTree(rows);
   const own = byId.get(sessionId);
   if (!own) return "";
   const chain: AgentRow[] = [];
@@ -218,13 +224,12 @@ export function chainLabel(rows: readonly AgentRow[], rootId: string, sessionId:
 }
 
 /** The agents below `rootId` and the `extra` sessions (an Operator's), in that order, each once. */
-function members<T extends AgentRow>(rows: readonly T[], rootId: string, extra: readonly string[]): T[] {
-  const list = descendantsOf(rows, rootId);
+function members<T extends AgentRow>(tree: AgentTree<T>, rootId: string, extra: readonly string[]): T[] {
+  const list = descendantsOf(tree, rootId);
   if (!extra.length) return list;
   const seen = new Set([rootId, ...list.map((row) => row.id)]);
-  const byId = new Map(rows.map((item) => [item.id, item]));
   for (const id of extra) {
-    const row = byId.get(id);
+    const row = tree.byId.get(id);
     if (row && !seen.has(id)) { seen.add(id); list.push(row); }
   }
   return list;
@@ -236,10 +241,10 @@ function members<T extends AgentRow>(rows: readonly T[], rootId: string, extra: 
  * its own sending; else background when any of them has only background commands running; else
  * its own status.
  */
-export function aggregateRowStatus(rows: readonly (AgentRow & SessionStatusFields)[], rootId: string, extra: readonly string[] = []): SessionRowStatus {
-  const root = rows.find((row) => row.id === rootId);
+export function aggregateRowStatus(rows: Rows<AgentRow & SessionStatusFields>, rootId: string, extra: readonly string[] = []): SessionRowStatus {
+  const tree = agentTree(rows), root = tree.byId.get(rootId);
   const own = root ? sessionRowStatus(root) : "idle";
-  const others = members(rows, rootId, extra);
+  const others = members(tree, rootId, extra);
   if (own === "needs" || others.some((row) => row.needsInput)) return "needs";
   if (own === "working" || others.some(row => isSessionWorking(row) || isSending(row))) return "working";
   if (own === "sending") return "sending";
@@ -252,9 +257,9 @@ export function aggregateRowStatus(rows: readonly (AgentRow & SessionStatusField
  * The first agent below `rootId` (level by level), then the first `extra` session, that waits on
  * the user, with its chain label and what it waits on. The root's own wait is not included.
  */
-export function firstWaiting(rows: readonly AgentRow[], rootId: string, extra: readonly string[] = []): { sessionId: string; label: string; title: string } | undefined {
-  const row = members(rows, rootId, extra).find((item) => item.needsInput);
-  return row && { sessionId: row.id, label: chainLabel(rows, rootId, row.id), title: row.attention?.title ?? "" };
+export function firstWaiting(rows: Rows<AgentRow>, rootId: string, extra: readonly string[] = []): { sessionId: string; label: string; title: string } | undefined {
+  const tree = agentTree(rows), row = members(tree, rootId, extra).find((item) => item.needsInput);
+  return row && { sessionId: row.id, label: chainLabel(tree, rootId, row.id), title: row.attention?.title ?? "" };
 }
 
 /**

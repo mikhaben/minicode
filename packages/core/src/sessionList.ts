@@ -305,11 +305,13 @@ export function flatListRoots<T extends { id: string; parentSessionId?: string |
   rows: readonly T[],
   sessions: readonly { id: string; parentSessionId?: string | null }[] = rows,
 ): T[] {
+  if (!rows.some(row => row.parentSessionId)) return [...rows];
   const byId = new Map(sessions.map(row => [row.id, row]));
   const shown = new Set(rows.map(row => row.id));
   return rows.filter(row => {
+    if (!row.parentSessionId) return true;
     const seen = new Set([row.id]);
-    for (let parent = row.parentSessionId; parent && !seen.has(parent); parent = byId.get(parent)?.parentSessionId) {
+    for (let parent: string | null | undefined = row.parentSessionId; parent && !seen.has(parent); parent = byId.get(parent)?.parentSessionId) {
       if (shown.has(parent)) return false;
       seen.add(parent);
     }

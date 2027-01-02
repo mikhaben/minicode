@@ -41,6 +41,25 @@ test('rapid activity keeps positions and live row data', async () => {
   expect(ids(result.current)).toEqual(['local:a', 'local:b']);
 });
 
+test('a render that changes no list reads no row again, and a press reads none from the lists', async () => {
+  let reads = 0;
+  const rows = Array.from({ length: 300 }, (_, index) => {
+    const item = row(`s${index}`, 'local', { status: 'idle' }), { createdAt } = item.session;
+    return { ...item, session: Object.defineProperty({ ...item.session }, 'createdAt', { enumerable: true, get() { reads++; return createdAt; } }) };
+  });
+  const projects = [{ id: 'p', cwd: '/tmp/p', name: 'Project' }];
+  const index = { machineKey: 'local', getRowItems: () => rows, getFlatRows: () => rows, getProjects: () => projects, getVersion: () => 0 } as unknown as SessionIndex;
+  const { result, rerender } = await renderHook(({ paused }: { paused: boolean }) => useHomeItems([index], 'projects', empty, '', {}, empty, paused), { initialProps: { paused: false } });
+  const before = result.current;
+  expect(reads).toBeGreaterThanOrEqual(rows.length);
+  reads = 0;
+  await rerender({ paused: false });
+  await rerender({ paused: true });
+  await rerender({ paused: false });
+  expect(reads).toBe(0);
+  expect(result.current).toBe(before);
+});
+
 test('a working row keeps its place when it turns to background work', async () => {
   const a = row('a', 'local', { latestTurn: { runId: 'a', state: 'running', startedAt: 30 } });
   const b = row('b', 'local', { latestTurn: { runId: 'b', state: 'running', startedAt: 20 } });

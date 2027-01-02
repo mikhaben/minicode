@@ -56,6 +56,23 @@ test('saves still waiting reach disk as soon as the app leaves the foreground', 
   caches.dispose();
 });
 
+test('a change to one project encodes that project alone, and the file still holds every project', () => {
+  const encodes: string[] = [];
+  const tracked = (id: string, title: string) => Object.defineProperty(summary(id, title), 'toJSON', { value(this: HostSessionSummary) { encodes.push(this.id); return { ...this }; } });
+  const list = (id: string, title: string) => ({ summaries: [tracked(id, title)], cursor: undefined, pinned: [] });
+  const projects = [project, { ...project, id: 'project-b' }];
+  const first: SavedLists = { savedAt: 1, projects, lists: { [project.id]: list('a', 'A'), 'project-b': list('b', 'B') } };
+  const caches = createDiskCaches({ appState: appState().value, draftEnvironment });
+  caches.lists.write('one', first); caches.flush();
+  expect(encodes.sort()).toEqual(['a', 'b']);
+  encodes.length = 0;
+  caches.lists.write('one', { ...first, savedAt: 2, lists: { ...first.lists, 'project-b': list('b', 'Changed') } }); caches.flush();
+  expect(encodes).toEqual(['b']);
+  const reopened = createDiskCaches({ appState: appState().value, draftEnvironment }).lists.read('one');
+  expect(reopened).toEqual({ savedAt: 2, projects, lists: { [project.id]: { summaries: [summary('a', 'A')], pinned: [] }, 'project-b': { summaries: [summary('b', 'Changed')], pinned: [] } } });
+  caches.dispose();
+});
+
 test('two machines with the same session ids never read each other\'s lists', () => {
   const caches = onDisk(disk => { disk.lists.write('one', lists('On one')); disk.lists.write('two', lists('On two')); });
   expect(caches.lists.read('one')!.lists[project.id]!.summaries[0]!.title).toBe('On one');

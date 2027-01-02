@@ -4,7 +4,7 @@ import type { IndexState, Lease, ListFailure, ProjectRows } from '@minicode/clie
 import { nativeClient, liveCatalogs, catalogConfirmed } from './clientRuntime';
 import { machineStatus } from '../app/hostRuntime';
 import {
-  aggregateRowStatus, childrenOf, SESSION_PRIORITY, SESSION_STATUS_PRIORITY, countAgents, createSessionSearchIndex, rankSessionSearch, sessionActivityAt, SESSION_SEARCH_DEBOUNCE_MS, firstWaiting, flatListRoots, groupSessions, holdWork, isListedProject, isWorkOver, keepsWorkingPlace, workHoldDeadline, type WorkHolds, projectGroupKey, sessionDisplayTitle, sessionRowStatus, type HarnessId, type SessionRowStatus, type SessionSearchTitle, type SessionRow } from '@minicode/core';
+  agentTree, aggregateRowStatus, type AgentTree, SESSION_PRIORITY, SESSION_STATUS_PRIORITY, countAgents, createSessionSearchIndex, rankSessionSearch, sessionActivityAt, SESSION_SEARCH_DEBOUNCE_MS, firstWaiting, flatListRoots, groupSessions, holdWork, isListedProject, isWorkOver, keepsWorkingPlace, workHoldDeadline, type WorkHolds, projectGroupKey, sessionDisplayTitle, sessionRowStatus, type HarnessId, type SessionRowStatus, type SessionSearchTitle, type SessionRow } from '@minicode/core';
 import type { HostProject, SessionSearchHit } from '@minicode/protocol';
 import { failureText } from '../app/failure';
 import type { MachineKey } from './machines';
@@ -149,6 +149,7 @@ class Index implements SessionIndex {
   private parentItems = new WeakMap<HomeRow, HomeRow>();
   private rowLists?: { version: number; home?: readonly HomeRow[]; archived?: readonly HomeRow[]; flat?: readonly HomeRow[]; previous?: { home?: readonly HomeRow[]; archived?: readonly HomeRow[]; flat?: readonly HomeRow[] } };
   private sessions?: { version: number; rows: readonly SessionRow[] };
+  private tree?: { from: readonly SessionRow[]; value: AgentTree<SessionRow> };
   private attachedSessions?: readonly SessionRow[];
   private heldItems = new WeakMap<HomeRow, HomeRow>();
   private workHolds: WorkHolds = new Map();
@@ -178,6 +179,11 @@ class Index implements SessionIndex {
   getSessions() {
     if (this.sessions?.version !== this.version) this.sessions = { version: this.version, rows: [...this.states.values()].flatMap(state => [...state.rows.values()]) };
     return this.sessions.rows;
+  }
+  private agents(): AgentTree<SessionRow> {
+    const from = this.getSessions();
+    if (this.tree?.from !== from) this.tree = { from, value: agentTree(from) };
+    return this.tree.value;
   }
   getAttachedSessions() {
     return this.attachedSessions ??= [...this.states.values()].flatMap(state => [...state.attached.values()]);
@@ -354,19 +360,18 @@ class Index implements SessionIndex {
    * session it drives waits, working when one runs, with the first waiting one's line; any other
    * row as it is.
    */
-  private withAgents(item: HomeRow, parents: ReadonlySet<string>): HomeRow {
+  private withAgents(item: HomeRow, tree: AgentTree<SessionRow>): HomeRow {
     const { session } = item;
     const extra = this.getWatched(session.id);
-    if (!parents.has(session.id) && !extra.length) return item;
-    const sessions = this.getSessions();
-    const status = aggregateRowStatus(sessions, session.id, extra);
+    if (!tree.byParent.has(session.id) && !extra.length) return item;
+    const status = aggregateRowStatus(tree, session.id, extra);
     const own = sessionRowStatus(session);
-    const wait = own === 'needs' ? undefined : firstWaiting(sessions, session.id, extra);
+    const wait = own === 'needs' ? undefined : firstWaiting(tree, session.id, extra);
     // A driven session reads as its own title, as its Home row names it.
-    const asker = wait && sessions.find(row => row.id === wait.sessionId);
+    const asker = wait && tree.byId.get(wait.sessionId);
     const label = asker && wait.label === asker.title ? sessionDisplayTitle(asker.title, asker.harness as HarnessId) : wait?.label;
     const waiting = wait && `${label} · ${wait.title}`;
-    const agentsRunning = countAgents(childrenOf(sessions, session.id)).running;
+    const agentsRunning = countAgents(tree.byParent.get(session.id) ?? NO_SESSION_ROWS).running;
     if (status === own && !waiting && !agentsRunning) return item;
     const known = this.parentItems.get(item);
     if (known && known.status === status && known.waiting === waiting && known.agentsRunning === (agentsRunning || undefined)) return known;
@@ -402,15 +407,14 @@ class Index implements SessionIndex {
     const name = archived ? 'archived' : 'home';
     const known = this.rowLists[name];
     if (known) return known;
-    const parents = new Set(this.getSessions().flatMap(row => row.parentSessionId ? [row.parentSessionId] : []));
+    const tree = this.agents();
     const roots = new Set(flatListRoots(this.getSessions()).map(row => row.id));
-    const byId = new Map(this.getSessions().map(row => [row.id, row]));
     const live: HomeRow[] = [];
     for (const state of this.states.values()) for (const row of state.rows.values()) {
       // An archived child under a parent still out has no other way back.
-      const placed = roots.has(row.id) || (archived && !byId.get(row.parentSessionId ?? '')?.archived);
+      const placed = roots.has(row.id) || (archived && !tree.byId.get(row.parentSessionId ?? '')?.archived);
       if (!row.latestTurn || !!row.archived !== archived || !placed) continue;
-      live.push(archived ? this.row(row) : this.withAgents(this.row(row), parents));
+      live.push(archived ? this.row(row) : this.withAgents(this.row(row), tree));
     }
     const rows = archived ? live : this.withHeldWork(live);
     const previous = this.rowLists.previous?.[name];

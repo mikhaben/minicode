@@ -4,7 +4,7 @@ import { chained } from '../data/storeKit';
 
 
 function sameValues<Value>(a: ReadonlyMap<string, Value>, b: ReadonlyMap<string, Value>): boolean {
-  return a.size === b.size && [...a].every(([key, value]) => b.get(key) === value);
+  return a === b || a.size === b.size && [...a].every(([key, value]) => b.get(key) === value);
 }
 
 /** Holds placement values, not live rows; callers own ordering and the immediate-update policy. */

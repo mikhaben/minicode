@@ -118,6 +118,21 @@ function enforceListBudget(directory: Directory, keep: string) {
   } catch { return; }
 }
 
+const encoded = new WeakMap<object, string>();
+function jsonOf(part: object): string {
+  const known = encoded.get(part);
+  if (known !== undefined) return known;
+  const text = JSON.stringify(part);
+  encoded.set(part, text);
+  return text;
+}
+function jsonOfParts(parts: Readonly<Record<string, object>>): string {
+  return `{${Object.entries(parts).map(([key, part]) => `${JSON.stringify(key)}:${jsonOf(part)}`).join(',')}}`;
+}
+function withParts(head: Record<string, unknown>, name: string, parts: Readonly<Record<string, object>>): string {
+  return `${JSON.stringify(head).slice(0, -1)},${JSON.stringify(name)}:${jsonOfParts(parts)}}`;
+}
+
 type MachineStore<T> = {
   read(environmentId: string): T | undefined;
   write(environmentId: string, value: T): void;
@@ -127,7 +142,7 @@ type MachineStore<T> = {
   dropMemory(): void;
 };
 function machineStore<T>(options: {
-  folder: string; decode(value: unknown, environmentId: string): T | undefined; encode(environmentId: string, value: T): unknown;
+  folder: string; decode(value: unknown, environmentId: string): T | undefined; encode(environmentId: string, value: T): string;
   written?(directory: Directory, target: File): void; changed(): void;
 }): MachineStore<T> {
   const directory = () => new Directory(Paths.cache, options.folder);
@@ -164,7 +179,7 @@ function machineStore<T>(options: {
         if (!value) continue;
         try {
           const target = fileOf(environmentId);
-          replace(target, JSON.stringify(options.encode(environmentId, value)));
+          replace(target, options.encode(environmentId, value));
           options.written?.(directory(), target);
         } catch { continue; }
       }
@@ -282,19 +297,18 @@ export function createDiskCaches(options: { appState: AppStateLike; draftEnviron
   const changed = () => { timer ??= setTimeout(flush, DISK_WRITE_DELAY_MS); };
   const listStore = machineStore<SavedLists>({
     folder: 'lists', decode: savedLists, changed,
-    encode: (environmentId, value) => ({
+    encode: (environmentId, value) => withParts({
       v: LISTS_VERSION,
       savedAt: value.savedAt,
       environmentId,
       projects: value.projects,
       ...(value.projectsDigest === undefined ? {} : { projectsDigest: value.projectsDigest }),
-      lists: value.lists,
-    }),
+    }, 'lists', value.lists),
     written: (directory, target) => enforceListBudget(directory, target.uri),
   });
   const valueStore = machineStore<SavedValues>({
     folder: 'values', decode: savedValues, changed,
-    encode: (environmentId, values) => ({ v: VALUES_VERSION, environmentId, values }),
+    encode: (environmentId, values) => withParts({ v: VALUES_VERSION, environmentId }, 'values', values),
   });
   const draftFile = draftStore(options.draftEnvironment, changed);
   const queued = queuedSendStore();
