@@ -92,21 +92,6 @@ function resumableLists({ answered = true } = {}) {
   };
 }
 
-test('reading Home with many parents looks at each session a fixed number of times', () => {
-  const w = resumableLists();
-  let reads = 0;
-  const parents = 60, sessions = 600;
-  const list = Array.from({ length: sessions }, (_, index): HostSessionSummary => {
-    const parentSessionId = index < parents ? undefined : `a${index % parents}`;
-    return Object.defineProperty({ ...w.summary('a'), id: `a${index}` }, 'parentSessionId', { enumerable: true, get() { reads++; return parentSessionId; } });
-  });
-  w.lists.get('a')!.handlers.snapshot(list, 'many');
-  frame();
-  reads = 0;
-  expect(w.index.getRowItems(false)).toHaveLength(parents + 1);
-  expect(reads).toBeLessThanOrEqual(sessions * 6);
-});
-
 // Owner ruling 2026-11-03. Defects: an agent a session started in another project gets a row in
 // that project's list, or its parent's count leaves out the agents that run elsewhere.
 test('Home nests every attached agent under its parent, whatever project it runs in', () => {

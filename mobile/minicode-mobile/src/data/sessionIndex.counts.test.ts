@@ -90,3 +90,18 @@ test('Home handles 1000 accumulated children under one parent across mixed activ
   const idleHome = index.selectHomeItems('projects', new Set(), '');
   expect(rows(idleHome).find(row => row.session.id === 'a')?.agentsRunning).toBeUndefined();
 });
+
+test('reading Home with many parents looks at each session a fixed number of times', () => {
+  const { index, lists, summary } = setupLists();
+  let reads = 0;
+  const parents = 60, sessions = 600;
+  const list = Array.from({ length: sessions }, (_, at): HostSessionSummary => {
+    const parentSessionId = at < parents ? undefined : `a${at % parents}`;
+    return Object.defineProperty({ ...summary('a'), id: `a${at}` }, 'parentSessionId', { enumerable: true, get() { reads++; return parentSessionId; } });
+  });
+  lists.get('a')!.snapshot(list, 'many');
+  frame();
+  reads = 0;
+  expect(index.getRowItems(false)).toHaveLength(parents + 1);
+  expect(reads).toBeLessThanOrEqual(sessions * 6);
+});
