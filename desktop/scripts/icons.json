@@ -13,6 +13,7 @@
     {"name":"Check","glyph":"Tick02Icon","local":false},
     {"name":"CheckCheck","glyph":"TickDouble02Icon","local":false},
     {"name":"CheckCircle","glyph":"CheckmarkCircle02Icon","local":false},
+    {"name":"CheckList","glyph":"CheckListIcon","local":false},
     {"name":"ChevronDown","glyph":"ArrowDown01Icon","local":false},
     {"name":"ChevronLeft","glyph":"ArrowLeft01Icon","local":false},
     {"name":"ChevronRight","glyph":"ArrowRight01Icon","local":false},
