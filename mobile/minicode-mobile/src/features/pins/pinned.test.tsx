@@ -1,4 +1,5 @@
 import { NavigationContext } from '@react-navigation/native';
+import * as DocumentPicker from 'expo-document-picker';
 import type { ContextType } from 'react';
 import { useSharedValue } from 'react-native-reanimated';
 import { AccessibilityInfo, AppState, DeviceEventEmitter, ScrollView, type LayoutRectangle } from 'react-native';
@@ -8,12 +9,17 @@ import { createManualScheduler, createMockHost } from '@minicode/host/mock';
 import { isKnownBlock, type SessionNote, type TaskItem, type WireError } from '@minicode/protocol';
 import { AgentBubble } from '../../chat/AgentBubble';
 import { disposeMachineData } from '../../data/sourceData';
-import { PinnedSheet } from '../../sheets/PinnedSheet';
+import { prefsSnapshot, updatePrefs } from '../../data/prefs';
+import { openSheetUntilClosed } from '../../sheets/sheetContext';
+import { QuestionsSheet } from '../../sheets/QuestionsSheet';
+import { TasksSheet } from '../../sheets/TasksSheet';
 import { ChatHarness, DEMO } from '../../testing/chat';
+import { fakeFileSystem } from '../../testing/fakeFileSystem';
 import { settle } from '../../testing/home';
 import { serveDemo, serveMachines } from '../../testing/machines';
 
 
+jest.mock('../../sheets/sheetContext', () => ({ ...jest.requireActual('../../sheets/sheetContext'), openSheetUntilClosed: jest.fn() }));
 const mockToast = jest.fn();
 jest.mock('../../ui/Toast', () => ({ ...jest.requireActual('../../ui/Toast'), toast: (...args: unknown[]) => mockToast(...args) }));
 
@@ -25,7 +31,7 @@ const DONE: SessionNote = { id: 'r1', sessionId: SESSION, kind: 'question', text
 
 type Write = { method: string; params: unknown };
 type Refusal = { resolved: boolean; pins: SessionNote[] };
-type PinFixtures = { tasks?: TaskItem[]; delayed?: boolean; delayTasks?: boolean; holdWrite?: Promise<void> };
+type PinFixtures = { tasks?: TaskItem[]; delayed?: boolean; delayTasks?: boolean; holdWrite?: Promise<void>; holdUpload?: Promise<void> };
 const refused = (code: WireError['code'], reason: string) => new HostError(reason, { wire: { code, message: reason, reason, retryable: false, uncertain: false } });
 
 function withPins(source: HostDataSource, initial: SessionNote[], refuse?: Refusal, fixtures?: PinFixtures) {
@@ -41,7 +47,7 @@ function withPins(source: HostDataSource, initial: SessionNote[], refuse?: Refus
         reads.push(params);
         return Promise.resolve({ sessionId: SESSION, notes: pins });
       }
-      if (method === 'sessionNotes.respond' || method === 'sessionNotes.dismiss') {
+      if (method === 'sessionNotes.respond' || method === 'sessionNotes.postpone') {
         writes.push({ method, params });
         if (refuse) {
           pins = refuse.pins;
@@ -49,14 +55,15 @@ function withPins(source: HostDataSource, initial: SessionNote[], refuse?: Refus
             ? refused('conflict', 'session_note_resolved')
             : refused('not_found', 'session_note_not_found'));
         }
-        const { noteId, action, text } = params as { noteId: string; action?: string; text?: string };
-        const state = action === 'answer' ? 'answered' : 'dismissed';
+        const { noteId, action, text, choices } = params as { noteId: string; action?: string; text?: string; choices?: string[] };
+        const state = action === 'answer' ? 'answered' : 'postponed';
         return (fixtures?.holdWrite ?? Promise.resolve()).then(() => {
-          pins = pins.map(note => note.id === noteId ? { ...note, state, response: text } : note);
+          pins = pins.map(note => note.id === noteId ? { ...note, state, ...(action ? { response: text ?? choices?.join('\n'), resolvedAt: 9 } : {}) } : note);
           return pins.find(note => note.id === noteId);
         });
       }
-      return (source.call as (...args: unknown[]) => unknown)(method, params, options);
+      const forward = () => (source.call as (...args: unknown[]) => unknown)(method, params, options);
+      return method === 'blobs.upload' && fixtures?.holdUpload ? fixtures.holdUpload.then(forward) : forward();
     }) as HostDataSource['call'],
     subscribe: ((topic, params, handlers, options) => {
       if (topic === 'session') {
@@ -100,46 +107,49 @@ function withPins(source: HostDataSource, initial: SessionNote[], refuse?: Refus
   };
 }
 
-async function showSheet(initial: SessionNote[], refuse?: Refusal, fixtures?: PinFixtures) {
+async function showSheet(initial: SessionNote[], refuse?: Refusal, fixtures?: PinFixtures, sheet: 'questions' | 'tasks' = 'questions') {
+  const Sheet = sheet === 'questions' ? QuestionsSheet : TasksSheet;
+  const closed = jest.fn();
   const scheduler = createManualScheduler();
   const world = withPins(createMockHost({ scenario: 'demo', scheduler }), initial, refuse, fixtures);
   serveDemo(world.source);
   await render(<ChatHarness sessionId={SESSION}>
-    <PinnedSheet machineKey={DEMO} sessionId={SESSION} data={undefined} resolve={() => {}} />
+    <Sheet machineKey={DEMO} sessionId={SESSION} data={undefined} resolve={closed} />
   </ChatHarness>);
   await settle(scheduler);
-  return { ...world, scheduler };
+  return { ...world, scheduler, closed };
 }
 
 const currentState = Object.getOwnPropertyDescriptor(AppState, 'currentState')!;
 beforeEach(() => {
   jest.useFakeTimers();
   mockToast.mockClear();
+  updatePrefs({ questionView: 'one' });
   Object.defineProperty(AppState, 'currentState', { value: 'active', configurable: true, writable: true });
   jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
 });
 afterEach(() => { disposeMachineData(); jest.runOnlyPendingTimers(); jest.useRealTimers(); jest.restoreAllMocks(); Object.defineProperty(AppState, 'currentState', currentState); });
 
-test('a question is answered by a choice or by typed text through sessionNotes.respond', async () => {
-  const followup = { ...QUESTION, id: 'q2', text: 'Apply the fallback everywhere?', choices: ['Yes', 'No', 'Later'] };
-  const world = await showSheet([{ ...QUESTION, choices: ['Yes','No','Later'] }]);
-  const { writes, scheduler } = world;
-  await fireEvent.press(screen.getByRole('radio', { name: 'Yes' }));
-  expect(writes).toEqual([]);
-  await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+test('one question shows at a time, and answering moves to the next and then closes the sheet', async () => {
+  const { writes, scheduler, closed } = await showSheet([QUESTION, { ...SECOND, choices: ['Serial', 'Parallel', 'Auto'] }]);
+  expect(screen.getByRole('header', { name: 'Questions' })).toBeOnTheScreen();
+  expect(screen.queryByText(SECOND.text)).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Yes' }));
   await settle(scheduler);
-  expect(screen.queryByRole('radio', { name: 'Yes' })).toBeNull();
-  await act(async () => world.publish([followup]));
-  await fireEvent.press(screen.getByRole('radio', { name: 'Other' }));
-  await fireEvent.changeText(screen.getByLabelText('Answer to: Apply the fallback everywhere?'), '  Only on iOS  ');
-  await fireEvent.press(screen.getByRole('radio', { name: 'No' }));
-  await fireEvent.press(screen.getByRole('radio', { name: 'Other' }));
+  expect(screen.getByRole('button', { name: QUESTION.text })).toBeDisabled();
+  expect(screen.getByRole('header', { name: SECOND.text })).toBeOnTheScreen();
+  expect(closed).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByRole('radio', { name: 'Serial' }));
+  await fireEvent.press(screen.getByRole('radio', { name: 'Auto' }));
+  expect(writes).toHaveLength(1);
   await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
   await settle(scheduler);
   expect(writes).toEqual([
     { method: 'sessionNotes.respond', params: { noteId: 'q1', action: 'answer', choices: ['Yes'] } },
-    { method: 'sessionNotes.respond', params: { noteId: 'q2', action: 'answer', text: 'Only on iOS' } },
+    { method: 'sessionNotes.respond', params: { noteId: 'n1', action: 'answer', choices: ['Auto'] } },
   ]);
+  expect(closed).toHaveBeenCalledTimes(1);
 });
 
 test('a multiple-choice ask sends every checked choice with the typed words', async () => {
@@ -159,94 +169,150 @@ test('a multiple-choice ask sends every checked choice with the typed words', as
   ]);
 });
 
-test('a choice can wrap so its distinguishing words remain visible', async () => {
-  const choices = ['Include all archived records\nin CSV', 'Include all archived records\nin JSON'];
-  const { writes, scheduler } = await showSheet([{ ...QUESTION, choices }]);
-  expect(screen.getByText(choices[1]).props.numberOfLines).toBeUndefined();
-  await fireEvent.press(screen.getByRole('button', { name: choices[1] }));
-  await settle(scheduler);
-  expect(writes[0].params).toEqual({ noteId: QUESTION.id, action: 'answer', choices: [choices[1]] });
-});
-
-test('a freeform ask needs a nonblank answer and dismissing sends no text', async () => {
-  const { writes, scheduler } = await showSheet([{ ...QUESTION, choices: [] }]);
-  const field = screen.getByLabelText('Answer to: Fall back to 24-hour?');
-  await fireEvent.changeText(field, '  ');
-  expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
-  await fireEvent.changeText(field, 'Unsent');
-  await fireEvent.press(screen.getByRole('button', { name: 'Dismiss question' }));
-  await settle(scheduler);
-  expect(writes).toEqual([{ method: 'sessionNotes.dismiss', params: { noteId: 'q1' } }]);
-});
-
-test('two choices send their own labels in one tap and still allow a written answer', async () => {
-  const world = await showSheet([BINARY]);
-  const { writes, scheduler } = world;
-  expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
-  expect(screen.getByRole('button', { name: 'Keep' })).toBeOnTheScreen();
-  await fireEvent.press(screen.getByRole('button', { name: 'Hide' }));
-  await settle(scheduler);
-  expect(writes).toEqual([{ method: 'sessionNotes.respond', params: { noteId: 'd1', action: 'answer', choices: ['Hide'] } }]);
-  await act(async () => world.publish([{ ...BINARY, id: 'd2' }]));
+test('with two choices Other is the third button, and a draft survives moving between questions', async () => {
+  const { writes, scheduler } = await showSheet([BINARY, SECOND]);
+  expect(screen.getByText('Hide').props.numberOfLines).toBeUndefined();
   await fireEvent.press(screen.getByRole('button', { name: 'Other' }));
   expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
-  await fireEvent.changeText(screen.getByLabelText('Answer to: Hide stale reset times?'), 'Grey them instead');
+  const field = () => screen.getByLabelText('Answer to: Hide stale reset times?');
+  await fireEvent.changeText(field(), 'Grey them instead');
+  await fireEvent.press(screen.getByRole('button', { name: SECOND.text }));
+  expect(screen.getByRole('button', { name: 'Serial' })).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: BINARY.text }));
+  expect(field()).toHaveDisplayValue('Grey them instead');
   await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
   await settle(scheduler);
-  expect(writes[1]).toEqual({ method: 'sessionNotes.respond', params: { noteId: 'd2', action: 'answer', text: 'Grey them instead' } });
+  expect(writes).toEqual([{ method: 'sessionNotes.respond', params: { noteId: 'd1', action: 'answer', text: 'Grey them instead' } }]);
 });
 
-test('any pin can be dismissed through sessionNotes.dismiss', async () => {
-  const { writes, scheduler } = await showSheet([SECOND], undefined, { tasks: [] });
-  await fireEvent.press(screen.getByRole('button', { name: 'Dismiss question' }));
+test.each([
+  ['two choices', { choices: ['Yes', 'No'] }, 'button', {}],
+  ['several choices', { choices: ['CSV', 'PDF', 'JSON'] }, 'radio', {}],
+  ['a postponed multiple choice', { choices: ['CSV', 'PDF', 'JSON'], multiSelect: true, state: 'postponed' }, 'checkbox', { choices: ['PDF'] }],
+] as const)('a file attached to Other is sent with the answer, with no words needed: %s', async (_, patch, role, sent) => {
+  const { writes, scheduler } = await showSheet([{ ...QUESTION, ...patch, choices: [...patch.choices] }]);
+  fakeFileSystem.writeText('file:///fake/picked/plan.md', '# plan');
+  jest.mocked(openSheetUntilClosed).mockResolvedValueOnce('files');
+  jest.mocked(DocumentPicker.getDocumentAsync).mockResolvedValueOnce({ canceled: false, assets: [{ uri: 'file:///fake/picked/plan.md', name: 'plan.md', size: 6, mimeType: 'text/markdown', lastModified: 0 }] });
+  if (role === 'checkbox') await fireEvent.press(screen.getByRole(role, { name: 'PDF' }));
+  await fireEvent.press(screen.getByRole(role, { name: 'Other' }));
+  await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Attach' })); });
   await settle(scheduler);
-  expect(writes).toEqual([{ method: 'sessionNotes.dismiss', params: { noteId: 'n1' } }]);
+  expect(openSheetUntilClosed).toHaveBeenLastCalledWith('attach', { mcp: false, queuedEdit: true }, { stackBehavior: 'push' });
+  expect(screen.getByRole('button', { name: 'Remove plan.md' })).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+  await settle(scheduler);
+  expect(writes).toEqual([{ method: 'sessionNotes.respond', params: { noteId: 'q1', action: 'answer', ...sent,
+    files: [{ blobId: expect.any(String), name: 'plan.md', mimeType: 'text/markdown', size: 6, kind: 'file' }] } }]);
 });
 
-test('resolved pins fold into one row that opens to their outcomes', async () => {
-  await showSheet([SECOND, DONE], undefined, { tasks: [] });
-  expect(screen.getByRole('header', { name: 'Questions' })).toBeTruthy();
-  expect(screen.queryByRole('tab')).toBeNull();
-  expect(screen.queryByText('Use the shared limit?')).toBeNull();
-  await fireEvent.press(screen.getByRole('button', { name: '1 resolved' }));
-  expect(screen.getByText('Answered: Yes')).toBeTruthy();
+test('Continue waits for an attached file to finish uploading', async () => {
+  let finish!: () => void;
+  const { writes, scheduler } = await showSheet([{ ...QUESTION, choices: [] }], undefined, { holdUpload: new Promise<void>(resolve => { finish = resolve; }) });
+  fakeFileSystem.writeText('file:///fake/picked/plan.md', '# plan');
+  jest.mocked(openSheetUntilClosed).mockResolvedValueOnce('files');
+  jest.mocked(DocumentPicker.getDocumentAsync).mockResolvedValueOnce({ canceled: false, assets: [{ uri: 'file:///fake/picked/plan.md', name: 'plan.md', size: 6, mimeType: 'text/markdown', lastModified: 0 }] });
+  await fireEvent.changeText(screen.getByLabelText(/^Answer to: /), 'See the plan');
+  await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Attach' })); });
+  await settle(scheduler);
+  expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
+  await act(async () => finish());
+  await settle(scheduler);
+  await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+  await settle(scheduler);
+  expect(writes).toEqual([{ method: 'sessionNotes.respond', params: { noteId: 'q1', action: 'answer', text: 'See the plan', files: [expect.objectContaining({ name: 'plan.md' })] } }]);
 });
 
-test('an answer refused because the agent already resolved the pin shows it resolved without a toast', async () => {
-  const { scheduler } = await showSheet([QUESTION], { resolved: true, pins: [{ ...QUESTION, state: 'resolved', resolvedAt: 9, resolvedBy: 'agent' }] });
+test('an answer past the 1,000-character limit names it and holds Continue', async () => {
+  await showSheet([{ ...QUESTION, choices: [] }]);
+  await fireEvent.changeText(screen.getByLabelText(/^Answer to: /), 'x'.repeat(1_001));
+  expect(screen.getByRole('alert')).toHaveTextContent('1,001 of 1,000 characters. Shorten it to continue.');
+  expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
+});
+
+test('a question without choices needs a nonblank answer', async () => {
+  await showSheet([{ ...QUESTION, choices: [] }]);
+  await fireEvent.changeText(screen.getByLabelText('Answer to: Fall back to 24-hour?'), '  ');
+  expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
+});
+
+test('Later tells the machine once, moves on, and closes the sheet when only postponed questions are left', async () => {
+  const { writes, scheduler, closed } = await showSheet([{ ...QUESTION, state: 'postponed' }, BINARY, SECOND]);
+  expect(screen.getByRole('header', { name: BINARY.text })).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Later' }));
+  await settle(scheduler);
+  expect(screen.getByRole('header', { name: SECOND.text })).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Later' }));
+  await settle(scheduler);
+  expect(screen.getByRole('header', { name: QUESTION.text })).toBeOnTheScreen();
+  expect(closed).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByRole('button', { name: 'Later' }));
+  await settle(scheduler);
+  expect(closed).toHaveBeenCalledTimes(1);
+  expect(writes).toEqual([
+    { method: 'sessionNotes.postpone', params: { noteId: 'd1' } },
+    { method: 'sessionNotes.postpone', params: { noteId: 'n1' } },
+  ]);
+});
+
+test('a postponed question can still be answered', async () => {
+  const { writes, scheduler } = await showSheet([{ ...QUESTION, state: 'postponed' }]);
+  await fireEvent.press(screen.getByRole('button', { name: 'No' }));
+  await settle(scheduler);
+  expect(writes).toEqual([{ method: 'sessionNotes.respond', params: { noteId: 'q1', action: 'answer', choices: ['No'] } }]);
+});
+
+test('the switch shows every question at once and the choice is remembered', async () => {
+  const { writes, scheduler, closed } = await showSheet([{ ...QUESTION, state: 'postponed' }, BINARY, SECOND, DONE]);
+  expect(screen.queryByText(DONE.text)).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Show all' }));
+  expect(prefsSnapshot().prefs.questionView).toBe('list');
+  expect(screen.getByRole('button', { name: 'Hide' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Serial' })).toBeOnTheScreen();
+  expect(screen.getByText(DONE.text)).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Yes' })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: `Postponed question: ${QUESTION.text}` }));
+  expect(screen.getByRole('button', { name: 'Yes' })).toBeOnTheScreen();
+  await fireEvent.press(within(screen.getByTestId('pin-d1')).getByRole('button', { name: 'Later' }));
+  await settle(scheduler);
+  expect(screen.getByRole('button', { name: `Postponed question: ${BINARY.text}` })).toBeOnTheScreen();
+  await fireEvent.press(within(screen.getByTestId('pin-n1')).getByRole('button', { name: 'Serial' }));
+  await settle(scheduler);
+  expect(closed).not.toHaveBeenCalled();
+  await fireEvent.press(within(screen.getByTestId('pin-q1')).getByRole('button', { name: 'Later' }));
+  await settle(scheduler);
+  expect(closed).toHaveBeenCalledTimes(1);
+  expect(writes.map(write => write.method)).toEqual(['sessionNotes.postpone', 'sessionNotes.respond']);
+  await fireEvent.press(screen.getByRole('button', { name: 'One at a time' }));
+  expect(prefsSnapshot().prefs.questionView).toBe('one');
+});
+
+test('with nothing waiting the sheet lists the answers and has no switch', async () => {
+  const { closed } = await showSheet([DONE, { ...SECOND, state: 'resolved', resolvedAt: 9, resolvedBy: 'agent' }, { ...BINARY, state: 'dismissed', resolvedAt: 8 }]);
+  expect(screen.getByLabelText('Question: Use the shared limit?. Yes')).toBeOnTheScreen();
+  expect(screen.getByText('Resolved by agent')).toBeOnTheScreen();
+  expect(screen.queryByText(BINARY.text)).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Show all' })).toBeNull();
+  expect(closed).not.toHaveBeenCalled();
+});
+
+test('an answer refused because the agent already resolved the question closes it without a toast', async () => {
+  const { scheduler, closed } = await showSheet([QUESTION], { resolved: true, pins: [{ ...QUESTION, state: 'resolved', resolvedAt: 9, resolvedBy: 'agent' }] });
   await fireEvent.press(screen.getByRole('button', { name: 'No' }));
   await settle(scheduler);
   expect(mockToast).not.toHaveBeenCalled();
-  expect(screen.queryByRole('button', { name: 'No' })).toBeNull();
-  expect(screen.getByRole('button', { name: '1 resolved', expanded: true })).toBeTruthy();
-  expect(screen.getByText('Resolved by agent')).toBeTruthy();
+  expect(closed).toHaveBeenCalledTimes(1);
 });
 
-test('an answer refused while the pin stays open says why', async () => {
+test('an answer refused while the question stays open says why and can be sent again', async () => {
   const { scheduler } = await showSheet([QUESTION], { resolved: false, pins: [QUESTION] });
   await fireEvent.press(screen.getByRole('button', { name: 'Yes' }));
   await settle(scheduler);
   expect(mockToast).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole('button', { name: 'Yes' })).toBeEnabled();
 });
 
-test('the Questions tab starts selected for an Ask and keeps its selection and draft across tab changes', async () => {
-  const { writes, scheduler } = await showSheet([QUESTION]);
-  const notes = () => screen.getByRole('tab', { name: /Questions/ });
-  const tasks = () => screen.getByRole('tab', { name: /Tasks/ });
-  expect(screen.getByRole('tab', { name: /Questions/, selected: true })).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', { name: 'Other' }));
-  const field = () => screen.getByLabelText(`Answer to: ${QUESTION.text}`);
-  await fireEvent.changeText(field(), 'Only on iOS');
-  await fireEvent.press(tasks());
-  expect(screen.queryByLabelText(`Answer to: ${QUESTION.text}`)).toBeNull();
-  await fireEvent.press(notes());
-  expect(field()).toHaveDisplayValue('Only on iOS');
-  await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
-  await settle(scheduler);
-  expect(writes).toEqual([{ method: 'sessionNotes.respond', params: { noteId: QUESTION.id, action: 'answer', text: 'Only on iOS' } }]);
-});
-
-test('an in-flight answer prevents a second submission or dismissal', async () => {
+test('an in-flight answer prevents a second submission or Later', async () => {
   let release = () => {};
   const holdWrite = new Promise<void>(resolve => { release = resolve; });
   const { writes, scheduler } = await showSheet([QUESTION], undefined, { holdWrite });
@@ -255,43 +321,83 @@ test('an in-flight answer prevents a second submission or dismissal', async () =
     submit.props.onClick({});
     submit.props.onClick({});
   });
-  expect(screen.getByRole('button', { name: 'Dismiss question' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Later' })).toBeDisabled();
   expect(writes).toHaveLength(1);
   await act(async () => release());
   await settle(scheduler);
-  expect(screen.queryByRole('button', { name: 'Yes' })).toBeNull();
 });
 
-test('completed tasks stand alone when the live topic is missing and the machine confirms no notes', async () => {
-  const tasks: TaskItem[] = ['Check parity', 'Fix links', 'Connect tasks', 'Review', 'Build preview'].map(text => ({ text, status: 'completed' }));
-  const world = await showSheet([], undefined, { tasks, delayed: true });
-  await act(async () => world.missingTopic());
-  await settle(world.scheduler);
-  expect(screen.getByRole('header', { name: 'Tasks' })).toBeOnTheScreen();
-  expect(screen.getByText('Complete')).toBeOnTheScreen();
-  expect(screen.getAllByLabelText(/^Completed: /)).toHaveLength(tasks.length);
-  expect(screen.queryByRole('alert')).toBeNull();
-  expect(screen.queryByRole('tab')).toBeNull();
-  expect(screen.queryByText(/questions/i)).toBeNull();
-});
-
-test('task-only content stays available while notes load and Retry reads the session again after a failure', async () => {
-  const world = await showSheet([SECOND], undefined, { delayed: true });
-  expect(screen.getByRole('header', { name: 'Tasks' })).toBeTruthy();
-  expect(screen.queryByRole('tab')).toBeNull();
-  expect(screen.getByText('Loading questions…')).toBeTruthy();
+test('a failed load offers Retry, which reads the session again', async () => {
+  const world = await showSheet([QUESTION], undefined, { delayed: true });
+  expect(screen.getByText('Loading questions…')).toBeOnTheScreen();
   await act(async () => world.fail());
   expect(screen.getByRole('alert')).toHaveTextContent('Couldn’t load questions.');
   await fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
   await settle(world.scheduler);
   expect(world.reads).toEqual([{ sessionId: SESSION }]);
   expect(screen.queryByRole('alert')).toBeNull();
-  expect(screen.getByRole('tab', { name: /Questions/ })).toBeTruthy();
+  expect(screen.getByRole('header', { name: QUESTION.text })).toBeOnTheScreen();
+});
+
+test("a subagent's question waits in its parent's sheet under the agent's name and is answered there", async () => {
+  const asker = 'agent-fixture-builder';
+  const scheduler = createManualScheduler();
+  const source = createMockHost({ scenario: 'agents', scheduler });
+  let notes: SessionNote[] = [{ ...QUESTION, sessionId: asker, choices: ['CSV', 'PDF', 'JSON'] }];
+  const calls: Write[] = [];
+  serveDemo(Object.assign(Object.create(source) as HostDataSource, {
+    call: ((method, params, options) => {
+      if (method === 'sessionNotes.list') return Promise.resolve({ sessionId: asker, notes });
+      if (method !== 'sessionNotes.respond') return source.call(method, params, options);
+      calls.push({ method, params });
+      notes = [];
+      return Promise.resolve({});
+    }) as HostDataSource['call'],
+    subscribe: ((topic, params, handlers, options) => {
+      if (topic === 'sessionNotes.changed') {
+        const { sessionId } = params as TopicParams<'sessionNotes.changed'>;
+        queueMicrotask(() => (handlers as SubscriptionHandlers<'sessionNotes.changed'>).snapshot({ sessionId, notes: sessionId === asker ? notes : [] }, '1'));
+        return { close() {}, restart() {}, input() {} };
+      }
+      if (topic !== 'sessions.list') return source.subscribe(topic, params, handlers, options);
+      const list = handlers as SubscriptionHandlers<'sessions.list'>;
+      return source.subscribe('sessions.list', params as TopicParams<'sessions.list'>, { ...list, snapshot: (rows, cursor) => list.snapshot(Array.isArray(rows)
+        ? rows.map(row => row.id === asker ? { ...row, openAsk: { kind: 'question' as const, title: QUESTION.text } } : row) : rows, cursor) }, options);
+    }) as HostDataSource['subscribe'],
+  }));
+  await render(<ChatHarness sessionId="agent-parent" projectId="project-atlas">
+    <QuestionsSheet machineKey={DEMO} sessionId="agent-parent" data={undefined} resolve={() => {}} />
+  </ChatHarness>);
+  await settle(scheduler);
+  expect(screen.getByText('Token fixer › Fixture builder')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('radio', { name: 'PDF' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+  await settle(scheduler);
+  expect(calls).toEqual([{ method: 'sessionNotes.respond', params: { noteId: 'q1', action: 'answer', choices: ['PDF'] } }]);
+});
+
+test('answering and refreshing a remote Ask only touches the sheet’s machine', async () => {
+  const scheduler = createManualScheduler();
+  const local = withPins(createMockHost({ scenario: 'demo', scheduler }), [QUESTION]);
+  const remoteAsk = { ...QUESTION, text: 'Which machine should receive this?' };
+  const remote = withPins(createMockHost({ scenario: 'demo', scheduler, environmentId: 'gateway' }), [remoteAsk]);
+  serveMachines({ [DEMO]: local.source, gateway: remote.source });
+  await render(<ChatHarness machineKey={DEMO} sessionId={SESSION}>
+    <QuestionsSheet machineKey="gateway" sessionId={SESSION} data={undefined} resolve={() => {}} />
+  </ChatHarness>);
+  await settle(scheduler);
+  expect(screen.getByText(remoteAsk.text)).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Yes' }));
+  await settle(scheduler);
+  expect(remote.writes).toEqual([{ method: 'sessionNotes.respond', params: { noteId: QUESTION.id, action: 'answer', choices: ['Yes'] } }]);
+  expect(remote.reads).toEqual([{ sessionId: SESSION }]);
+  expect(local.writes).toEqual([]);
+  expect(local.reads).toEqual([]);
 });
 
 test('completed work stays visible when the last task was cancelled', async () => {
   const tasks: TaskItem[] = Array.from({ length: 6 }, (_, index) => ({ status: 'completed', text: `Finished ${index}` }));
-  await showSheet([], undefined, { tasks: [...tasks, { status: 'cancelled', text: 'Skip deployment' }] });
+  await showSheet([], undefined, { tasks: [...tasks, { status: 'cancelled', text: 'Skip deployment' }] }, 'tasks');
   expect(screen.getByText('Complete')).toBeOnTheScreen();
   expect(screen.getAllByLabelText(/^Completed: /)).toHaveLength(tasks.length);
   expect(screen.getByLabelText('Cancelled: Skip deployment')).toBeOnTheScreen();
@@ -305,12 +411,12 @@ test('opening a short sheet reveals a working task below wrapped and cancelled r
     { status: 'in_progress', text: 'Check the build' },
     { status: 'pending', text: 'Publish' },
   ];
-  await showSheet([], undefined, { tasks });
+  await showSheet([], undefined, { tasks }, 'tasks');
   const working = screen.getByLabelText('In progress: Check the build');
   scroll.mockClear();
   await fireEvent(working, 'layout', { nativeEvent: { layout: { y: 540, height: 60 } } });
-  await fireEvent(screen.getByTestId('pinned-content'), 'layout', { nativeEvent: { layout: { y: 50 } } });
-  await fireEvent(screen.getByTestId('pinned-scroll'), 'layout', { nativeEvent: { layout: { height: 300 } } });
+  await fireEvent(screen.getByTestId('tasks-content'), 'layout', { nativeEvent: { layout: { y: 50 } } });
+  await fireEvent(screen.getByTestId('tasks-scroll'), 'layout', { nativeEvent: { layout: { height: 300 } } });
   expect(scroll).toHaveBeenCalledWith({ y: 350, animated: false });
   await fireEvent(working, 'layout', { nativeEvent: { layout: { y: 570, height: 60 } } });
   expect(scroll).toHaveBeenCalledTimes(1);
@@ -318,12 +424,12 @@ test('opening a short sheet reveals a working task below wrapped and cancelled r
 
 test('dragging before layout finishes keeps the reader in control of the task sheet', async () => {
   const scroll = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => {});
-  await showSheet([], undefined, { tasks: [{ status: 'in_progress', text: 'Build' }] });
-  const sheet = screen.getByTestId('pinned-scroll');
+  await showSheet([], undefined, { tasks: [{ status: 'in_progress', text: 'Build' }] }, 'tasks');
+  const sheet = screen.getByTestId('tasks-scroll');
   await fireEvent(sheet, 'scrollBeginDrag', { nativeEvent: { contentOffset: { y: 1 } } });
   scroll.mockClear();
   await fireEvent(sheet, 'layout', { nativeEvent: { layout: { height: 300 } } });
-  await fireEvent(screen.getByTestId('pinned-content'), 'layout', { nativeEvent: { layout: { y: 50 } } });
+  await fireEvent(screen.getByTestId('tasks-content'), 'layout', { nativeEvent: { layout: { y: 50 } } });
   await fireEvent(screen.getByLabelText('In progress: Build'), 'layout', { nativeEvent: { layout: { y: 540, height: 60 } } });
   expect(scroll).not.toHaveBeenCalled();
 });
@@ -335,8 +441,7 @@ test('a long task list folds its leading completed tasks and can show them again
     { status: 'in_progress', text: 'Working on this' },
     ...Array.from({ length: 4 }, (_, index): TaskItem => ({ status: 'pending', text: `Pending step ${index + 1}` })),
   ];
-  await showSheet([], undefined, { tasks });
-  expect(screen.queryByRole('tab')).toBeNull();
+  await showSheet([], undefined, { tasks }, 'tasks');
   expect(screen.queryByText('Finished first')).toBeNull();
   expect(screen.getByLabelText('In progress: Working on this')).toBeTruthy();
   expect(screen.getByText('Pending step 4')).toBeTruthy();
@@ -350,8 +455,7 @@ test('a long idle task list shows all steps by default, allows manual folding, a
     { status: 'completed', text: 'Finished second' },
     ...Array.from({ length: 5 }, (_, index): TaskItem => ({ status: 'pending', text: `Pending step ${index + 1}` })),
   ];
-  const world = await showSheet([], undefined, { tasks: idle });
-  expect(screen.queryByRole('tab')).toBeNull();
+  const world = await showSheet([], undefined, { tasks: idle }, 'tasks');
   expect(screen.getByLabelText('Completed: Finished first')).toBeOnTheScreen();
   expect(screen.getByLabelText('Completed: Finished second')).toBeOnTheScreen();
   expect(screen.getByLabelText('Pending: Pending step 5')).toBeOnTheScreen();
@@ -368,91 +472,14 @@ test('a long idle task list shows all steps by default, allows manual folding, a
   expect(screen.queryByText('Finished first')).toBeNull();
 });
 
-test('notes-only resolved pins open expanded by default, can fold manually, and stay visible when a new note arrives', async () => {
-  const resolved: SessionNote[] = [
-    { ...DONE, id: 'r1', text: 'Keep default theme?', response: 'Yes', resolvedAt: 4 },
-    { ...DONE, id: 'r2', text: 'Use flat trail', response: 'Use flat', resolvedAt: 5 },
-    { id: 'r3', sessionId: SESSION, kind: 'question', text: 'Check 375 pt width', state: 'dismissed', createdAt: 2, resolvedAt: 6 },
-  ];
-  const world = await showSheet(resolved, undefined, { tasks: [] });
-  expect(screen.getByRole('header', { name: 'Questions' })).toBeOnTheScreen();
-  expect(screen.queryByRole('tab')).toBeNull();
-  expect(screen.getByRole('button', { name: '3 resolved', expanded: true })).toBeOnTheScreen();
-  expect(screen.getByText('Keep default theme?')).toBeOnTheScreen();
-  expect(screen.getByText('Use flat trail')).toBeOnTheScreen();
-  expect(screen.getByText('Check 375 pt width')).toBeOnTheScreen();
-  await act(async () => world.publish([SECOND, ...resolved]));
-  await settle(world.scheduler);
-  expect(screen.getByText(SECOND.text)).toBeOnTheScreen();
-  expect(screen.getByText('Keep default theme?')).toBeOnTheScreen();
-  await fireEvent.press(screen.getByRole('button', { name: '3 resolved', expanded: true }));
-  expect(screen.queryByText('Keep default theme?')).toBeNull();
-  expect(screen.getByRole('button', { name: '3 resolved', expanded: false })).toBeOnTheScreen();
-});
-
-test('working tasks with only resolved notes select Tasks even when resolved notes arrive first', async () => {
-  const resolved: SessionNote[] = [
-    { ...DONE, id: 'r1', text: 'Resolved first?', resolvedAt: 4 },
-    { ...DONE, id: 'r2', text: 'Resolved second?', resolvedAt: 5 },
-    { ...DONE, id: 'r3', text: 'Resolved third?', resolvedAt: 6 },
-  ];
-  const tasks: TaskItem[] = [
-    { status: 'completed', text: 'Read state' },
-    { status: 'in_progress', text: 'Apply fix' },
-    { status: 'pending', text: 'Verify' },
-  ];
-  const world = await showSheet(resolved, undefined, { delayTasks: true });
-  expect(screen.getByRole('header', { name: 'Questions' })).toBeOnTheScreen();
-  expect(screen.getByRole('button', { name: '3 resolved', expanded: true })).toBeOnTheScreen();
-  expect(screen.getByText('Resolved first?')).toBeOnTheScreen();
-  await act(async () => world.publishTasks(tasks));
-  await settle(world.scheduler);
-  expect(screen.getByRole('tab', { name: 'Tasks, 1 of 3', selected: true })).toBeOnTheScreen();
-  expect(screen.getByLabelText('In progress: Apply fix')).toBeOnTheScreen();
-  await fireEvent.press(screen.getByRole('tab', { name: 'Questions' }));
-  expect(screen.getByRole('tab', { name: 'Questions', selected: true })).toBeOnTheScreen();
-  expect(screen.getByRole('button', { name: '3 resolved', expanded: true })).toBeOnTheScreen();
-  expect(screen.getByText('Resolved first?')).toBeOnTheScreen();
-});
-
-test('a large list opens one question while keeping the other summaries compact', async () => {
-  const notes = Array.from({ length: 4 }, (_, index) => ({ ...SECOND, id: `note-${index}` }));
-  await showSheet([QUESTION, BINARY, ...notes]);
-  expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
-  await fireEvent.press(screen.getByRole('button', { name: `Question: ${BINARY.text}` }));
-  expect(screen.getByRole('button', { name: 'Hide' })).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', { name: `Question: ${QUESTION.text}` }));
-  expect(screen.getByRole('button', { name: 'Yes' })).toBeEnabled();
-  expect(screen.queryByRole('button', { name: 'Hide' })).toBeNull();
-});
-
-test('answering and refreshing a remote Ask only touches the sheet’s machine', async () => {
-  const scheduler = createManualScheduler();
-  const local = withPins(createMockHost({ scenario: 'demo', scheduler }), [QUESTION]);
-  const remoteAsk = { ...QUESTION, text: 'Which machine should receive this?' };
-  const remote = withPins(createMockHost({ scenario: 'demo', scheduler, environmentId: 'gateway' }), [remoteAsk]);
-  serveMachines({ [DEMO]: local.source, gateway: remote.source });
-  await render(<ChatHarness machineKey={DEMO} sessionId={SESSION}>
-    <PinnedSheet machineKey="gateway" sessionId={SESSION} data={undefined} resolve={() => {}} />
-  </ChatHarness>);
-  await settle(scheduler);
-  expect(screen.getByText(remoteAsk.text)).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', { name: 'Yes' }));
-  await settle(scheduler);
-  expect(remote.writes).toEqual([{ method: 'sessionNotes.respond', params: { noteId: QUESTION.id, action: 'answer', choices: ['Yes'] } }]);
-  expect(remote.reads).toEqual([{ sessionId: SESSION }]);
-  expect(local.writes).toEqual([]);
-  expect(local.reads).toEqual([]);
-});
-
-function Pill({ onPinned }: { onPinned: () => void }) {
+function Pill({ onTasks = () => {}, onQuestions = () => {} }: { onTasks?: () => void; onQuestions?: () => void }) {
   const composer = useSharedValue(0);
   const row = useSharedValue<LayoutRectangle | null>(null);
   return <AgentBubble machineKey={DEMO} sessionId={SESSION} composerHeight={composer} keyboardOffset={0} bubbleRow={row}
-    onAgents={() => {}} onJobs={() => {}} onObjectives={() => {}} onPrompts={() => {}} onPinned={onPinned} />;
+    onAgents={() => {}} onJobs={() => {}} onObjectives={() => {}} onPrompts={() => {}} onTasks={onTasks} onQuestions={onQuestions} />;
 }
 
-test('the pill shows finished tasks and the total in its badge, alongside waiting pins', async () => {
+test('tasks and questions have their own pills, and a waiting question runs a light round its pill', async () => {
   const scheduler = createManualScheduler();
   const tasks: TaskItem[] = [
     { status: 'in_progress', text: 'Apply fix' },
@@ -460,24 +487,30 @@ test('the pill shows finished tasks and the total in its badge, alongside waitin
     ...Array.from({ length: 8 }, (_, index): TaskItem => ({ status: 'pending', text: `Pending ${index + 1}` })),
     { status: 'unknown', text: 'Unrecognized step' },
   ];
-  const world = withPins(createMockHost({ scenario: 'demo', scheduler }), [QUESTION, SECOND, DONE], undefined, { tasks });
+  const world = withPins(createMockHost({ scenario: 'demo', scheduler }), [QUESTION, { ...SECOND, state: 'postponed' }, DONE], undefined, { tasks });
   serveDemo(world.source);
-  const opened = jest.fn();
-  await render(<ChatHarness sessionId={SESSION}><Pill onPinned={opened} /></ChatHarness>);
+  const openedTasks = jest.fn(), openedQuestions = jest.fn();
+  await render(<ChatHarness sessionId={SESSION}><Pill onTasks={openedTasks} onQuestions={openedQuestions} /></ChatHarness>);
   await settle(scheduler);
-  expect(within(screen.getByTestId('pinned-bubble-count')).getByText('12')).toBeOnTheScreen();
-  expect(screen.getByTestId('pinned-bubble-finished')).toHaveTextContent('3');
-  const pill = screen.getByRole('button', { name: 'Tasks, 12 total, 1 in progress, 3 done, 8 to do. Questions, 2 open, 2 waiting for you' });
-  expect(screen.getByTestId('pinned-bubble-waiting')).toHaveStyle({ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 });
-  expect(screen.getByTestId('pinned-bubble-separator')).toBeOnTheScreen();
-  const orbit = screen.getByTestId('pinned-pill-orbit');
-  await fireEvent(orbit, 'layout', { nativeEvent: { layout: { width: 140, height: 44 } } });
-  expect(within(orbit).getByTestId('pinned-pill-light')).toBeOnTheScreen();
-  await act(async () => { fireEvent(pill, 'accessibilityAction', { nativeEvent: { actionName: 'activate' } }); });
-  expect(opened).toHaveBeenCalledTimes(1);
+  expect(screen.getByTestId('task-bubble-count')).toHaveTextContent('12');
+  expect(screen.getByTestId('task-bubble-finished')).toHaveTextContent('3');
+  expect(screen.getByTestId('question-bubble-count')).toHaveTextContent('3');
+  expect(screen.getByTestId('question-bubble-waiting')).toHaveTextContent('2');
+  const orbit = screen.getByTestId('question-pill-orbit');
+  await fireEvent(orbit, 'layout', { nativeEvent: { layout: { width: 60, height: 44 } } });
+  expect(within(orbit).getByTestId('question-pill-light')).toBeOnTheScreen();
+  const activate = async (name: string) => act(async () => { fireEvent(screen.getByRole('button', { name }), 'accessibilityAction', { nativeEvent: { actionName: 'activate' } }); });
+  await activate('Tasks, 12 total, 1 in progress, 3 done, 8 to do');
+  await activate('Questions, 2 waiting for you of 3');
+  expect([openedTasks.mock.calls.length, openedQuestions.mock.calls.length]).toEqual([1, 1]);
   await act(async () => world.publish([DONE]));
   await settle(scheduler);
-  expect(screen.queryByTestId('pinned-bubble-waiting')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Questions, 1 answered' })).toBeOnTheScreen();
+  expect(screen.queryByTestId('question-pill-orbit')).toBeNull();
+  expect(screen.queryByTestId('question-bubble-waiting')).toBeNull();
+  await act(async () => world.publish([]));
+  await settle(scheduler);
+  expect(screen.queryByTestId('question-bubble')).toBeNull();
 });
 
 test('live task changes replace the light, the finished count and the total on the pill', async () => {
@@ -486,36 +519,28 @@ test('live task changes replace the light, the finished count and the total on t
   const pending = { status: 'pending', text: 'Next step' } as const;
   const world = withPins(createMockHost({ scenario: 'demo', scheduler }), [], undefined, { tasks: [working, pending] });
   serveDemo(world.source);
-  await render(<ChatHarness sessionId={SESSION}><Pill onPinned={() => {}} /></ChatHarness>);
+  await render(<ChatHarness sessionId={SESSION}><Pill /></ChatHarness>);
   await settle(scheduler);
-  const count = (id: string, value: string) => expect(screen.getByTestId(`pinned-bubble-${id}`)).toHaveTextContent(value);
+  const count = (id: string, value: string) => expect(screen.getByTestId(`task-bubble-${id}`)).toHaveTextContent(value);
   count('finished', '0');
   count('count', '2');
-  expect(screen.getByTestId('pinned-pill-orbit')).toBeOnTheScreen();
+  expect(screen.getByTestId('task-pill-orbit')).toBeOnTheScreen();
 
   await act(async () => world.publishTasks([pending]));
   await settle(scheduler);
   count('finished', '0');
   count('count', '1');
-  expect(screen.queryByTestId('pinned-pill-orbit')).toBeNull();
+  expect(screen.queryByTestId('task-pill-orbit')).toBeNull();
 
   await act(async () => world.publishTasks([{ ...working, status: 'completed' }, { ...pending, status: 'cancelled' }]));
   await settle(scheduler);
   count('finished', '2');
   count('count', '2');
-  expect(screen.queryByTestId('pinned-pill-orbit')).toBeNull();
+  expect(screen.queryByTestId('task-pill-orbit')).toBeNull();
 
-  await act(async () => { world.publish([SECOND, DONE]); world.publishTasks([]); });
+  await act(async () => world.publishTasks([]));
   await settle(scheduler);
-  expect(screen.getByRole('button', { name: 'Questions, 1 open, 1 waiting for you' })).toBeOnTheScreen();
-  expect(screen.queryByTestId('pinned-bubble-count')).toBeNull();
-  expect(screen.queryByTestId('pinned-bubble-finished')).toBeNull();
-  expect(screen.queryByTestId('pinned-bubble-separator')).toBeNull();
-  count('open', '1');
-  await act(async () => world.publish([DONE]));
-  await settle(scheduler);
-  expect(screen.getByRole('button', { name: 'Questions, 1 resolved' })).toBeOnTheScreen();
-  expect(screen.queryByTestId('pinned-bubble-open')).toBeNull();
+  expect(screen.queryByTestId('task-bubble')).toBeNull();
 });
 
 test('a working task pill stops the orbit on blur and under Reduce Motion', async () => {
@@ -533,22 +558,22 @@ test('a working task pill stops the orbit on blur and under Reduce Motion', asyn
   } as unknown as ContextType<typeof NavigationContext>;
   const { default: nativeAccessibility } = jest.requireActual<{ default: typeof AccessibilityInfo }>('react-native/Libraries/Components/AccessibilityInfo/AccessibilityInfo');
   await jest.mocked(AccessibilityInfo.addEventListener).withImplementation(nativeAccessibility.addEventListener, async () => {
-    await render(<ChatHarness sessionId={SESSION}><NavigationContext.Provider value={navigation}><Pill onPinned={() => {}} /></NavigationContext.Provider></ChatHarness>);
+    await render(<ChatHarness sessionId={SESSION}><NavigationContext.Provider value={navigation}><Pill /></NavigationContext.Provider></ChatHarness>);
   });
   await settle(scheduler);
-  await fireEvent(screen.getByTestId('pinned-pill-orbit'), 'layout', { nativeEvent: { layout: { width: 100, height: 44 } } });
-  expect(screen.getByTestId('pinned-pill-light')).toBeOnTheScreen();
+  await fireEvent(screen.getByTestId('task-pill-orbit'), 'layout', { nativeEvent: { layout: { width: 100, height: 44 } } });
+  expect(screen.getByTestId('task-pill-light')).toBeOnTheScreen();
   const focus = async (value: boolean) => act(async () => {
     focused = value;
     for (const listener of listeners.get(value ? 'focus' : 'blur') ?? []) listener();
   });
   await focus(false);
-  expect(screen.queryByTestId('pinned-pill-light')).toBeNull();
+  expect(screen.queryByTestId('task-pill-light')).toBeNull();
   await focus(true);
-  expect(screen.getByTestId('pinned-pill-light')).toBeOnTheScreen();
+  expect(screen.getByTestId('task-pill-light')).toBeOnTheScreen();
   await act(async () => { DeviceEventEmitter.emit('reduceMotionChanged', true); });
-  expect(screen.getByTestId('pinned-bubble-still')).toBeOnTheScreen();
-  expect(screen.queryByTestId('pinned-pill-light')).toBeNull();
+  expect(screen.getByTestId('task-bubble-still')).toBeOnTheScreen();
+  expect(screen.queryByTestId('task-pill-light')).toBeNull();
   await act(async () => { DeviceEventEmitter.emit('reduceMotionChanged', false); });
-  expect(screen.getByTestId('pinned-pill-light')).toBeOnTheScreen();
+  expect(screen.getByTestId('task-pill-light')).toBeOnTheScreen();
 });

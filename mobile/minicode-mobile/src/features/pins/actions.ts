@@ -1,5 +1,5 @@
 import { host } from '@minicode/host';
-import { dismissSessionPin, pinAlreadyResolved, respondSessionPin, type PinResponse } from '@minicode/core';
+import { postponeSessionPin, pinAlreadyResolved, respondSessionPin, type PinResponse } from '@minicode/core';
 import { failureText } from '../../app/failure';
 import type { MachineKey } from '../../data/machines';
 import { toast } from '../../ui/Toast';
@@ -24,6 +24,6 @@ export function respondPin(target: PinTarget, response: PinResponse): Promise<bo
   return settle(target, () => respondSessionPin(host, response, { env: target.machineKey }));
 }
 
-export function dismissPin(target: PinTarget, noteId: string): Promise<boolean> {
-  return settle(target, () => dismissSessionPin(host, noteId, { env: target.machineKey }));
+export function postponePin(target: PinTarget, noteId: string): Promise<boolean> {
+  return settle(target, () => postponeSessionPin(host, noteId, { env: target.machineKey }));
 }

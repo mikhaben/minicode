@@ -5,6 +5,13 @@ export function stickyNoteId(message: AgentMessage): string | undefined {
   return message.deliveryId.slice('sticky:'.length) || undefined;
 }
 
+export function deliveredAnswers(block: { agentMessages?: readonly AgentMessage[] }): readonly string[] {
+  return block.agentMessages?.flatMap(message => {
+    const id = stickyNoteId(message);
+    return id && !id.endsWith(':postponed') ? [id] : [];
+  }) ?? [];
+}
+
 export function isStickyDelivery(block: { agentMessages?: readonly AgentMessage[] }): boolean {
   return !!block.agentMessages?.length && block.agentMessages.every(message => stickyNoteId(message) !== undefined);
 }

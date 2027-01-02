@@ -7506,7 +7506,10 @@ export type SessionNoteKind = ("question" | "unknown");
 
 export type SessionNoteResolver = ("user" | "agent" | "unknown");
 
-export type SessionNoteState = ("open" | "answered" | "dismissed" | "resolved" | "unknown");
+export type SessionNoteState = (("open" | "answered" | "dismissed" | "resolved" | "unknown") | /**
+ * The user will answer later; the question still takes an answer.
+ */
+"postponed");
 
 export type SessionNotesParams = {
   /**
@@ -11729,6 +11732,7 @@ export interface Methods {
   "search.project": { params: SearchParams; result: SearchState; };
   "sessionNotes.dismiss": { params: SessionNoteIdParams; result: SessionNote; };
   "sessionNotes.list": { params: SessionNotesParams; result: SessionNotesView; };
+  "sessionNotes.postpone": { params: SessionNoteIdParams; result: SessionNote; };
   "sessionNotes.respond": { params: SessionNotesRespondParams; result: SessionNote; };
   "sessions.addObjective": { params: SessionAddObjectiveParams; result: CommandReceipt; };
   "sessions.answer": { params: SessionAnswerParams; result: CommandReceipt; };
@@ -12791,6 +12795,11 @@ export const METHOD_ATTRS = {
     "webview": true
   },
   "sessionNotes.list": {
+    "command": false,
+    "remote": true,
+    "webview": true
+  },
+  "sessionNotes.postpone": {
     "command": false,
     "remote": true,
     "webview": true

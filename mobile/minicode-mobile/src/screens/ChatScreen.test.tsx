@@ -469,15 +469,15 @@ test('a working task pill stays interactive beside the working agent and message
     expect(screen.getByRole('button', { name: 'Agents, 1 working of 3' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Your messages, 2' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Tasks, 1 total, 1 in progress' })).toBeOnTheScreen();
-    for (const [id, width] of [['agent-pill', 44], ['pinned-pill', 100]] as const) {
+    for (const [id, width] of [['agent-pill', 44], ['task-pill', 100]] as const) {
       await fireEvent(screen.getByTestId(`${id}-orbit`), 'layout', { nativeEvent: { layout: { width, height: 44 } } });
       expect(screen.getByTestId(`${id}-light`)).toBeOnTheScreen();
     }
     await fireEvent(screen.getByTestId('agent-bubbles'), 'layout', { nativeEvent: { layout: { width: 204, height: 44 } } });
-    await act(async () => { fireGestureHandler<PanGesture>(getByGestureTestId('pinned-bubble drag'), [{ translationX: 0, translationY: 0 }, { translationX: -175, translationY: 650 }]); jest.runAllTicks(); });
+    await act(async () => { fireGestureHandler<PanGesture>(getByGestureTestId('task-bubble drag'), [{ translationX: 0, translationY: 0 }, { translationX: -175, translationY: 650 }]); jest.runAllTicks(); });
     expect(prefsSnapshot().prefs.agentBubble).toBe('bottom-left');
     expect(screen.queryByTestId('pinned-tasks')).toBeNull();
-    await act(async () => { fireGestureHandler<TapGesture>(getByGestureTestId('pinned-bubble tap')); });
+    await act(async () => { fireGestureHandler<TapGesture>(getByGestureTestId('task-bubble tap')); });
     await presentSheets();
     await settle(world.scheduler);
     expect(within(screen.getByTestId('pinned-tasks')).getByLabelText('In progress: Add regression test')).toBeOnTheScreen();

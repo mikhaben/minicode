@@ -68,7 +68,7 @@ impl AgentStore<'_> {
     ) -> rusqlite::Result<Vec<SessionNote>> {
         let sql = format!(
             "SELECT {COLUMNS} FROM agent_session_notes n WHERE n.session_id = ?1 \
-             AND (?2 = 0 OR n.state = 'open') ORDER BY n.created_at, n.rowid"
+             AND (?2 = 0 OR n.state IN ('open', 'postponed')) ORDER BY n.created_at, n.rowid"
         );
         self.conn
             .prepare_cached(&sql)?
@@ -83,7 +83,8 @@ impl AgentStore<'_> {
         let mut oldest = HashMap::new();
         let mut statement = self.conn.prepare_cached(
             "SELECT session_id, kind, text FROM agent_session_notes \
-             WHERE session_id IN (SELECT value FROM json_each(?1)) AND state = 'open' \
+             WHERE session_id IN (SELECT value FROM json_each(?1)) \
+             AND state IN ('open', 'postponed') \
              ORDER BY created_at, rowid",
         )?;
         let mut rows = statement.query([serde_json::Value::from(sessions.to_vec()).to_string()])?;
@@ -136,7 +137,8 @@ impl AgentStore<'_> {
     pub(crate) fn open_session_notes(&self, session: &str) -> rusqlite::Result<u64> {
         self.conn
             .prepare_cached(
-                "SELECT COUNT(*) FROM agent_session_notes WHERE session_id = ?1 AND state = 'open'",
+                "SELECT COUNT(*) FROM agent_session_notes WHERE session_id = ?1 \
+                 AND state IN ('open', 'postponed')",
             )?
             .query_row([session], |row| {
                 row.get::<_, i64>(0).map(|count| count as u64)
@@ -178,9 +180,20 @@ impl AgentStore<'_> {
                 "UPDATE agent_session_notes SET state = ?2, response = ?3, resolved_by = ?4, \
                  resolved_at = ",
                 now_ms!(),
-                " WHERE id = ?1 AND state = 'open'"
+                " WHERE id = ?1 AND state IN ('open', 'postponed')"
             ))?
             .execute(params![id, state.as_str(), response, by.as_str()])?
+            > 0)
+    }
+
+    pub(crate) fn postpone_session_note(&self, id: &str) -> rusqlite::Result<bool> {
+        Ok(self
+            .conn
+            .prepare_cached(
+                "UPDATE agent_session_notes SET state = 'postponed' \
+                 WHERE id = ?1 AND state = 'open'",
+            )?
+            .execute([id])?
             > 0)
     }
 
@@ -190,7 +203,35 @@ impl AgentStore<'_> {
         note: &str,
         body: String,
     ) -> rusqlite::Result<bool> {
-        let delivery_id = format!("sticky:{note}");
+        self.enqueue_note_notice(
+            session,
+            format!("sticky:{note}"),
+            body,
+            DeliveryPolicy::Wake,
+        )
+    }
+
+    pub(crate) fn enqueue_note_postponed(
+        &mut self,
+        session: &str,
+        note: &str,
+        body: String,
+    ) -> rusqlite::Result<bool> {
+        self.enqueue_note_notice(
+            session,
+            format!("sticky:{note}:postponed"),
+            body,
+            DeliveryPolicy::Passive,
+        )
+    }
+
+    fn enqueue_note_notice(
+        &mut self,
+        session: &str,
+        delivery_id: String,
+        body: String,
+        policy: DeliveryPolicy,
+    ) -> rusqlite::Result<bool> {
         let message = AgentMessage {
             version: 1,
             kind: AgentMessageKind::Notice,
@@ -199,7 +240,7 @@ impl AgentStore<'_> {
             delivery_id: Some(delivery_id.clone()),
             body,
             origin: Some(minicode_protocol::sessions::Actor::user()),
-            policy: Some(DeliveryPolicy::Wake),
+            policy: Some(policy),
             ..AgentMessage::default()
         };
         self.insert(ReportBatch {

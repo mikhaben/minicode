@@ -228,6 +228,7 @@ pub const METHODS: &[(&str, Class)] = &[
     ("remoteAgents.turn.stop", Class::MachineWide),
     ("search.project", Class::ConnectionScoped),
     ("sessionNotes.dismiss", Class::Takes(Record::SessionNote)),
+    ("sessionNotes.postpone", Class::Takes(Record::SessionNote)),
     ("sessionNotes.list", Class::Takes(Record::Session)),
     ("sessionNotes.respond", Class::Takes(Record::SessionNote)),
     ("sessions.addObjective", Class::Takes(Record::Session)),

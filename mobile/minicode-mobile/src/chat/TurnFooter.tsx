@@ -44,7 +44,7 @@ export const TurnFooter = memo(function TurnFooter({ turn, foot, copyText, noteI
 });
 
 const makeStyles = (theme: ThemeTokens) => StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 28, paddingTop: 2 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 28, marginTop: -4 },
   meta: { flexShrink: 1, color: theme.textTertiary, fontSize: font.meta, fontVariant: ['tabular-nums'] },
   history: { flexDirection: 'row', flexShrink: 1, alignItems: 'center', gap: 4 },
   dot: { color: theme.textFaint, fontSize: font.meta },

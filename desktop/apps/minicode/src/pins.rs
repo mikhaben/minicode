@@ -30,7 +30,7 @@ pub enum PinCall {
         text: Option<String>,
         choices: Vec<String>,
     },
-    Dismiss {
+    Postpone {
         note_id: String,
     },
 }
@@ -38,7 +38,7 @@ pub enum PinCall {
 impl PinCall {
     fn note_id(&self) -> &str {
         match self {
-            PinCall::Respond { note_id, .. } | PinCall::Dismiss { note_id } => note_id,
+            PinCall::Respond { note_id, .. } | PinCall::Postpone { note_id } => note_id,
         }
     }
 }
@@ -158,7 +158,7 @@ impl SessionPins {
         self.note_errors.retain(|id, _| {
             notes
                 .iter()
-                .any(|note| note.id == *id && note.state == NoteState::Open)
+                .any(|note| note.id == *id && note.state.waits())
         });
         self.notes = notes;
         self.notes_generation = self.notes_generation.wrapping_add(1);
@@ -251,10 +251,10 @@ impl SessionPins {
         self.notes_generation
     }
 
-    pub fn open_feed_notes(&self) -> Vec<SessionNote> {
+    pub fn waiting_feed_notes(&self) -> Vec<SessionNote> {
         self.notes
             .iter()
-            .filter(|note| is_feed_note(note.kind) && note.state == NoteState::Open)
+            .filter(|note| is_feed_note(note.kind) && note.state.waits())
             .cloned()
             .collect()
     }

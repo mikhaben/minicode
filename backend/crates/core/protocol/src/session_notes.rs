@@ -26,6 +26,8 @@ impl SessionNoteKind {
 #[serde(rename_all = "lowercase")]
 pub enum SessionNoteState {
     Open,
+    /// The user will answer later; the question still takes an answer.
+    Postponed,
     Answered,
     Dismissed,
     Resolved,
@@ -37,11 +39,16 @@ impl SessionNoteState {
     pub fn as_str(self) -> &'static str {
         match self {
             SessionNoteState::Open => "open",
+            SessionNoteState::Postponed => "postponed",
             SessionNoteState::Answered => "answered",
             SessionNoteState::Dismissed => "dismissed",
             SessionNoteState::Resolved => "resolved",
             SessionNoteState::Unknown => "unknown",
         }
+    }
+
+    pub fn waits(self) -> bool {
+        matches!(self, SessionNoteState::Open | SessionNoteState::Postponed)
     }
 }
 
@@ -126,7 +133,7 @@ pub enum SessionNoteAction {
     Answer,
 }
 
-/// `sessionNotes.respond`: the user answers an open question with picks, text or files. The
+/// `sessionNotes.respond`: the user answers an open or postponed question with picks, text or files. The
 /// response waits for the session: it steers a running turn, starts an idle session's turn, and
 /// waits while the user paused the session's queue. Returns the note. The same response to a note
 /// it already resolved returns the note again and sends nothing. Fails `bad_request`
@@ -165,7 +172,7 @@ pub struct SessionNotesRespondParams {
     pub app: Option<AppId>,
 }
 
-/// `sessionNotes.dismiss`: the user closes an open question without a response; the agent
+/// `sessionNotes.dismiss`: the user closes an open or postponed question without a response; the agent
 /// is told nothing. Returns the note; dismissing a dismissed note returns it unchanged. Fails
 /// `not_found` (`session_note_not_found`) like `sessionNotes.respond`, and `conflict`
 /// (`session_note_resolved`) for a note resolved otherwise.
@@ -173,6 +180,19 @@ pub struct SessionNotesDismiss;
 
 impl Method for SessionNotesDismiss {
     const NAME: &'static str = "sessionNotes.dismiss";
+    const ATTRS: Attrs = Attrs::SHARED;
+    type Params = SessionNoteIdParams;
+    type Result = SessionNote;
+}
+
+/// `sessionNotes.postpone`: the user will answer an open question later. The question becomes
+/// `postponed` and still takes an answer. The agent is told once, by a passive message that steers
+/// a running turn and never starts one. Returns the note; postponing a postponed note returns it
+/// unchanged and sends nothing. Fails like `sessionNotes.dismiss`.
+pub struct SessionNotesPostpone;
+
+impl Method for SessionNotesPostpone {
+    const NAME: &'static str = "sessionNotes.postpone";
     const ATTRS: Attrs = Attrs::SHARED;
     type Params = SessionNoteIdParams;
     type Result = SessionNote;

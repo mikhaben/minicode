@@ -18,8 +18,9 @@ use minicode_ui::focus::{Reachable, minicode_outline};
 use minicode_ui::type_scale::{PX_12, TextStep, TypeScaled};
 
 use super::SessionView;
+use super::question_turn::{QuestionTurn, Waiting};
 use crate::pins::{
-    NoteKind, PinAction, PinCall, SessionNote, SessionPins, choices, follow_session,
+    NoteKind, NoteState, PinAction, PinCall, SessionNote, SessionPins, choices, follow_session,
 };
 use crate::question_form::{QuestionForm, QuestionFormEvent, Queue, RequestFrom};
 
@@ -48,6 +49,7 @@ pub(super) struct StickyQuestionCard {
     pins: Entity<SessionPins>,
     note_id: String,
     kind: NoteKind,
+    postponed: bool,
     choices: Vec<String>,
     form: Entity<QuestionForm>,
     _events: Subscription,
@@ -59,8 +61,7 @@ pub(super) struct StickyQuestionsState {
     cards: Vec<StickyQuestionCard>,
     pub(super) asking: Vec<AskingAgent>,
     answered_notes_synced: Option<(u64, bool)>,
-    keys: Vec<String>,
-    shown: Option<(String, usize)>,
+    turn: QuestionTurn,
     shown_form: Option<Entity<QuestionForm>>,
 }
 
@@ -101,7 +102,7 @@ pub fn sticky_answer_to_call(
     answer: &QuestionAnswer<DraftFile>,
 ) -> Option<PinCall> {
     match answer {
-        QuestionAnswer::Skipped => Some(PinCall::Dismiss {
+        QuestionAnswer::Skipped => Some(PinCall::Postpone {
             note_id: note_id.to_owned(),
         }),
         QuestionAnswer::Answered {
@@ -188,7 +189,7 @@ impl SessionView {
             let from = owner.as_deref().map(|owner| RequestFrom {
                 label: self.asking_label(owner),
             });
-            for note in pins.read(cx).open_feed_notes() {
+            for note in pins.read(cx).waiting_feed_notes() {
                 let pending = pins.read(cx).is_pending(&note.id);
                 let error = pins.read(cx).note_error(&note.id).map(str::to_owned);
                 let at = kept
@@ -205,6 +206,7 @@ impl SessionView {
                     ),
                 };
                 card.kind = note.kind;
+                card.postponed = note.state == NoteState::Postponed;
                 card.choices = choices(&note).to_vec();
                 card.form.update(cx, |form, cx| {
                     form.set_prompt(sticky_note_to_prompt(&note), cx);
@@ -299,6 +301,7 @@ impl SessionView {
             pins,
             note_id: note.id.clone(),
             kind: note.kind,
+            postponed: note.state == NoteState::Postponed,
             choices: choices(note).to_vec(),
             form,
             _events: events,
@@ -321,6 +324,11 @@ impl SessionView {
         else {
             return;
         };
+        if card.postponed && matches!(answer, QuestionAnswer::Skipped) {
+            self.sticky_questions.turn.pass();
+            cx.notify();
+            return;
+        }
         let Some(call) = sticky_answer_to_call(note_id, card.kind, &card.choices, answer) else {
             return;
         };
@@ -335,18 +343,8 @@ impl SessionView {
     }
 
     pub(super) fn step_request(&mut self, delta: isize, cx: &mut Context<Self>) {
-        let keys = &self.sticky_questions.keys;
-        let Some((key, at)) = self.sticky_questions.shown.as_ref() else {
-            return;
-        };
-        let at = keys.iter().position(|shown| shown == key).unwrap_or(*at);
-        let next = at
-            .saturating_add_signed(delta)
-            .min(keys.len().saturating_sub(1));
-        if let Some(key) = keys.get(next) {
-            self.sticky_questions.shown = Some((key.clone(), next));
-            cx.notify();
-        }
+        self.sticky_questions.turn.step(delta);
+        cx.notify();
     }
 
     fn render_sticky_feed_error(
@@ -416,20 +414,23 @@ impl SessionView {
         self.sticky_questions.shown_form = None;
         let feed_error = self.pins.read(cx).feed_error().map(str::to_owned);
         let mut seen_owners = HashSet::new();
-        let mut forms: Vec<(String, Entity<QuestionForm>, Option<String>)> = self
+        let waits = |key: String, postponed: bool| Waiting { key, postponed };
+        let mut forms: Vec<(Waiting, Entity<QuestionForm>, Option<String>)> = self
             .requests
             .iter()
             .filter_map(|card| match &card.shown {
                 super::Shown::Question(form) => {
                     let req_id = &form.read(cx).prompt().request_id.0;
                     match &card.owner {
-                        None => Some((format!("native:{req_id}"), form.clone(), None)),
+                        None => {
+                            Some((waits(format!("native:{req_id}"), false), form.clone(), None))
+                        }
                         Some(owner) => {
                             let agent_selector = (!self.owner_has_approval(owner)
                                 && seen_owners.insert(owner.clone()))
                             .then(|| format!("agent-request-{owner}"));
                             Some((
-                                format!("agent:{owner}:{req_id}"),
+                                waits(format!("agent:{owner}:{req_id}"), false),
                                 form.clone(),
                                 agent_selector,
                             ))
@@ -451,25 +452,27 @@ impl SessionView {
                     Some(format!("agent-question-{owner}")),
                 ),
             };
-            forms.push((key, card.form.clone(), selector));
+            forms.push((waits(key, card.postponed), card.form.clone(), selector));
         }
         if forms.is_empty() && !show_sticky_error {
             return None;
         }
-        let keys: Vec<String> = forms.iter().map(|(key, _, _)| key.clone()).collect();
-        let at = match &self.sticky_questions.shown {
-            Some((key, at)) => keys
-                .iter()
-                .position(|shown| shown == key)
-                .unwrap_or_else(|| (*at).min(keys.len().saturating_sub(1))),
-            None => 0,
-        };
-        self.sticky_questions.shown = keys.get(at).map(|key| (key.clone(), at));
-        let total = keys.len();
-        self.sticky_questions.keys = keys;
+        let total = forms.len();
+        let waiting = forms.iter().map(|(waits, _, _)| waits.clone()).collect();
+        let at = self.sticky_questions.turn.settle(waiting);
         let view = cx.weak_entity();
         let step: crate::question_form::StepRequest = Rc::new(move |delta, _, cx| {
             let _gone = view.update(cx, |view, cx| view.step_request(delta, cx));
+        });
+        let view = cx.weak_entity();
+        let unfold = self.sticky_questions.turn.is_folded().then(|| {
+            let unfold: crate::question_form::Unfold = Rc::new(move |_, cx| {
+                let _gone = view.update(cx, |view, cx| {
+                    view.sticky_questions.turn.unfold();
+                    cx.notify();
+                });
+            });
+            unfold
         });
         let shown = forms.into_iter().nth(at).map(|(_, form, selector)| {
             self.sticky_questions.shown_form = Some(form.clone());
@@ -479,6 +482,7 @@ impl SessionView {
                         index: at,
                         total,
                         step: step.clone(),
+                        unfold: unfold.clone(),
                     }),
                     cx,
                 )
@@ -526,7 +530,7 @@ mod unit_tests {
     }
 
     #[test]
-    fn sticky_answer_maps_choices_free_text_and_dismiss_to_pin_calls() {
+    fn sticky_answer_maps_choices_free_text_and_later_to_pin_calls() {
         let q = note("q1", "question", Some(vec!["Keep it", "Drop it"]));
         let prompt = sticky_note_to_prompt(&q);
         assert_eq!(prompt.questions[0].options.len(), 2);
@@ -569,7 +573,7 @@ mod unit_tests {
                 choices(&q),
                 &QuestionAnswer::Skipped
             ),
-            Some(PinCall::Dismiss {
+            Some(PinCall::Postpone {
                 note_id: "q1".into()
             })
         );

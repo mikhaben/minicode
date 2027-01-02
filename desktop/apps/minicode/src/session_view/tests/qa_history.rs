@@ -152,6 +152,14 @@ fn async_answered_question_renders_compact_in_place_at_answer_moment_without_dup
             "agentMessages": [sticky_d1]
         }),
         json!({
+            "id": "u-later",
+            "role": "user",
+            "text": "raw postponed envelope",
+            "startedAt": 4_700,
+            "acceptedAt": 4_700,
+            "agentMessages": [sticky_notice_envelope("q-open:postponed", "Postponed notice")]
+        }),
+        json!({
             "id": "u2",
             "role": "user",
             "text": "Run the final checks.",
@@ -216,7 +224,7 @@ fn async_answered_question_renders_compact_in_place_at_answer_moment_without_dup
         note(
             "q-open",
             "question",
-            "open",
+            "postponed",
             json!({
                 "text": "Still pending question stays sticky",
                 "choices": ["Option A", "Option B"]
@@ -289,6 +297,14 @@ fn async_answered_question_renders_compact_in_place_at_answer_moment_without_dup
             .debug_bounds("qa-card-qa:sticky:q-dismissed")
             .is_none(),
         "dismissed questions must stay out of answered history"
+    );
+    assert!(
+        opened
+            .cx
+            .debug_bounds("bubble-agent-message:sticky:q-open:postponed")
+            .is_none()
+            && opened.cx.debug_bounds("qa-card-qa:sticky:q-open").is_none(),
+        "the postponed notice is for the agent and is not an answer"
     );
     assert!(
         opened.cx.debug_bounds(SESSION_QUESTIONS).is_some()

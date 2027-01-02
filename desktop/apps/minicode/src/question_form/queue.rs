@@ -18,16 +18,23 @@ const NEXT_LABEL: &str = "Next request";
 
 pub type StepRequest = Rc<dyn Fn(isize, &mut Window, &mut App)>;
 
+pub type Unfold = Rc<dyn Fn(&mut Window, &mut App)>;
+
 #[derive(Clone)]
 pub struct Queue {
     pub index: usize,
     pub total: usize,
     pub step: StepRequest,
+    pub unfold: Option<Unfold>,
 }
 
 impl QuestionForm {
     pub fn set_queue(&mut self, queue: Option<Queue>, cx: &mut Context<Self>) {
-        let place = |queue: &Option<Queue>| queue.as_ref().map(|queue| (queue.index, queue.total));
+        let place = |queue: &Option<Queue>| {
+            queue
+                .as_ref()
+                .map(|queue| (queue.index, queue.total, queue.unfold.is_some()))
+        };
         let moved = place(&self.queue) != place(&queue);
         self.queue = queue;
         if moved {
@@ -35,8 +42,23 @@ impl QuestionForm {
         }
     }
 
+    pub(super) fn unfold(&self) -> Option<Unfold> {
+        self.queue.as_ref()?.unfold.clone()
+    }
+
+    pub(super) fn waiting_words(&self) -> Option<String> {
+        let queue = self.queue.as_ref()?;
+        queue
+            .unfold
+            .is_some()
+            .then(|| format!("{} waiting", queue.total))
+    }
+
     pub(super) fn render_queue(&self, theme: &Theme) -> Option<AnyElement> {
-        let queue = self.queue.as_ref().filter(|queue| queue.total > 1)?;
+        let queue = self
+            .queue
+            .as_ref()
+            .filter(|queue| queue.total > 1 && queue.unfold.is_none())?;
         let arrow = |id: &'static str, label: &'static str, icon: HugeIcon, delta: isize| {
             let step = queue.step.clone();
             let (hover, hover_ink) = (theme.fill_control, theme.text);

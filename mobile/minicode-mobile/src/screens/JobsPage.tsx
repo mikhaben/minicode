@@ -2,7 +2,6 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { formatRelative } from '@minicode/core';
 import {
   canDiscardCheckout,
   canStopJob,
@@ -12,22 +11,19 @@ import {
   isDiscardingCheckout,
   isJobMachineOffline,
   jobStateLabel,
-  machineSlotsSummary,
+  machineJobs,
   remoteChildStateLabel,
 } from '@minicode/core/jobs';
 import { host } from '@minicode/host';
 import type {
   Job,
-  JobBatteryState,
-  JobsActiveState,
   RemoteAgentLink,
-  RemoteMachineJobsStatus,
 } from '@minicode/protocol';
 import type { ThemeTokens } from '@minicode/theme';
 import { errorMessage, type Routes } from '../app/types';
 import { jobsFeed, useJobsFeed } from '../data/jobs';
 import type { MachineKey } from '../data/machines';
-import { useMinute } from '../features/automations/AutomationRow';
+import { JobRows } from '../features/jobs/JobRows';
 import { font, fontFamily, lineHeight, radius, space } from '../theme/type';
 import { useStyles } from '../theme/ThemeProvider';
 import { Button } from '../ui/Button';
@@ -42,33 +38,6 @@ import { PageHeader, useScreenInsets } from '../ui/PageHeader';
 import { Row } from '../ui/Row';
 
 const LOG_POLL_MS = 2000;
-
-function batteryLabel(battery: JobBatteryState | undefined): string | undefined {
-  if (!battery || battery.kind === 'none') return undefined;
-  if (battery.kind === 'unknown') return 'Unknown';
-  return battery.charging ? `${battery.percent}% charging` : `${battery.percent}%`;
-}
-
-function remoteMachineValue(machine: RemoteMachineJobsStatus, now: number): string {
-  if (!machine.online) {
-    return machine.lastContactAt != null
-      ? `Offline · ${formatRelative(machine.lastContactAt, now)}`
-      : 'Offline';
-  }
-  if (machine.slots == null) return 'Connected';
-  const parts = [`${machine.running}/${machine.slots} slots`];
-  if (machine.queued > 0) parts.push(`${machine.queued} queued`);
-  if (machine.paused) parts.push('paused');
-  return parts.join(' · ');
-}
-
-function jobSubtitle(job: Job, active: JobsActiveState | undefined): string {
-  const state = jobStateLabel(classifyJob(job, isJobMachineOffline(job, active)));
-  if (job.role === 'origin' && job.machineName) {
-    return `${job.machineName} · ${state}`;
-  }
-  return state;
-}
 
 function remoteChildSubtitle(child: RemoteAgentLink): string {
   const stateText = isDiscardingCheckout(child)
@@ -130,7 +99,6 @@ function MachineJobs({
   const styles = useStyles(makeStyles);
   const { top, bottom } = useScreenInsets();
   const unreachable = useUnreachable(machine);
-  const now = useMinute();
   const { active, remoteAgents, loaded, error } = useJobsFeed(machine);
   useConnectionBanner(unreachable && active ? [machine] : []);
 
@@ -160,15 +128,8 @@ function MachineJobs({
     }
   }
 
-  const battery = batteryLabel(active?.battery);
-  const running = active?.running ?? [];
-  const queued = active?.queued ?? [];
-  const recent = active?.recent ?? [];
-  const empty =
-    running.length === 0 &&
-    queued.length === 0 &&
-    recent.length === 0 &&
-    remoteAgents.length === 0;
+  const jobs = machineJobs(machine, active);
+  const empty = jobs.length === 0 && remoteAgents.length === 0;
 
   return (
     <View style={styles.page}>
@@ -191,75 +152,13 @@ function MachineJobs({
           <LoadingState label="Loading jobs" />
         ) : (
           <>
-            <Group first label="Machine">
-              <Row title="Slots" value={machineSlotsSummary(active)} />
-              {battery ? <Row title="Battery" value={battery} /> : null}
-              {(active.remoteMachines ?? []).map((remote) => (
-                <Row
-                  key={remote.environmentId}
-                  icon="laptop"
-                  title={remote.name}
-                  value={remoteMachineValue(remote, now)}
-                />
-              ))}
-            </Group>
-
             {actionError ? (
               <Text selectable accessibilityRole="alert" style={styles.errorText}>
                 {actionError}
               </Text>
             ) : null}
 
-            {running.length > 0 ? (
-              <View style={styles.gap}>
-                <Group label="Running">
-                  {running.map((job) => (
-                    <Row
-                      key={job.id}
-                      icon="terminal"
-                      title={job.title}
-                      subtitle={jobSubtitle(job, active)}
-                      chevron
-                      onPress={() => onOpenJob(job.id)}
-                    />
-                  ))}
-                </Group>
-              </View>
-            ) : null}
-
-            {queued.length > 0 ? (
-              <View style={styles.gap}>
-                <Group label="Queued">
-                  {queued.map((job) => (
-                    <Row
-                      key={job.id}
-                      icon="clock"
-                      title={job.title}
-                      subtitle={jobSubtitle(job, active)}
-                      chevron
-                      onPress={() => onOpenJob(job.id)}
-                    />
-                  ))}
-                </Group>
-              </View>
-            ) : null}
-
-            {recent.length > 0 ? (
-              <View style={styles.gap}>
-                <Group label="Recent">
-                  {recent.map((job) => (
-                    <Row
-                      key={job.id}
-                      icon="terminal"
-                      title={job.title}
-                      subtitle={jobSubtitle(job, active)}
-                      chevron
-                      onPress={() => onOpenJob(job.id)}
-                    />
-                  ))}
-                </Group>
-              </View>
-            ) : null}
+            <JobRows jobs={jobs} onOpenJob={(_, jobId) => onOpenJob(jobId)} />
 
             {remoteAgents.length > 0 ? (
               <View style={styles.gap}>

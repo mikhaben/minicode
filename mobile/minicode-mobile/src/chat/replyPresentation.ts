@@ -1,9 +1,10 @@
 import { isKnownBlock, type KnownBlock } from '@minicode/protocol';
 import { nativeAnswer, type AnsweredQuestion } from './answeredQuestions';
+import { deliveredAnswers } from './stickyDelivery';
 import { turnCopyText, type AgentTurnView, type ReplyPart } from './turns';
 
 type Prose = Extract<ReplyPart, { kind: 'markdown' }>;
-type PresentedPart = ReplyPart | { kind: 'answer'; id: string; answer: AnsweredQuestion };
+type PresentedPart = ReplyPart | { kind: 'answer'; id: string; answer: AnsweredQuestion } | { kind: 'delivered'; id: string };
 type ReplyPresentation = { parts: readonly PresentedPart[]; earlier: readonly Prose[]; copyText: string };
 const presented = new WeakMap<AgentTurnView, ReplyPresentation>();
 
@@ -49,6 +50,11 @@ export function replyPresentation(turn: AgentTurnView): ReplyPresentation {
       if (answer) {
         flush();
         entries.push({ part: { kind: 'answer', id: block.id, answer }, activity });
+      }
+    } else if (block.role === 'user') {
+      if (deliveredAnswers(block).length) {
+        flush();
+        entries.push({ part: { kind: 'delivered', id: block.id }, activity });
       }
     } else if (workBreak(block)) {
       flush();

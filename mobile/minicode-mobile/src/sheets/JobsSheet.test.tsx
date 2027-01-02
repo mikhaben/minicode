@@ -1,7 +1,7 @@
 import { Profiler, type ContextType } from 'react';
 import { NavigationContext } from '@react-navigation/native';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
-import { AccessibilityInfo, AppState, type LayoutRectangle } from 'react-native';
+import { AccessibilityInfo, AppState, StyleSheet, type LayoutRectangle } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 import type { HostDataSource, SubscriptionHandlers } from '@minicode/host';
 import { createManualScheduler, createMockHost } from '@minicode/host/mock';
@@ -54,7 +54,7 @@ function Bubbles({ onJobs }: { onJobs: () => void }) {
   const composer = useSharedValue(0);
   const row = useSharedValue<LayoutRectangle | null>(null);
   return <AgentBubble machineKey={DEMO} sessionId={PARENT} composerHeight={composer} keyboardOffset={0} bubbleRow={row}
-    onAgents={() => {}} onJobs={onJobs} onObjectives={() => {}} onPrompts={() => {}} onPinned={() => {}} />;
+    onAgents={() => {}} onJobs={onJobs} onObjectives={() => {}} onPrompts={() => {}} onTasks={() => {}} onQuestions={() => {}} />;
 }
 const CHAT_SCREEN = { isFocused: () => true, addListener: () => () => {} } as unknown as ContextType<typeof NavigationContext>;
 
@@ -84,16 +84,23 @@ test("the jobs bubble and sheet follow a session's jobs, its agents' and its rem
   const world = await show(makeState({
     running: [makeJob('Gate', PARENT), makeJob('Stranger', 'session-2')],
     queued: [makeJob('Queued suite', 'agent-token-fixer', { status: 'queued', queuePosition: 1 })],
-    recent: [makeJob('Lint', PARENT, { status: 'ended', endedAt: 5, outcome: { kind: 'exited', code: 2 } })],
+    recent: [makeJob('Lint', PARENT, { status: 'ended', endedAt: 5, outcome: { kind: 'exited', code: 2 } }), makeJob('Build', PARENT, { status: 'ended', endedAt: 4, outcome: { kind: 'exited', code: 0 } })],
   }), makeState({ running: [makeJob('Studio build', 'on-studio'), makeJob('Not ours', PARENT)] }));
 
   expect(within(screen.getByTestId('jobs-sheet')).getAllByRole('button').map(row => row.props.accessibilityLabel as string)).toEqual([
-    'Gate, Running', 'Studio build, Studio builder, Running', 'Queued suite, Token fixer, Waiting #1', 'Lint, Failed (exit 2)',
+    'Gate, Running', 'Studio build, Studio builder, Running', 'Queued suite, Token fixer, Waiting #1', 'Lint, Failed (exit 2)', 'Build, Passed',
   ]);
-  expect(screen.getByTestId('job-bubble').props.accessibilityLabel).toBe('Jobs, 3 active of 4');
+  const gapAbove = (name: string) => StyleSheet.flatten(screen.getByRole('button', { name }).props.style).marginTop;
+  expect(['Studio build, Studio builder, Running', 'Queued suite, Token fixer, Waiting #1', 'Lint, Failed (exit 2)', 'Build, Passed'].map(gapAbove)).toEqual([2, 16, 16, 2]);
+  const dots = { Gate: theme.working, Lint: theme.failed, Build: theme.done };
+  for (const [id, backgroundColor] of Object.entries(dots)) expect(screen.getByTestId(`job-dot-${id}`)).toHaveStyle({ backgroundColor });
+  expect(screen.getByText('#1')).toHaveStyle({ color: theme.textTertiary });
+  expect(screen.queryByTestId('job-dot-Queued suite')).toBeNull();
+  expect(screen.queryByText(/Running|Passed|Failed|Waiting/)).toBeNull();
+  expect(screen.getByTestId('job-bubble').props.accessibilityLabel).toBe('Jobs, 3 active of 5');
   expect(screen.getByTestId('job-bubble-active')).toHaveTextContent('3');
   expect(screen.getByTestId('job-bubble-active')).toHaveStyle({ color: theme.working });
-  const total = within(screen.getByTestId('job-bubble-count')).getByText('4');
+  const total = within(screen.getByTestId('job-bubble-count')).getByText('5');
   expect(total).toHaveStyle({ color: theme.textSecondary });
   expect(screen.getByTestId('job-pill-orbit')).toBeTruthy();
 

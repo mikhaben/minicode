@@ -18,6 +18,7 @@ import { font, radius } from '../theme/type';
 import { useStyles, useTheme } from '../theme/ThemeProvider';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
+import { SheetHeader } from './SheetHeader';
 import type { SheetContentProps } from './sheetContext';
 
 
@@ -127,9 +128,10 @@ export function QueuedEditSheet({ machineKey, sessionId, queueId, decide, openAt
   const notice = gone ? GONE_NOTICE : edit && editHoldNotice(edit.hold);
   const primary = saving ? (gone ? 'Sending…' : 'Saving…') : edit?.unconfirmed ? 'Send again' : gone ? 'Send as new message' : content ? 'Save' : 'Remove';
   return <View>
+    <SheetHeader title="Edit message" />
     <View style={styles.head}>
       <Icon name="pencil" size={14} color={theme.accent} />
-      <Text accessibilityRole="header" style={styles.tag}>{tag}</Text>
+      <Text style={styles.tag}>{tag}</Text>
       {position && <Text style={styles.position}>· {position}</Text>}
     </View>
     <QueuedEditNotice conflict={!gone && !!conflict} {...(notice ? { notice } : {})} saving={saving} onKeep={keepVersion} style={styles.notice} />
@@ -158,7 +160,7 @@ export function QueuedEditSheet({ machineKey, sessionId, queueId, decide, openAt
 }
 
 const makeStyles = (theme: ThemeTokens) => StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', gap: 6, marginHorizontal: 10, marginTop: 4, marginBottom: 10 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 6, marginHorizontal: 4, marginBottom: 10 },
   tag: { color: theme.accent, fontSize: font.meta, fontWeight: '600' },
   position: { color: theme.textTertiary, fontSize: font.meta },
   notice: { marginHorizontal: 10, marginBottom: 10 },

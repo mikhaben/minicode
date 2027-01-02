@@ -95,7 +95,7 @@ impl QuestionForm {
     }
 
     pub(crate) fn takes_file_drop(&self) -> bool {
-        !self.collapsed
+        !self.is_collapsed()
             && self.allow_files
             && !self.disabled
             && self.current().is_some_and(|question| {
@@ -329,6 +329,19 @@ impl QuestionForm {
             let _ = form.update(cx, |form, cx| form.remove_file(&file.id, cx));
         });
         (open, remove)
+    }
+
+    pub(super) fn leave_other(
+        &self,
+        index: usize,
+        cx: &mut Context<Self>,
+    ) -> impl Fn(&gpui::KeyDownEvent, &mut gpui::Window, &mut gpui::App) + 'static {
+        cx.listener(move |form, event: &gpui::KeyDownEvent, window, cx| {
+            if event.keystroke.key == "escape" {
+                cx.stop_propagation();
+                form.highlight(index, window, cx);
+            }
+        })
     }
 
     pub(super) fn render_kept_files(

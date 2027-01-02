@@ -1,6 +1,6 @@
 import { isKnownBlock, type QuestionAnswer, type QuestionAnswerItem, type SessionNote } from '@minicode/protocol';
 import type { FeedTurn } from './agentMessageTurns';
-import { isStickyDelivery, stickyNoteId } from './stickyDelivery';
+import { deliveredAnswers, isStickyDelivery } from './stickyDelivery';
 import type { UserMessageBlock } from './turns';
 
 type Answer = { prompt: string; selected?: readonly string[]; custom?: string; files?: readonly string[]; header?: string };
@@ -50,10 +50,7 @@ export function placeStickyAnswers(notes: readonly SessionNote[], turns: readonl
   const deliveries = new Map<string, string>();
   let earliest: number | undefined;
   const addDelivery = (block: UserMessageBlock | undefined, row: string) => {
-    for (const message of block?.agentMessages ?? []) {
-      const id = stickyNoteId(message);
-      if (id && !deliveries.has(id)) deliveries.set(id, row);
-    }
+    for (const id of block ? deliveredAnswers(block) : []) if (!deliveries.has(id)) deliveries.set(id, row);
   };
   for (const turn of turns) {
     if (turn.kind === 'user') {
@@ -67,11 +64,15 @@ export function placeStickyAnswers(notes: readonly SessionNote[], turns: readonl
     addDelivery(turn.user, turn.id);
     if (!turn.continuation && turn.user && isStickyDelivery(turn.user)) {
       const at = sentAt(turn.user);
-      if (at != null) timed.push({ id: turn.id, at, sticky: turn.user.agentMessages?.flatMap(message => stickyNoteId(message) ?? []) });
+      if (at != null) timed.push({ id: turn.id, at, sticky: deliveredAnswers(turn.user) });
     }
     for (const block of turn.blocks) {
       if (!isKnownBlock(block)) continue;
-      if (block.role === 'user') addDelivery(block, turn.id);
+      if (block.role === 'user') {
+        const sticky = deliveredAnswers(block), at = sentAt(block), id = questionPlace(block.id);
+        addDelivery(block, id);
+        if (sticky.length && at != null) timed.push({ id, at, sticky });
+      }
       if (block.role === 'system' && block.questionAnswer?.answeredAt != null && nativeAnswer(block.id, block.questionAnswer)) {
         timed.push({ id: questionPlace(block.id), at: block.questionAnswer.answeredAt });
       }

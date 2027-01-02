@@ -47,7 +47,8 @@ use minicode_protocol::automations::{
     Automation, AutomationRun, AutomationScheduleKind, AutomationTrigger, AutomationWorkspaceMode,
 };
 use minicode_protocol::session_notes::{
-    SessionNotesChangedTopic, SessionNotesDismiss, SessionNotesList, SessionNotesRespond,
+    SessionNotesChangedTopic, SessionNotesDismiss, SessionNotesList, SessionNotesPostpone,
+    SessionNotesRespond,
 };
 use minicode_protocol::sessions::{AgentModeSetting, AgentModel, RuntimeMode};
 use minicode_protocol::settings::FallbackModel;
@@ -400,6 +401,10 @@ impl Module for AgentsModule {
         api.method::<SessionNotesDismiss, _, _>(|m, ctx, params| async move {
             let app = ctx.owner(params.app.as_ref())?;
             m.service.dismiss_note(app, params.note_id).await
+        });
+        api.method::<SessionNotesPostpone, _, _>(|m, ctx, params| async move {
+            let app = ctx.owner(params.app.as_ref())?;
+            m.service.postpone_note(app, params.note_id).await
         });
         api.topic::<SessionNotesChangedTopic>(|m| {
             Arc::new(session_notes::SessionNotesHandler {

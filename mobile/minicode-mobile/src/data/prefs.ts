@@ -41,6 +41,7 @@ export type Prefs = {
   /** Settings › Notifications: what alerts this iPhone. */
   alerts: AlertToggles;
   orbStyle: OrbFamily;
+  questionView: 'one' | 'list';
 };
 export type PrefsState = { prefs: Prefs; error?: string };
 
@@ -50,7 +51,7 @@ export const NEW_SESSION_FALLBACK: NewSessionDefaults = { checkout: 'current' };
 export const DEFAULT_PREFS: Prefs = {
   groupAcrossMachines: true,
   homeView: 'projects', machines: [], appearance: DEFAULT_APPEARANCE, chatBackground: { kind: 'none', strength: 22 },
-  followUp: 'steer', undoSend: true, showHiddenFolders: false, newSession: NEW_SESSION_FALLBACK, agentBubble: 'top-left', device: { name: 'Minicode iPhone', updatedAt: 0 }, alerts: ALL_ALERTS, orbStyle: DEFAULT_ORB_FAMILY,
+  followUp: 'steer', undoSend: true, showHiddenFolders: false, newSession: NEW_SESSION_FALLBACK, agentBubble: 'top-left', device: { name: 'Minicode iPhone', updatedAt: 0 }, alerts: ALL_ALERTS, orbStyle: DEFAULT_ORB_FAMILY, questionView: 'one',
 };
 
 type Slot = 'a' | 'b';
@@ -112,6 +113,7 @@ function sanitize(raw: Record<string, unknown>): Prefs {
   }
   prefs.alerts = parseAlertToggles(raw.alerts);
   if ((ORB_FAMILIES as readonly unknown[]).includes(raw.orbStyle)) prefs.orbStyle = raw.orbStyle as OrbFamily;
+  if (raw.questionView === 'one' || raw.questionView === 'list') prefs.questionView = raw.questionView;
   return prefs;
 }
 

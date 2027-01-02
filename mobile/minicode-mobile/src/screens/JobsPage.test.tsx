@@ -1,6 +1,7 @@
 import 'expo';
 import '../app/runtime';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import type { HostDataSource } from '@minicode/host';
 import { host } from '@minicode/host';
 import { createManualScheduler, createMockHost } from '@minicode/host/mock';
@@ -61,6 +62,12 @@ test('Jobs page navigates to JobDetail and back, grows running log, routes via p
     status: 'running',
     commitSha: 'abcdef1234567890',
   });
+  const waiting = [2, 1].map(queuePosition => makeJob({
+    id: `job-waiting-${queuePosition}`,
+    title: `Waiting ${queuePosition}`,
+    status: 'queued',
+    queuePosition,
+  }));
   const endedRemote = makeJob({
     id: 'job-ended-1',
     seq: 3,
@@ -96,7 +103,7 @@ test('Jobs page navigates to JobDetail and back, grows running log, routes via p
     slots: 2,
     paused: false,
     running: [localRunning, remoteRunning],
-    queued: [],
+    queued: waiting,
     recent: [endedRemote],
     otherAppsRunning: 0,
     otherAppsQueued: 0,
@@ -201,18 +208,33 @@ test('Jobs page navigates to JobDetail and back, grows running log, routes via p
   await settle(scheduler);
 
   await act(async () => {
-    navigationRef.navigate('Jobs', { machine: MOCK_MACHINE });
+    navigationRef.navigate('Machine', { machineId: MOCK_MACHINE });
   });
+  await settle(scheduler);
+  for (const text of ['Slots', '1/2 slots · 2 queued', 'Battery', '84% charging', 'Second Mac', '1/3 slots']) {
+    expect(screen.getByText(text)).toBeOnTheScreen();
+  }
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Jobs' }));
   await settle(scheduler);
 
   expect(screen.getByRole('header', { name: 'Jobs' })).toBeOnTheScreen();
-  expect(screen.getByText('1/2 slots')).toBeOnTheScreen();
-  expect(screen.getByText('Second Mac')).toBeOnTheScreen();
-  expect(screen.getByText('1/3 slots')).toBeOnTheScreen();
+  expect(screen.queryByText('Slots')).toBeNull();
+  expect(screen.queryByText('Battery')).toBeNull();
+  const rows = screen.getAllByRole('button', { name: /, (Running|Waiting #\d|Passed)$/ });
+  expect(rows.map(row => row.props.accessibilityLabel)).toEqual([
+    'Local build, Running',
+    'Remote ios build, Second Mac, Running',
+    'Waiting 1, Waiting #1',
+    'Waiting 2, Waiting #2',
+    'Finished test run, Second Mac, Passed',
+  ]);
+  expect(rows.map(row => StyleSheet.flatten(row.props.style).marginTop)).toEqual([2, 2, 16, 2, 16]);
+  expect(screen.getByText('#1')).toBeOnTheScreen();
   expect(screen.getByText(/Discarding · waiting for Second Mac/)).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: /Discard changes/ })).toBeNull();
 
-  await fireEvent.press(screen.getByRole('button', { name: 'Finished test run' }));
+  await fireEvent.press(screen.getByRole('button', { name: /^Finished test run,/ }));
   await act(async () => {
     await Promise.resolve();
   });
@@ -223,7 +245,7 @@ test('Jobs page navigates to JobDetail and back, grows running log, routes via p
   });
   expect(screen.getByRole('header', { name: 'Jobs' })).toBeOnTheScreen();
 
-  await fireEvent.press(screen.getByRole('button', { name: 'Remote ios build' }));
+  await fireEvent.press(screen.getByRole('button', { name: /^Remote ios build,/ }));
   await act(async () => {
     await Promise.resolve();
   });
@@ -329,7 +351,7 @@ test('JobDetail shows notStarted/lost outcome reason and fileWarnings even with 
   });
   await settle(scheduler);
 
-  await fireEvent.press(screen.getByRole('button', { name: 'Blocked upload' }));
+  await fireEvent.press(screen.getByRole('button', { name: /^Blocked upload,/ }));
   await act(async () => {
     await Promise.resolve();
   });
@@ -395,7 +417,7 @@ test('JobDetail shows the output of a local job and says when a finished one cap
       navigationRef.navigate('Jobs', { machine: MOCK_MACHINE });
     });
     await settle(scheduler);
-    await fireEvent.press(screen.getByRole('button', { name: title }));
+    await fireEvent.press(screen.getByRole('button', { name: `${title}, Passed` }));
     await act(async () => {
       await Promise.resolve();
     });

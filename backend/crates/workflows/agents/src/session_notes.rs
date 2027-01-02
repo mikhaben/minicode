@@ -127,6 +127,15 @@ fn response_message(note: &SessionNote, text: &str, paths: &str) -> String {
     }
 }
 
+fn postponed_message(note: &SessionNote) -> String {
+    format!(
+        "Async ask {} postponed: the user will answer later. Keep going without it.\n\n\
+         You asked: {}",
+        note.id,
+        quote(&note.text)
+    )
+}
+
 fn answer_text(note: &SessionNote, picks: &[String], words: &str) -> Result<String, BackendError> {
     let offered = note.choices.as_deref().unwrap_or_default();
     let mut kept: Vec<&str> = Vec::with_capacity(picks.len());
@@ -257,7 +266,7 @@ impl AgentService {
                         format!("Sticky note {id} isn't one of this session's; sticky list --all shows them"),
                     )));
                 };
-                if note.state != SessionNoteState::Open {
+                if !note.state.waits() {
                     return Ok(Err(AgentFailure::new(
                         AgentErrorCode::StaleRequest,
                         format!(
@@ -365,7 +374,7 @@ impl AgentService {
                         return Ok(Err(wrong_action("This response needs text.")));
                     }
                     let response = Some(response.as_str());
-                    if note.state != SessionNoteState::Open {
+                    if !note.state.waits() {
                         let repeated = note.state == SessionNoteState::Answered
                             && note.resolved_by == Some(SessionNoteResolver::User)
                             && note.response.as_deref() == response;
@@ -423,7 +432,7 @@ impl AgentService {
                 };
                 match note.state {
                     SessionNoteState::Dismissed => return Ok(Ok(NoteOutcome::Unchanged(note))),
-                    SessionNoteState::Open => {}
+                    state if state.waits() => {}
                     _ => return Ok(Err(already_resolved(&note))),
                 }
                 store.resolve_session_note(
@@ -443,6 +452,47 @@ impl AgentService {
             NoteOutcome::Unchanged(note) => note,
             NoteOutcome::Changed(changed) => self.notes_changed(changed),
         })
+    }
+
+    pub(crate) async fn postpone_note(
+        &self,
+        app: AppId,
+        id: String,
+    ) -> Result<SessionNote, BackendError> {
+        let outcome = self
+            .sessions
+            .store()
+            .write(move |tx| {
+                let mut store = AgentStore::new(tx);
+                let Some(note) = store.session_note(&id, app)? else {
+                    return Ok(Err(note_not_found()));
+                };
+                match note.state {
+                    SessionNoteState::Postponed => return Ok(Ok(NoteOutcome::Unchanged(note))),
+                    SessionNoteState::Open => {}
+                    _ => return Ok(Err(already_resolved(&note))),
+                }
+                store.postpone_session_note(&id)?;
+                store.enqueue_note_postponed(
+                    &note.session_id,
+                    &note.id,
+                    postponed_message(&note),
+                )?;
+                Ok(store
+                    .changed_note(&id, app)?
+                    .ok_or_else(note_not_found)
+                    .map(NoteOutcome::Changed))
+            })
+            .await
+            .map_err(stored)??;
+        match outcome {
+            NoteOutcome::Unchanged(note) => Ok(note),
+            NoteOutcome::Changed(changed) => {
+                let note = self.notes_changed(changed);
+                self.sessions.reports_ready().await;
+                Ok(note)
+            }
+        }
     }
 
     fn notes_changed(&self, changed: ChangedNote) -> SessionNote {

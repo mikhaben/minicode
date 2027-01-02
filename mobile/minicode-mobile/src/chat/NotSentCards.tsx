@@ -14,6 +14,7 @@ import { Icon } from '../ui/Icon';
 import { sentUploads } from './attachments/useUploads';
 import { makeCardStyles } from './cardStyles';
 import { useChat } from './chatContext';
+import { FEED_GAP } from './feedSpace';
 
 function refusedOf(state: LoadState<HostSession>): SendingMessage[] {
   const value = retained(state);
@@ -42,7 +43,7 @@ function NotSentCard({ message }: { message: SendingMessage }) {
     const value = retained(sessionState(chat.machineKey, chat.sessionId));
     void client.undoSending(chat.machineKey, chat.sessionId, message.id, edit ? { text: message.text, attachments: sentUploads(message.attachments ?? []) } : undefined, value && firstMessageOf(value, message));
   }
-  return <View accessibilityLabel="Not sent" style={[styles.card, { backgroundColor: `${theme.failed}0f`, borderColor: `${theme.failed}38` }]}>
+  return <View accessibilityLabel="Not sent" style={[styles.card, { backgroundColor: `${theme.failed}0f`, borderColor: `${theme.failed}38`, marginBottom: FEED_GAP.related }]}>
     <View style={styles.header}><Icon name="alert" size={17} color={theme.failed} /><Text style={styles.title}>Not sent</Text></View>
     <Text selectable style={styles.text}>{message.refused!.message}</Text>
     <View style={styles.buttons}>

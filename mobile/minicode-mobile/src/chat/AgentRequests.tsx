@@ -1,16 +1,12 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { chainLabel, pinAnswer, pinQuestion, projectTitle, sessionDisplayTitle, sessionPinGroups, type HarnessId, type SessionRow } from '@minicode/core';
-import type { QuestionReply, SessionNote } from '@minicode/protocol';
+import { chainLabel, projectTitle, sessionDisplayTitle, type HarnessId, type SessionRow } from '@minicode/core';
 import type { ThemeTokens } from '@minicode/theme';
 import { useClient } from '../app/ClientContext';
 import { retained } from '../app/types';
 import { useAgentMembers } from '../data/agents';
 import { useIndexValue, useSessionIndex } from '../data/sessionIndex';
-import { useMachineOpen, type MachineKey } from '../data/machines';
-import { draftKey, operationKey } from '../data/commands';
-import { dismissPin, respondPin } from '../features/pins/actions';
-import { usePinsFeed, type PinsState } from '../features/pins/feed';
+import type { MachineKey } from '../data/machines';
 import { followSession, sessionState, subscribeSession, useSessionSelector, type SessionState } from '../data/sessionStore';
 import { font } from '../theme/type';
 import { useStyles } from '../theme/ThemeProvider';
@@ -18,7 +14,7 @@ import { Mascot } from '../ui/Mascot';
 import { ProjectMark } from '../ui/ProjectMark';
 import { useChat } from './chatContext';
 import { OperationView } from './OperationView';
-import { QuestionCard, RequestCard, requestKey } from './RequestCard';
+import { RequestCard, requestKey } from './RequestCard';
 import { waitingRequests } from './requestState';
 import type { TurnRequest } from './turns';
 
@@ -52,36 +48,6 @@ function AskerCards({ machineKey, row, label, project }: { machineKey: MachineKe
   return <>{requests.map(request => <RequestCard key={request.kind === 'approval' ? request.requestId : request.question.requestId} request={request} sessionId={row.id}
     from={<From row={row} label={label} {...(project ? { project } : {})} />} />)}</>;
 }
-
-const notesOf = (state: PinsState) => state.notes;
-
-function AskerPins({ machineKey, row, label }: { machineKey: MachineKey; row: SessionRow; label: string }) {
-  const notes = usePinsFeed(machineKey, row.id, notesOf);
-  const open = useMemo(() => sessionPinGroups(notes).open, [notes]);
-  return <>{open.map(note => <AskedPin key={note.id} machineKey={machineKey} row={row} label={label} note={note} />)}</>;
-}
-
-const AskedPin = memo(function AskedPin({ machineKey, row, label, note }: { machineKey: MachineKey; row: SessionRow; label: string; note: SessionNote }) {
-  const chat = useChat();
-  const online = useMachineOpen(machineKey);
-  const question = useMemo(() => pinQuestion(note), [note]);
-  const [sent, setSent] = useState<'sending' | 'accepted'>();
-  const sending = useRef(false);
-  const reply = (answer: QuestionReply) => {
-    if (sending.current) return;
-    const target = { machineKey, sessionId: row.id };
-    const response = answer.kind === 'answered' ? pinAnswer(note, answer) : undefined;
-    if (!response && answer.kind !== 'skipped') return;
-    sending.current = true;
-    setSent('sending');
-    void (response ? respondPin(target, response) : dismissPin(target, note.id)).then(done => {
-      sending.current = done;
-      setSent(done ? 'accepted' : undefined);
-    });
-  };
-  return <QuestionCard question={question} operation={operationKey(machineKey, `pin:${note.id}`)} disabled={!online || sent !== undefined} accepted={sent === 'accepted'}
-    answering={sent === undefined} answerKey={draftKey(machineKey, { sessionId: chat.sessionId })} onReply={reply} from={<From row={row} label={label} />} machineKey={machineKey} sessionId={row.id} />;
-});
 
 /** The keys of the requests the waiting sessions show cards for, read from the store. */
 function shownKeys(machineKey: MachineKey, ids: readonly string[]): string {
@@ -132,11 +98,9 @@ export function AgentRequests({ rootId, extra = NO_EXTRA }: { rootId: string; ex
     return { label: project ? `${projectTitle(project)} · ${title}` : title, ...(project ? { project: { cwd: project.cwd, machine: machineKey } } : {}) };
   };
   const waitingRows = members.filter(row => row.needsInput);
-  const askingRows = agents.filter(row => row.openAsk != null);
   if (!members.length) return null;
-  return <View style={[styles.cards, waitingRows.length + askingRows.length > 0 && styles.end]}>
+  return <View style={[styles.cards, waitingRows.length > 0 && styles.end]}>
     {waitingRows.map(row => <AskerCards key={row.id} machineKey={machineKey} row={row} {...labelOf(row)} />)}
-    {askingRows.map(row => <AskerPins key={row.id} machineKey={machineKey} row={row} {...labelOf(row)} />)}
     <AgentRecovery machineKey={machineKey} members={members.map(row => row.id)} waiting={waitingRows.map(row => row.id).join('\n')} />
   </View>;
 }

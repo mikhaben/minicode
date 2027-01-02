@@ -18938,14 +18938,23 @@
       "type": "string"
     },
     "SessionNoteState": {
-      "enum": [
-        "open",
-        "answered",
-        "dismissed",
-        "resolved",
-        "unknown"
-      ],
-      "type": "string"
+      "oneOf": [
+        {
+          "enum": [
+            "open",
+            "answered",
+            "dismissed",
+            "resolved",
+            "unknown"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "postponed",
+          "description": "The user will answer later; the question still takes an answer.",
+          "type": "string"
+        }
+      ]
     },
     "SessionNotesParams": {
       "properties": {
@@ -29211,6 +29220,19 @@
       },
       "result": {
         "$ref": "#/$defs/SessionNotesView"
+      }
+    },
+    "sessionNotes.postpone": {
+      "attrs": {
+        "command": false,
+        "remote": true,
+        "webview": true
+      },
+      "params": {
+        "$ref": "#/$defs/SessionNoteIdParams"
+      },
+      "result": {
+        "$ref": "#/$defs/SessionNote"
       }
     },
     "sessionNotes.respond": {

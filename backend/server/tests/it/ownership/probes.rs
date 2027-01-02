@@ -232,6 +232,7 @@ fn params(method: &str, ids: &Ids) -> Value {
             json!({ "noteId": ids.session_note, "action": "answer", "text": "yes" })
         }
         "sessionNotes.dismiss" => json!({ "noteId": ids.session_note }),
+        "sessionNotes.postpone" => json!({ "noteId": ids.session_note }),
         "notifications.open" => json!({ "id": ids.notification }),
         "notifications.claim" | "notifications.consumeOpen" => {
             json!({ "ids": [ids.notification] })

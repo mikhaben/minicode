@@ -13,6 +13,7 @@ import { selectableMessage } from './MessageText';
 import { MessageBubble } from './MessageBubble';
 import { SignatureLine } from './SignatureLine';
 import { AgentReportContext } from './AgentRows';
+import { FEED_GAP } from './feedSpace';
 
 /** The 13 pt mascot in the approved mobile feed's sender pill (.pill .mascot). */
 const SENDER_MASCOT = 13;
@@ -54,8 +55,8 @@ export function ReportBody({ message }: { message: AgentMessage }) {
 }
 
 const makeStyles = (theme: ThemeTokens) => StyleSheet.create({
-  list: { alignSelf: 'flex-start', maxWidth: '100%', alignItems: 'flex-start', gap: 6 },
-  report: { alignItems: 'flex-start', gap: 6, maxWidth: '100%' },
+  list: { alignSelf: 'flex-start', maxWidth: '100%', alignItems: 'flex-start', gap: FEED_GAP.related },
+  report: { alignItems: 'flex-start', gap: FEED_GAP.label, maxWidth: '100%' },
   tag: { color: theme.textTertiary, fontSize: font.meta },
   failed: { color: theme.failed },
 });

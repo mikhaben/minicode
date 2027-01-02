@@ -1,4 +1,4 @@
-import { useCallback, useSyncExternalStore } from 'react';
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import { host, HostError, type Subscription } from '@minicode/host';
 import { listSessionPins } from '@minicode/core';
 import type { SessionNote, SessionNotesView } from '@minicode/protocol';
@@ -98,6 +98,34 @@ function subscribe(machineKey: MachineKey, sessionId: string, listener: () => vo
 export function usePinsFeed<T>(machineKey: MachineKey, sessionId: string, select: (state: PinsState) => T): T {
   const listen = useCallback((listener: () => void) => subscribe(machineKey, sessionId, listener), [machineKey, sessionId]);
   const read = useCallback(() => select(feeds.get(keyOf(machineKey, sessionId))?.state ?? EMPTY), [machineKey, sessionId, select]);
+  return useSyncExternalStore(listen, read);
+}
+
+const NO_NOTES: readonly SessionNote[] = [];
+
+function askedNotes(machineKey: MachineKey, joined: string) {
+  const ids = joined ? joined.split('\n') : [];
+  let parts: readonly (readonly SessionNote[])[] = [];
+  let notes = NO_NOTES;
+  return {
+    listen: (listener: () => void) => {
+      const stops = ids.map(id => subscribe(machineKey, id, listener));
+      return () => { for (const stop of stops) stop(); };
+    },
+    read: () => {
+      const next = ids.map(id => feeds.get(keyOf(machineKey, id))?.state.notes ?? NO_NOTES);
+      if (next.some((part, index) => part !== parts[index])) {
+        parts = next;
+        notes = next.flat();
+      }
+      return notes;
+    },
+  };
+}
+
+export function useAskedNotes(machineKey: MachineKey, sessionIds: readonly string[]): readonly SessionNote[] {
+  const joined = sessionIds.join('\n');
+  const { listen, read } = useMemo(() => askedNotes(machineKey, joined), [machineKey, joined]);
   return useSyncExternalStore(listen, read);
 }
 

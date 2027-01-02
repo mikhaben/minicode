@@ -282,7 +282,7 @@ fn async_question_actions_limits_errors_and_resolved_history_in_feed(
     settle(opened.cx);
     assert_eq!(
         calls.borrow().last(),
-        Some(&PinCall::Dismiss {
+        Some(&PinCall::Postpone {
             note_id: "q-choice".into()
         })
     );
@@ -441,28 +441,25 @@ fn mixed_sync_and_async_questions_collapse_independently_and_keep_composer_visib
         "waiting requests stay behind the shown one"
     );
     click(opened.cx, crate::question_form::QUESTION_QUEUE_NEXT);
-    let q1_expanded = opened
-        .cx
-        .debug_bounds("question-card-sticky-note:q1")
-        .expect("async q1 card expanded");
-
-    click(opened.cx, "question-collapse-sticky-note:q1");
-    settle(opened.cx);
-
-    let q1_compact = opened
-        .cx
-        .debug_bounds("question-card-sticky-note:q1")
-        .expect("async q1 compact row");
     assert!(
-        q1_compact.size.height < q1_expanded.size.height * 0.5 && q1_compact.size.height <= px(40.),
-        "collapsed async question shrinks to 1 compact row: {q1_compact:?} vs {q1_expanded:?}"
+        opened
+            .cx
+            .debug_bounds("question-collapse-sticky-note:q1")
+            .is_none(),
+        "an async question folds only through Later"
     );
     click(opened.cx, crate::question_form::QUESTION_QUEUE_PREVIOUS);
-    let native_after = opened
+    click(opened.cx, "question-collapse-native-q1");
+    settle(opened.cx);
+    let native_compact = opened
         .cx
         .debug_bounds("question-card-native-q1")
-        .expect("native question stays expanded independently");
-    assert_eq!(native_after.size.height, native_expanded.size.height);
+        .expect("native compact row");
+    assert!(
+        native_compact.size.height < native_expanded.size.height * 0.5
+            && native_compact.size.height <= px(40.),
+        "a collapsed blocking question shrinks to 1 compact row: {native_compact:?}"
+    );
     click(opened.cx, crate::question_form::QUESTION_QUEUE_NEXT);
     click(opened.cx, crate::question_form::QUESTION_QUEUE_NEXT);
     assert!(
@@ -479,10 +476,7 @@ fn mixed_sync_and_async_questions_collapse_independently_and_keep_composer_visib
             .is_none(),
         "the next arrow hides on the last request"
     );
-
     click(opened.cx, crate::question_form::QUESTION_QUEUE_PREVIOUS);
-    click(opened.cx, "question-collapse-sticky-note:q1");
-    settle(opened.cx);
 
     opened.cx.simulate_resize(gpui::size(px(520.), px(440.)));
     opened.cx.update(|window, cx| window.bounds_changed(cx));
@@ -600,6 +594,8 @@ fn waiting_requests_show_one_card_with_a_counter_and_the_next_takes_over_when_on
 mod agent_asks;
 #[path = "feed_questions_edge.rs"]
 mod edge;
+#[path = "postponed.rs"]
+mod postponed;
 
 #[cfg(target_os = "macos")]
 #[test]

@@ -5,7 +5,7 @@ import { useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { AccessibilityInfo, AppState, Dimensions, StyleSheet, type LayoutRectangle } from 'react-native';
 import type { HostDataSource, SubscriptionHandlers, TopicParams } from '@minicode/host';
 import { createManualScheduler, createMockHost } from '@minicode/host/mock';
-import type { HostSessionSummary } from '@minicode/protocol';
+import type { Block, HostSessionSummary, Job, JobsActiveState } from '@minicode/protocol';
 import { DEFAULT_APPEARANCE, deriveTheme } from '@minicode/theme';
 import { disposeMachineData } from '../data/sourceData';
 import { ChatHarness, DEMO } from '../testing/chat';
@@ -23,7 +23,7 @@ function Probe() {
   const composer = useSharedValue(0);
   const row = useSharedValue<LayoutRectangle | null>(null);
   useEffect(() => { published = row; });
-  return <AgentBubble machineKey={DEMO} sessionId="agent-parent" composerHeight={composer} keyboardOffset={0} bubbleRow={row} onAgents={() => {}} onJobs={() => {}} onObjectives={() => {}} onPrompts={() => {}} onPinned={() => {}} />;
+  return <AgentBubble machineKey={DEMO} sessionId="agent-parent" composerHeight={composer} keyboardOffset={0} bubbleRow={row} onAgents={() => {}} onJobs={() => {}} onObjectives={() => {}} onPrompts={() => {}} onTasks={() => {}} onQuestions={() => {}} />;
 }
 
 const CHAT_SCREEN = { isFocused: () => true, addListener: () => () => {} } as unknown as ContextType<typeof NavigationContext>;
@@ -182,7 +182,7 @@ test('a chat without bubbles keeps the banner overlay at the same fixed top Y', 
   function Bare() {
     const composer = useSharedValue(0);
     const row = useSharedValue<LayoutRectangle | null>(null);
-    return <AgentBubble machineKey={DEMO} sessionId="no-such-session" composerHeight={composer} keyboardOffset={0} bubbleRow={row} onAgents={() => {}} onJobs={() => {}} onObjectives={() => {}} onPrompts={() => {}} onPinned={() => {}} />;
+    return <AgentBubble machineKey={DEMO} sessionId="no-such-session" composerHeight={composer} keyboardOffset={0} bubbleRow={row} onAgents={() => {}} onJobs={() => {}} onObjectives={() => {}} onPrompts={() => {}} onTasks={() => {}} onQuestions={() => {}} />;
   }
   await render(<ChatHarness sessionId="no-such-session" projectId="project-atlas"><NavigationContext.Provider value={CHAT_SCREEN}><Bare /><Resyncing /></NavigationContext.Provider><ConnectionBannerOverlay /></ChatHarness>);
   await settle(scheduler);
@@ -205,10 +205,45 @@ test('a chat that draws no bubbles publishes no row, so Clear never steps aside 
     const composer = useSharedValue(0);
     const row = useSharedValue<LayoutRectangle | null>({ x: 0, y: 0, width: 1, height: 1 });
     useEffect(() => { published = row; });
-    return <AgentBubble machineKey={DEMO} sessionId="no-such-session" composerHeight={composer} keyboardOffset={0} bubbleRow={row} onAgents={() => {}} onJobs={() => {}} onObjectives={() => {}} onPrompts={() => {}} onPinned={() => {}} />;
+    return <AgentBubble machineKey={DEMO} sessionId="no-such-session" composerHeight={composer} keyboardOffset={0} bubbleRow={row} onAgents={() => {}} onJobs={() => {}} onObjectives={() => {}} onPrompts={() => {}} onTasks={() => {}} onQuestions={() => {}} />;
   }
   await render(<ChatHarness sessionId="no-such-session" projectId="project-atlas"><NavigationContext.Provider value={CHAT_SCREEN}><Bare /></NavigationContext.Provider></ChatHarness>);
   await settle(scheduler);
   expect(screen.queryByTestId('agent-bubble')).toBeNull();
   expect(published.get()).toBeNull();
+});
+
+test.each(['top-left', 'top-right'] as const)('every bubble keeps its place from left to right: %s', async anchor => {
+  updatePrefs({ agentBubble: anchor });
+  const scheduler = createManualScheduler();
+  const source = createMockHost({ scenario: 'agents', scheduler });
+  const job: Job = { id: 'job-gate', seq: 1, role: 'local', app: 'minicode', cwd: '/work/atlas', title: 'Full gate', sessionId: 'agent-parent', status: 'running', createdAt: 1, updatedAt: 1 };
+  const jobs: JobsActiveState = { slots: 2, paused: false, running: [job], queued: [], recent: [], otherAppsRunning: 0, otherAppsQueued: 0, updateReserved: false, acceptRemote: false, battery: { kind: 'none' }, remoteMachines: [] };
+  const blocks: Block[] = [
+    { id: 'u1', role: 'user', text: 'First' }, { id: 'u2', role: 'user', text: 'Second' },
+    { id: 'k1', role: 'tasks', text: 'Plan', items: [{ text: 'Step', status: 'in_progress' }] },
+  ];
+  const still = { close() {}, restart() {}, input() {} };
+  serveDemo(Object.assign(Object.create(source) as HostDataSource, {
+    subscribe: ((topic, params, handlers, options) => {
+      if (topic === 'jobs.active') {
+        queueMicrotask(() => (handlers as SubscriptionHandlers<'jobs.active'>).snapshot(jobs, '1'));
+        return still;
+      }
+      if (topic === 'sessionNotes.changed') {
+        queueMicrotask(() => (handlers as SubscriptionHandlers<'sessionNotes.changed'>).snapshot({ sessionId: 'agent-parent', notes: [{ id: 'q1', sessionId: 'agent-parent', kind: 'question', text: 'Ship it?', state: 'open', createdAt: 1 }] }, '1'));
+        return still;
+      }
+      if (topic !== 'session') return source.subscribe(topic, params, handlers, options);
+      const session = handlers as SubscriptionHandlers<'session'>;
+      return source.subscribe('session', params as TopicParams<'session'>, { ...session, snapshot: (sync, cursor) => session.snapshot(sync.kind === 'snapshot'
+        ? { ...sync, value: { ...sync.value, objectives: [{ id: 'o1', text: 'Goal', createdAt: 1, updatedAt: 1 }], session: { ...sync.value.session, blocks } } } : sync, cursor) }, options);
+    }) as HostDataSource['subscribe'],
+  }));
+  await render(<ChatHarness sessionId="agent-parent" projectId="project-atlas"><NavigationContext.Provider value={CHAT_SCREEN}><Probe /></NavigationContext.Provider></ChatHarness>);
+  await settle(scheduler);
+  const row = screen.getByTestId('agent-bubbles');
+  expect(StyleSheet.flatten(row.props.style).flexDirection).toBe('row');
+  expect(within(row).getAllByTestId(/^(question|task|job|agent|objective|prompt)-bubble$/).map(bubble => bubble.props.testID))
+    .toEqual(['question-bubble', 'task-bubble', 'job-bubble', 'agent-bubble', 'objective-bubble', 'prompt-bubble']);
 });
