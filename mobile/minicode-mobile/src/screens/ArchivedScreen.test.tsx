@@ -64,17 +64,19 @@ async function openArchived(world: Setup) {
 const rowNames = () => screen.getAllByRole('button').map(node => node.props.accessibilityLabel as string).filter(name => /^Review|^claude|^Polish|^Renamed|^Held/.test(name));
 
 // Most tests replace a sheet with one that answers at once; the Unarchive test drives the real session menu.
-const original = { menu: SHEETS['session-menu'].component, rename: SHEETS.rename.component, remove: SHEETS['delete-confirm'].component, projects: SHEETS.projects.component };
-afterEach(() => {
-  SHEETS['session-menu'].component = original.menu; SHEETS.rename.component = original.rename; SHEETS['delete-confirm'].component = original.remove; SHEETS.projects.component = original.projects;
-});
+const sheets: Record<string, { readonly component: unknown }> = SHEETS;
+const replaced: jest.SpyInstance[] = [];
+function replace<K extends SheetKind>(kind: K, component: (typeof SHEETS)[K]['component']) {
+  replaced.push(jest.spyOn(sheets[kind], 'component', 'get').mockReturnValue(component));
+}
+afterEach(() => { for (const sheet of replaced.splice(0)) sheet.mockRestore(); });
 function answers<K extends SheetKind>(value: SheetResult<K> | undefined) {
   return function Answer({ resolve }: SheetContentProps<K>) {
     useEffect(() => { if (value === undefined) closeSheet(); else resolve(value); });
     return null;
   };
 }
-const menu = (action: SessionMenuAction | undefined) => { SHEETS['session-menu'].component = answers<'session-menu'>(action); };
+const menu = (action: SessionMenuAction | undefined) => { replace('session-menu', answers<'session-menu'>(action)); };
 
 test('a cached index while connecting cannot stand in for an archive page; loaded rows survive offline', async () => {
   const world = await setup();
@@ -218,7 +220,7 @@ test('an archived child under a live parent is listed and its Unarchive works; a
 test('Rename saves the harness-prefixed title', async () => {
   const { world, minicode } = await archivedPair();
   menu('rename');
-  SHEETS.rename.component = answers<'rename'>('Renamed idea');
+  replace('rename', answers<'rename'>('Renamed idea'));
   await render(<App />);
   await openArchived(world);
   await afterGesture(world, () => fireEvent(screen.getAllByRole('button').find(node => /Held first/.test(node.props.accessibilityLabel))!, 'longPress'));
@@ -230,14 +232,14 @@ test('Rename saves the harness-prefixed title', async () => {
 test.each([false, undefined])('Delete asks first and a %s confirmation keeps the session', async cancelled => {
   const { world, atlas } = await archivedPair();
   menu('delete');
-  SHEETS['delete-confirm'].component = answers<'delete-confirm'>(cancelled);
+  replace('delete-confirm', answers<'delete-confirm'>(cancelled));
   await render(<App />);
   await openArchived(world);
   const row = () => screen.getAllByRole('button').find(node => /Held second/.test(node.props.accessibilityLabel))!;
   await afterGesture(world, () => fireEvent.press(within(row()).getByRole('button', { name: 'Delete' })));
   expect(world.calls.some(call => call.method === 'sessions.delete')).toBe(false);
   expect(rowNames()).toHaveLength(2);
-  SHEETS['delete-confirm'].component = answers<'delete-confirm'>(true);
+  replace('delete-confirm', answers<'delete-confirm'>(true));
   await afterGesture(world, () => fireEvent(row(), 'longPress'));
   expect(world.calls.filter(call => call.method === 'sessions.delete').map(call => call.params)).toEqual([{ projectId: 'project-atlas', sessionId: atlas }]);
   expect(rowNames()).toHaveLength(1);
