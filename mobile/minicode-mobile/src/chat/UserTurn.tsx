@@ -12,6 +12,7 @@ import { HostDraftActions } from './HostDraftActions';
 import type { UserTurnView } from './turns';
 import { AgentReportContext } from './AgentRows';
 import { FeedDivider } from './FeedDivider';
+import { FEED_GAP } from './feedSpace';
 import { AgentTalk } from './AgentTalk';
 import { AgentSenderLine } from './AgentSenderLine';
 import { AgentReports } from './AgentReport';
@@ -44,10 +45,10 @@ export const UserTurn = memo(function UserTurn({ turn, editable }: { turn: FeedU
     {block.handoff && <Handoff handoff={block.handoff} />}
     {reports && reports.length > 0 && <AgentReports messages={reports} />}
     <View testID="user-turn-column" style={[styles.turn, incoming ? styles.agentTurn : { maxWidth: userBubbleWidth(block.text) }]}>
-    {envelope ? block.agentMessages!.filter(message => !isAgentReport(message)).map((message, index) => <View key={message.deliveryId ?? index} style={styles.message}>
+    {envelope ? <View style={styles.messages}>{block.agentMessages!.filter(message => !isAgentReport(message)).map((message, index) => <View key={message.deliveryId ?? index} style={styles.message}>
       <AgentSenderLine machineKey={chat.machineKey} from={message.from} to={message.to} automation={message.automation} />
       <UserBubble machineKey={chat.machineKey} block={index === 0 ? block : { text: message.body }} text={message.body} incoming />
-    </View>) : <UserBubble machineKey={chat.machineKey} block={block} pending={!!turn.local} />}
+    </View>)}</View> : <UserBubble machineKey={chat.machineKey} block={block} pending={!!turn.local} />}
     {(steered || edit) && <View style={styles.after}>
       {steered && <Text style={styles.tag}>Steered</Text>}
       {edit && <Pressable accessibilityRole="button" accessibilityLabel="Edit and resend" hitSlop={8} onPress={() => chat.editLast(block.text)} style={({ pressed }) => pressed && styles.pressed}>
@@ -60,11 +61,12 @@ export const UserTurn = memo(function UserTurn({ turn, editable }: { turn: FeedU
 });
 
 const makeStyles = (theme: ThemeTokens) => StyleSheet.create({
-  group: { gap: 6 },
-  message: { maxWidth: '100%', alignItems: 'flex-start', gap: 6 },
-  turn: { alignSelf: 'flex-end', alignItems: 'flex-end', gap: 6 },
+  group: { gap: FEED_GAP.related },
+  messages: { maxWidth: '100%', alignItems: 'flex-start', gap: FEED_GAP.related },
+  message: { maxWidth: '100%', alignItems: 'flex-start', gap: FEED_GAP.label },
+  turn: { alignSelf: 'flex-end', alignItems: 'flex-end', gap: FEED_GAP.label },
   after: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   pressed: { opacity: OPACITY.pressed },
-  agentTurn: { alignSelf: 'flex-start', maxWidth: '86%', alignItems: 'flex-start', gap: 6 },
+  agentTurn: { alignSelf: 'flex-start', maxWidth: '86%', alignItems: 'flex-start' },
   tag: { flexShrink: 1, color: theme.textTertiary, fontSize: font.meta },
 });

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useState, type ComponentType } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import { WRITTEN_ANSWER_MAX_CHARS, writtenAnswerLength } from '@minicode/core';
 import { OPACITY, type ThemeTokens } from '@minicode/theme';
 import type { Attachment } from '@minicode/protocol';
@@ -20,7 +20,7 @@ export const questionAnswerDraftKey = (machineKey: MachineKey, sessionId: string
 /** The field's tallest text before it scrolls: about seven lines, the queued edit's 240 less its frame. */
 const FIELD_MAX_HEIGHT = 160;
 
-const open: OpenSheet = (kind, props) => openSheetUntilClosed(kind, props);
+const openAlone: OpenSheet = (kind, props) => openSheetUntilClosed(kind, props);
 
 /**
  * A question page's written answer files: they upload under the page's own draft through the
@@ -44,9 +44,10 @@ export function useQuestionUploads({ machineKey, sessionId, requestId, questionI
  * that grows to `FIELD_MAX_HEIGHT` and then scrolls, the composer's Attach with Camera, Photos,
  * Files and Skills, and the files as tiles. The daemon's 10,000-character limit shows once passed.
  */
-export function OtherAnswer({ prompt, text, onText, uploads, draft, machineKey, sessionId, autoFocus, disabled }: {
-  prompt: string; text: string; onText: (text: string) => void; uploads: Uploads; draft: string;
+export function OtherAnswer({ label, text, onText, uploads, draft, machineKey, sessionId, autoFocus, disabled, input: Input = KeyboardInput, maxChars = WRITTEN_ANSWER_MAX_CHARS, open = openAlone, style }: {
+  label: string; text: string; onText: (text: string) => void; uploads: Uploads; draft: string;
   machineKey: MachineKey; sessionId: string; autoFocus: boolean; disabled: boolean;
+  input?: ComponentType<TextInputProps>; maxChars?: number; open?: OpenSheet; style?: StyleProp<ViewStyle>;
 }) {
   const styles = useStyles(makeStyles);
   const theme = useTheme();
@@ -54,9 +55,9 @@ export function OtherAnswer({ prompt, text, onText, uploads, draft, machineKey, 
   const insert = useCallback((word: string) => onText(`${text}${text && !/\s$/.test(text) ? ' ' : ''}${word} `), [text, onText]);
   const attach = useAttach({ draft, machineKey, catalog: { sessionId }, mcp: undefined, uploads, open, insert, queuedEdit: true });
   const length = writtenAnswerLength(text);
-  return <View testID="question-other-field" style={styles.field}>
+  return <View testID="question-other-field" style={[styles.field, style]}>
     <AnswerTiles items={uploads.items} onRemove={disabled ? undefined : uploads.remove} onRetry={uploads.retry} />
-    <KeyboardInput accessibilityLabel={`Other answer: ${prompt}`} multiline autoFocus={autoFocus} editable={!disabled} value={text} onChangeText={onText}
+    <Input accessibilityLabel={label} selectionColor={theme.accent} multiline autoFocus={autoFocus} editable={!disabled} value={text} onChangeText={onText}
       placeholder="Type your answer" placeholderTextColor={theme.textTertiary} style={styles.input} />
     <View style={styles.foot}>
       <Pressable accessibilityRole="button" accessibilityLabel="Attach" hitSlop={8} disabled={disabled || attaching}
@@ -64,8 +65,8 @@ export function OtherAnswer({ prompt, text, onText, uploads, draft, machineKey, 
         style={({ pressed }) => [styles.attach, pressed && styles.pressed]}>
         <Icon name="plus" size={20} color={theme.textTertiary} />
       </Pressable>
-      {length > WRITTEN_ANSWER_MAX_CHARS && <Text accessibilityRole="alert" numberOfLines={2} style={styles.limit}>
-        {`${length.toLocaleString('en-US')} of ${WRITTEN_ANSWER_MAX_CHARS.toLocaleString('en-US')} characters. Shorten it to continue.`}
+      {length > maxChars && <Text accessibilityRole="alert" numberOfLines={2} style={styles.limit}>
+        {`${length.toLocaleString('en-US')} of ${maxChars.toLocaleString('en-US')} characters. Shorten it to continue.`}
       </Text>}
     </View>
   </View>;

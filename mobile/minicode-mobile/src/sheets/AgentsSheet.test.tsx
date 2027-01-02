@@ -88,7 +88,7 @@ afterEach(() => { disposeMachineData(); jest.runOnlyPendingTimers(); jest.useRea
 test("a parent's agents sheet puts attention, its own or a sub-agent's, then work, then completed reports, each opening its thread", async () => {
   const opened: string[] = [];
   await show('agent-parent', { onOpenSession: id => opened.push(id) });
-  expect(headings()).toEqual(['Minicode']);
+  expect(headings()).toEqual(['Agents', 'Minicode']);
   expect(buttons()).toEqual(['Token fixer, Sub-agent asking', 'Docs updater, Waiting for approval', expect.stringMatching(/^Test writer, /)]);
   expect(screen.queryByText('Started by')).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Docs updater, Waiting for approval' }));
@@ -262,7 +262,7 @@ test('an interrupted sheet row without a latest turn sorts as idle, below a comp
 test('with both kinds the sheet groups Minicode agents and built-in runs', async () => {
   const runs: string[] = [];
   await show('agent-parent', { run: true, onOpenRun: id => runs.push(id) });
-  expect(headings()).toEqual(['Minicode', 'Built-in']);
+  expect(headings()).toEqual(['Agents', 'Minicode', 'Built-in']);
   expect(buttons()).toEqual(['Token fixer, Sub-agent asking', 'Docs updater, Waiting for approval', expect.stringMatching(/^Test writer, /), 'Trace ticket refresh paths, Done']);
   expect(screen.queryByText('Haiku 4.5')).toBeNull();
   expect(screen.queryByText(/Model/)).toBeNull();
@@ -272,7 +272,7 @@ test('with both kinds the sheet groups Minicode agents and built-in runs', async
 
 test('built-in runs alone keep their heading', async () => {
   await show('session-rich');
-  expect(headings()).toEqual(['Built-in']);
+  expect(headings()).toEqual(['Agents', 'Built-in']);
   expect(buttons()).toEqual(['Correctness review, Done']);
 });
 

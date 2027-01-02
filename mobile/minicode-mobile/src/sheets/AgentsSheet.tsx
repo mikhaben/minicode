@@ -12,6 +12,7 @@ import { useMotionPlays } from '../motion/MotionProvider';
 import { useHeldMap } from '../motion/useHeldMap';
 import { motion } from '../theme/type';
 import { GroupLabel } from '../ui/GroupLabel';
+import { SheetHeader } from './SheetHeader';
 import type { SheetContentProps } from './sheetContext';
 
 
@@ -58,6 +59,7 @@ export function AgentsSheet({ machineKey, sessionId, onOpenSession, onOpenRun }:
   const orderedRuns = useHeldAgentOrder(runs, run => run.state === 'failed' ? AGENT_PRIORITY.needs : run.state === 'working' ? AGENT_PRIORITY.working : AGENT_PRIORITY.done, plays, touching);
   const animate = { layout: plays ? MOVE : undefined, entering: plays ? ENTER : undefined, exiting: plays ? EXIT : undefined };
   return <View testID="agents-sheet" onTouchStart={() => setTouching(true)} onTouchEnd={() => setTouching(false)} onTouchCancel={() => setTouching(false)}>
+    <SheetHeader title="Agents" />
     {children.length > 0 && <GroupLabel value="Minicode" />}
     {orderedChildren.map(item => <Animated.View key={item.id} {...animate}>{'row' in item
       ? <AgentRow machineKey={machineKey} row={item.row} sub={subOf(item.row)} variant="sheet" onOpen={row => onOpenSession(row.id, row.projectId)} />

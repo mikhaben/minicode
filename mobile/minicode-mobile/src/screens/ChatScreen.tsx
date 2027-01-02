@@ -612,7 +612,8 @@ function Chat({ route, navigation, projectId, machineKey }: ChatProps & { projec
     const prompts = promptsOf(retained(sessionState(machineKey, sessionId))?.session.blocks ?? []);
     void present('prompts', { prompts }).then(turnId => { if (turnId) transcript.current?.reveal(turnId); });
   }, [present, machineKey, sessionId]);
-  const showPinned = useCallback(() => { void present('pinned', { machineKey, sessionId }); }, [present, machineKey, sessionId]);
+  const showTasks = useCallback(() => { void present('tasks', { machineKey, sessionId }); }, [present, machineKey, sessionId]);
+  const showQuestions = useCallback(() => { void present('questions', { machineKey, sessionId }); }, [present, machineKey, sessionId]);
   const target: SessionTarget = useMemo(() => ({ machine: machineKey }), [machineKey]);
   const openMenu = useCallback(async () => {
     const focus = sheetFocus.current;
@@ -689,7 +690,7 @@ function Chat({ route, navigation, projectId, machineKey }: ChatProps & { projec
           </>}
         </View>
       </KeyboardStickyView>
-      <AgentBubble machineKey={machineKey} sessionId={sessionId} composerHeight={composerHeight} keyboardOffset={keyboardOffset} bubbleRow={bubbleRow} onAgents={openAgents} onJobs={openJobs} onObjectives={showObjectives} onPrompts={showPrompts} onPinned={showPinned} />
+      <AgentBubble machineKey={machineKey} sessionId={sessionId} composerHeight={composerHeight} keyboardOffset={keyboardOffset} bubbleRow={bubbleRow} onAgents={openAgents} onJobs={openJobs} onObjectives={showObjectives} onPrompts={showPrompts} onTasks={showTasks} onQuestions={showQuestions} />
     </View>
   </Profiler></CommandKindsContext.Provider></ChatModelsContext.Provider></ChatContext.Provider></FileOpenProvider>;
 }

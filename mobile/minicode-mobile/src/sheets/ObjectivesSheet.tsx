@@ -4,7 +4,7 @@ import { useClient } from '../app/ClientContext';
 import { retained } from '../app/types';
 import type { MachineKey } from '../data/machines';
 import { useSessionSelector } from '../data/sessionStore';
-import { GroupLabel } from '../ui/GroupLabel';
+import { SheetHeader } from './SheetHeader';
 import { SheetRow } from './SheetRow';
 import { SheetTile } from './sheetParts';
 import type { SheetContentProps } from './sheetContext';
@@ -30,7 +30,7 @@ export function ObjectivesSheet(props: SheetContentProps<'objectives'>) {
   const drafted = draft === undefined ? undefined : snapshot.drafts.get(draft)?.objectives ?? [];
   return <View style={styles.sheet}>
     <BottomSheetScrollView showsVerticalScrollIndicator={false}>
-      <GroupLabel value="Objectives" />
+      <SheetHeader title="Objectives" />
       <SheetRow role="button" title="New objective" lead={<SheetTile icon="plus" />} onPress={() => resolve('new')} />
       {drafted
         ? drafted.map((text, index) => <SheetRow key={index} role="button" title={text} lead={<SheetTile icon="target" />} onPress={() => resolve({ index })} />)

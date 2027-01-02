@@ -16,6 +16,7 @@ import { AgentReportContext, TurnAgents } from './AgentRows';
 import { AgentTurn } from './AgentTurn';
 import { AnsweredQuestionsContext, StickyAnswersBefore } from './AnsweredQuestion';
 import { DaySeparator } from './DaySeparator';
+import { FEED_GAP, relatedTurns, shownReports, turnDraws } from './feedSpace';
 import { TRANSCRIPT_GUTTER } from './markdownNodes';
 import { RequestCard } from './RequestCard';
 import { TurnLine } from './TurnLine';
@@ -38,9 +39,9 @@ const ChatScroll = forwardRef<Animated.ScrollView, ScrollViewProps>(function Cha
 });
 
 /** Every turn ends with this gap, the last one too, which keeps it the same distance above the composer. */
-const TURN_GAP = 10;
+const TURN_GAP = FEED_GAP.related;
 /** Each turn's room above it: 24 pt between turns in all. The last turn keeps its distance to the composer. */
-const TURN_SPACE = 14;
+const TURN_SPACE = FEED_GAP.speaker - TURN_GAP;
 /** The last turn's extra room above the composer, on top of its own gap: 27 pt in all, the owner's pick. */
 const END_GAP = 17;
 /** Jump to latest shows once the end is more than this share of the screen away. */
@@ -185,26 +186,23 @@ const REPLY_ENTER = new Keyframe({
  * reply it started on the agents' side (D237), less reports whose senders have rows anywhere in
  * the feed; with none left, the turn takes no room.
  */
-const TurnRow = memo(function TurnRow({ turn, editable, noteId, day, enters, endsWith, onLayout, onMeasure, onRow, onLinkLayout, links }: {
-  turn: FeedTurn; editable: boolean; noteId?: string; day?: number; enters: boolean; endsWith?: string; onLayout?: (event: LayoutChangeEvent) => void; onMeasure?: (id: string, height: number) => void;
+const TurnRow = memo(function TurnRow({ turn, editable, noteId, day, near, enters, endsWith, onLayout, onMeasure, onRow, onLinkLayout, links }: {
+  turn: FeedTurn; editable: boolean; noteId?: string; day?: number; near: boolean; enters: boolean; endsWith?: string; onLayout?: (event: LayoutChangeEvent) => void; onMeasure?: (id: string, height: number) => void;
   onRow: (id: string, view: View | null) => void;
   onLinkLayout: (id: string, event: LayoutChangeEvent) => void;
   links: ReturnType<typeof createFeedLinkViewport>;
 }) {
   const rowed = useContext(AgentReportContext)?.rowed;
   const hasAnswers = useContext(AnsweredQuestionsContext)?.has(turn.id);
-  const reports = turn.kind === 'user' && !turn.packet && turn.envelope?.kind === 'report' && turn.block.agentMessages
-    ? rowed ? turn.block.agentMessages.filter(message => !rowed.has(message.from)) : turn.block.agentMessages : undefined;
-  const room = hasAnswers || day !== undefined || (turn.kind === 'agent'
-    ? !turn.continues || turn.parts.length > 0 || turn.blocks.some(block => block.role === 'system' && block.questionAnswer) || (!turn.continuation && !!(turn.compact || turn.wake))
-    : !reports || reports.length > 0);
+  const reports = shownReports(turn, rowed);
+  const room = hasAnswers || day !== undefined || turnDraws(turn, rowed);
   const user = turn.kind === 'user' && !reports;
   const ownUser = user && !turn.packet && !turn.envelope;
   const linkVisibility = useMemo(() => links.row(turn.id), [links, turn.id]);
   const ref = useCallback((view: View | null) => { onRow(turn.id, view); return () => onRow(turn.id, null); }, [onRow, turn.id]);
-  return <View ref={ref} style={room && styles.item}
+  return <View ref={ref} style={room && [styles.item, near && day === undefined && styles.near]}
     onLayout={event => { onMeasure?.(turn.id, event.nativeEvent.layout.height); onLinkLayout(turn.id, event); onLayout?.(event); }} testID={`turn:${turn.id}`}>
-    <FeedLinkVisibility value={linkVisibility}><Animated.View testID={`enter:${turn.id}`} entering={enters ? user ? MESSAGE_ENTER : REPLY_ENTER : undefined} style={ownUser && styles.fromCorner}>
+    <FeedLinkVisibility value={linkVisibility}><Animated.View testID={`enter:${turn.id}`} entering={enters ? user ? MESSAGE_ENTER : REPLY_ENTER : undefined} style={[styles.stack, ownUser && styles.fromCorner]}>
       {day !== undefined && <DaySeparator at={day} />}
       {hasAnswers && <StickyAnswersBefore anchor={turn.id} />}
       {turn.kind === 'agent' ? room
@@ -287,6 +285,8 @@ function TranscriptView({ sessionId, turns, editableId, notes, inputs, headerIns
   const firstShown = shown[0]?.id;
   const open = useMemo(() => openRequest(turns), [turns]);
   const days = useMemo(() => dayStarts(turns), [turns]);
+  const rowed = useContext(AgentReportContext)?.rowed;
+  const related = useMemo(() => relatedTurns(turns, rowed), [turns, rowed]);
   const latestTurns = useRef(turns);
   const latestStart = useRef(start);
   const latestFirstShown = useRef(firstShown);
@@ -633,14 +633,14 @@ function TranscriptView({ sessionId, turns, editableId, notes, inputs, headerIns
         onMomentumScrollBegin={() => { momentum.current = true; }} onMomentumScrollEnd={onMomentumScrollEnd}>
         {shown.map((turn, index) => {
           const packet = turn.kind === 'user' ? turn.packet : undefined;
-          return <TurnRow key={feedTurnKey(turn)} turn={turn} editable={turn.id === editableId} day={days.get(turn.id)} enters={plays && !packet && !opened.has(turn.id) && !steerSplit(turn, shown[index + 1])} {...(turn.id === endId && !live ? { endsWith: sessionId } : {})}
+          return <TurnRow key={feedTurnKey(turn)} turn={turn} editable={turn.id === editableId} day={days.get(turn.id)} near={related.has(turn.id)} enters={plays && !packet && !opened.has(turn.id) && !steerSplit(turn, shown[index + 1])} {...(turn.id === endId && !live ? { endsWith: sessionId } : {})}
             noteId={turn.kind === 'agent' && turn.noteBlockId ? notes.get(turn.noteBlockId) : undefined}
             {...(turn.id === targetId ? { onLayout: onTargetLayout } : {})}
             {...(heights ? { onMeasure: measure } : {})} onRow={onRow} onLinkLayout={onLinkLayout} links={links} />;
         })}
         {footer}
         {open && <View style={styles.request}><RequestCard request={open} /></View>}
-        {live && <TurnLine turn={live} inStepWith={sessionId} style={styles.request} />}
+        {live && <TurnLine turn={live} inStepWith={sessionId} style={styles.live} />}
         <Animated.View testID="transcript-dock-space" style={[styles.end, dockSpace]} />
       </ChatScroll></Animated.View> : <View testID="transcript-empty" style={{ paddingTop: headerInset }}>{footer}<StateView message="No messages" /></View>}
       {showJump && <Animated.View style={[styles.jump, jump]}><FrostedPill icon="down" accessibilityLabel="Jump to latest" onPress={() => { easing.current = true; followLatest(); }} /></Animated.View>}
@@ -664,7 +664,10 @@ const styles = StyleSheet.create({
   whole: { opacity: 1 },
   content: { flexGrow: 1, justifyContent: 'flex-end', paddingHorizontal: TRANSCRIPT_GUTTER },
   item: { paddingTop: TURN_SPACE, paddingBottom: TURN_GAP },
+  near: { paddingTop: 0 },
+  stack: { gap: FEED_GAP.related },
   request: { paddingBottom: TURN_GAP },
+  live: { marginTop: -4, paddingBottom: TURN_GAP },
   /** A message grows out of its bubble's tail, at the row's bottom-right. */
   fromCorner: { transformOrigin: 'right bottom' },
   end: { minHeight: StyleSheet.hairlineWidth },

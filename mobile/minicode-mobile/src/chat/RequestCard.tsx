@@ -76,7 +76,7 @@ function Deadline({ until, operation, disabled, onKeep }: { until: number; opera
  * elsewhere, Other keeps what was written as plain text. The answers' files upload under drafts
  * of their own, emptied once the machine took the reply.
  */
-export function QuestionCard({ question, operation, disabled, accepted, answering, answerKey, onReply, deadline, from, machineKey, sessionId }: {
+function QuestionCard({ question, operation, disabled, accepted, answering, answerKey, onReply, deadline, from, machineKey, sessionId }: {
   question: PendingQuestion; operation: string; disabled: boolean; accepted: boolean; answering: boolean; answerKey: string | undefined; onReply: (reply: QuestionReply) => void;
   deadline?: ReactNode; from?: ReactNode; machineKey: MachineKey; sessionId: string;
 }) {
@@ -111,28 +111,27 @@ export function QuestionCard({ question, operation, disabled, accepted, answerin
   </QuestionFrame>;
 }
 
-export function QuestionFrame({ title, from, trailing, children, actions, disabled, onContinue, inSheet, busy }: {
-  title: string; from?: ReactNode; trailing?: ReactNode; children: ReactNode; actions?: ReactNode; disabled: boolean; onContinue?: () => void;
-  inSheet?: boolean; busy?: boolean;
+function QuestionFrame({ title, from, trailing, children, actions, disabled, onContinue }: {
+  title: string; from?: ReactNode; trailing?: ReactNode; children: ReactNode; actions?: ReactNode; disabled: boolean; onContinue: () => void;
 }) {
   const styles = useStyles(makeStyles);
   const theme = useTheme();
-  return <View accessibilityLabel="Question" style={!inSheet && styles.card}>
+  return <View accessibilityLabel="Question" style={styles.card}>
     {from}
-    <View style={[styles.header, inSheet && styles.sheetHeader]}>
+    <View style={styles.header}>
       <Icon name="help" size={17} color={theme.needs} />
-      <Text style={[styles.title, inSheet && styles.sheetTitle]}>{title}</Text>
+      <Text style={styles.title}>{title}</Text>
       {trailing}
     </View>
     {children}
-    {onContinue && <View style={styles.buttons}>
+    <View style={styles.buttons}>
       {actions}
-      <View style={styles.flex}><Button variant={inSheet && disabled && !busy ? 'secondary' : 'primary'} label="Continue" loading={busy} disabled={disabled && !busy} onPress={onContinue} /></View>
-    </View>}
+      <View style={styles.flex}><Button variant="primary" label="Continue" disabled={disabled} onPress={onContinue} /></View>
+    </View>
   </View>;
 }
 
-export function QuestionChoice({ label, description, keptText, multi, custom, selected, disabled, onPress }: {
+function QuestionChoice({ label, description, keptText, multi, custom, selected, disabled, onPress }: {
   label: string; description?: string | null; keptText?: string; multi?: boolean; custom?: boolean; selected: boolean; disabled: boolean; onPress: () => void;
 }) {
   const styles = useStyles(makeStyles);
@@ -177,7 +176,7 @@ function QuestionOptions({ item, showPrompt, pages, setPages, disabled, machineK
   useAnswerClaim(answerKey, inComposer && answering && answeredInComposer(item, pages.answers, writtenPicked) ? {
     id: draft, prompt: item.prompt, text, editable: !disabled, submitDisabled, focus: opened, filesDraft: draft, write, submit: onSubmit,
   } : undefined);
-  const answer = (autoFocus: boolean) => inComposer ? null : <OtherAnswer prompt={item.prompt} text={text} onText={write} uploads={uploads} draft={draft}
+  const answer = (autoFocus: boolean) => inComposer ? null : <OtherAnswer label={`Other answer: ${item.prompt}`} text={text} onText={write} uploads={uploads} draft={draft}
     machineKey={machineKey} sessionId={sessionId} autoFocus={autoFocus} disabled={disabled} />;
   const options = questionOptions(item);
   return <View style={styles.options}>
@@ -298,8 +297,6 @@ const makeStyles = (theme: ThemeTokens) => StyleSheet.create({
   card: { borderRadius: radius.lg, backgroundColor: theme.fillSubtle, borderWidth: 1, borderColor: theme.needsLine, padding: 14 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   title: { flex: 1, color: theme.text, fontSize: font.cardHeader, fontWeight: '600' },
-  sheetHeader: { alignItems: 'flex-start', gap: 10 },
-  sheetTitle: { fontSize: font.rowTitle, lineHeight: 22 },
   meta: { color: theme.textTertiary, fontSize: font.meta, fontWeight: '500' },
   command: { marginTop: 10, color: theme.text, fontFamily: fontFamily.mono, fontSize: 13.5, lineHeight: 20 },
   buttons: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12 },

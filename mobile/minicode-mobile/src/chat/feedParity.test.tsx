@@ -5,6 +5,7 @@ import * as Clipboard from 'expo-clipboard';
 import { host, type HostDataSource, type SubscriptionHandlers } from '@minicode/host';
 import { createManualScheduler, createMockHost } from '@minicode/host/mock';
 import type { AgentMessage, Block, HostSession, SessionNote } from '@minicode/protocol';
+import { StyleSheet } from 'react-native';
 import App from '../../App';
 import { navigationRef } from '../app/AppNavigator';
 import { loadPrefsSync } from '../data/prefs';
@@ -49,11 +50,14 @@ test('a sticky answer follows its response time and survives deferred, queued an
     response: 'Use dates instead.', resolvedAt: 35 };
   const packet: AgentMessage = { version: 1, kind: 'notice', from: 'parity', to: 'parity', deliveryId: 'sticky:exports',
     origin: { kind: 'user' }, body: 'Async ask exports answered:\nCSV\nPDF\nInclude the totals.' };
+  const postponed: AgentMessage = { ...packet, deliveryId: 'sticky:exports:postponed', body: 'Async ask exports postponed.' };
   const blocks: Block[] = [
     prompt('ask', 'Check the exports.', 15),
     reply('progress', 'I can export several formats.'),
     { role: 'system', id: 'native-answer', text: '', questionAnswer: { answeredAt: 40, title: 'Native review',
       agentName: 'Export reviewer', items: [{ prompt: 'Which report format?', selected: ['Detailed'], files: ['example.csv'] }] } },
+    { id: 'postponed', role: 'user', text: postponed.body, acceptedAt: 42,
+      actor: { kind: 'agent', sessionId: 'parity' }, agentMessages: [postponed] },
     prompt('later', 'Check the totals.', 45),
     reply('response', 'The totals match.'),
   ];
@@ -67,6 +71,7 @@ test('a sticky answer follows its response time and survives deferred, queued an
   await world.openChat('parity');
   await act(async () => notes?.snapshot({ sessionId: 'parity', notes: [open] }, 'n1'));
   expect(screen.queryByTestId('agent-reports')).toBeNull();
+  expect(screen.queryByText(/postponed/)).toBeNull();
   expect(screen.queryByRole('button', { name: /Answered question.*Which files/ })).toBeNull();
   await act(async () => notes?.event({ sessionId: 'parity', notes: [changed, answered, skipped] }, 'n2'));
   const row = () => screen.getByRole('button', { name: /Answered question.*Which files/ });
@@ -91,6 +96,37 @@ test('a sticky answer follows its response time and survives deferred, queued an
     expect(screen.queryByTestId('agent-reports')).toBeNull();
   }
   expect(screen.getByText('I will export CSV and PDF.')).toBeOnTheScreen();
+});
+
+test.each([true, false])('an answer given during a reply stays where it was given, above what the agent wrote next: running %s', async busy => {
+  const originalSubscribe = host.subscribe;
+  let notes: SubscriptionHandlers<'sessionNotes.changed'> | undefined;
+  jest.spyOn(host, 'subscribe').mockImplementation(((topic, params, handlers, options) => {
+    if (topic !== 'sessionNotes.changed') return originalSubscribe(topic, params, handlers, options);
+    notes = handlers as SubscriptionHandlers<'sessionNotes.changed'>;
+    return { close() { notes = undefined; }, restart() {}, input() {} };
+  }) as HostDataSource['subscribe']);
+  const steer = (id: string, deliveryId: string, acceptedAt: number): Block => ({ id, role: 'user', text: 'Async ask', acceptedAt, actor: { kind: 'agent', sessionId: 'parity' },
+    agentMessages: [{ version: 1, kind: 'notice', from: 'parity', to: 'parity', deliveryId, origin: { kind: 'user' }, body: 'Async ask' }] });
+  const ask = (id: string, text: string, resolvedAt: number): SessionNote => ({ id, sessionId: 'parity', kind: 'question', state: 'answered', createdAt: 16, text, choices: ['Here', 'There'], response: 'Here', resolvedBy: 'user', resolvedAt });
+  const world = await launchChat({ parity: () => session([
+    prompt('ask', 'Check the claim.', 15, busy ? 'running' : 'settled'),
+    reply('first', 'Reading the post.'),
+    steer('later-notice', 'sticky:keep:postponed', 18),
+    steer('keep-answer', 'sticky:keep', 21),
+    reply('middle', 'Comparing the sources.'),
+    { id: 'search', role: 'tool', name: 'web', status: 'completed' } as Block,
+    steer('share-answer', 'sticky:share', 31),
+    reply('final', 'The claim is false.'),
+  ], { busy }) });
+  await world.openChat('parity');
+  await act(async () => notes?.snapshot({ sessionId: 'parity', notes: [ask('keep', 'Where should I keep it?', 20), ask('share', 'Where should I share it?', 30)] }, 'n1'));
+  await settle(world.scheduler);
+  const drawn = JSON.stringify(screen.toJSON());
+  const at = (text: string) => drawn.indexOf(text);
+  expect(at('Where should I keep it?')).toBeGreaterThan(-1);
+  expect(at('Where should I keep it?')).toBeLessThan(at('Where should I share it?'));
+  expect(at('Where should I share it?')).toBeLessThan(at('The claim is false.'));
 });
 
 test('a settled snapshot shows the final prose and keeps earlier live updates in expandable history', async () => {
@@ -198,4 +234,29 @@ test('opening a partial history window places children only under loaded turns t
   expect(previous.getByRole('button', { name: /Docs updater/ })).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: /Message from Token fixer/ })).toBeNull();
   expect(latest().getByRole('button', { name: /Test writer/ })).toBeOnTheScreen();
+});
+
+test('related messages sit closer than a change of speaker, across work that draws nothing', async () => {
+  const day = new Date(2026, 9, 7, 12).getTime();
+  const incoming = (id: string, acceptedAt: number): Block => ({ id, role: 'user', text: `Note ${id}`, acceptedAt, actor: { kind: 'agent', sessionId: 'helper' },
+    agentMessages: [{ version: 1, kind: 'message', from: 'helper', to: 'parity', deliveryId: id, origin: { kind: 'agent', sessionId: 'helper' }, body: `Note ${id}` }] } as Block);
+  const tool = (id: string): Block => ({ id, role: 'tool', name: 'shell', status: 'completed' } as Block);
+  const world = await launchChat({ parity: () => session([
+    prompt('ask', 'Check the gaps.', day, 'running'),
+    { id: 'also', role: 'user', text: 'And the labels.', acceptedAt: day + 1 } as Block,
+    reply('first', 'Measuring the rows.'),
+    incoming('one', day + 2), tool('between'),
+    { id: 'mine', role: 'user', text: 'Keep going.', acceptedAt: day + 3 } as Block, tool('after'),
+    { id: 'mine-too', role: 'user', text: 'Then stop.', acceptedAt: day + 4 } as Block,
+    reply('last', 'The gaps match.'),
+  ], { busy: true }) });
+  await world.openChat('parity');
+  await settle(world.scheduler);
+  await showWholeTranscript();
+  const above = (id: string) => StyleSheet.flatten(screen.getByTestId(`turn:${id}`).props.style);
+  expect(above('user:also')).toMatchObject({ paddingTop: 0, paddingBottom: 10 });
+  expect(above('agent:also')).toMatchObject({ paddingTop: 14 });
+  expect(above('user:one')).toMatchObject({ paddingTop: 14 });
+  expect(above('user:mine')).toMatchObject({ paddingTop: 14 });
+  expect(above('user:mine-too')).toMatchObject({ paddingTop: 0 });
 });

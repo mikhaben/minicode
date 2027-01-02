@@ -3,6 +3,7 @@ import type { MachineKey } from '../data/machines';
 import type { ThemeTokens } from '@minicode/theme';
 import { font, size } from '../theme/type';
 import { useStyles } from '../theme/ThemeProvider';
+import { SheetHeader } from './SheetHeader';
 import { SheetRow } from './SheetRow';
 import { SheetTile } from './sheetParts';
 import type { SheetContentProps } from './sheetContext';
@@ -16,6 +17,7 @@ export function QueuedMessageSheet({ text, mode, clearable, movable, discardLabe
   const styles = useStyles(makeStyles);
   const editable = mode === 'queued' || mode === 'steer' || mode === 'stop';
   return <View>
+    <SheetHeader title="Queued message" />
     <ScrollView style={styles.preview}><Text selectable style={styles.text}>{text}</Text></ScrollView>
     {mode === 'steer' && <SheetRow role="button" title="Steer" lead={<SheetTile icon="steer" />} onPress={() => resolve('steer')} />}
     {mode === 'held' && <Text style={styles.text}>Another device is editing this message.</Text>}
@@ -36,5 +38,5 @@ export function QueuedMessageSheet({ text, mode, clearable, movable, discardLabe
 
 const makeStyles = (theme: ThemeTokens) => StyleSheet.create({
   preview: { maxHeight: size.sheetRow * 3 },
-  text: { marginTop: 4, marginHorizontal: 10, marginBottom: 10, color: theme.textSecondary, fontSize: font.cardHeader, lineHeight: 21 },
+  text: { marginTop: 4, marginHorizontal: 4, marginBottom: 10, color: theme.textSecondary, fontSize: font.cardHeader, lineHeight: 21 },
 });

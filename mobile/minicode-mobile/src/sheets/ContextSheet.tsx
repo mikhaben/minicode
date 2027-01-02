@@ -26,6 +26,7 @@ import { Button } from '../ui/Button';
 import { HarnessLogo } from '../ui/HarnessLogo';
 import { Icon } from '../ui/Icon';
 import { MachineIcon } from '../ui/MachineIcon';
+import { SheetHeader } from './SheetHeader';
 import { limitsLine, limitsParts } from './limitsLine';
 import { sessionStats } from './sessionStats';
 import type { SheetContentProps } from './sheetContext';
@@ -159,6 +160,7 @@ export function ContextSheet({ machineKey, sessionId, projectId, machineName, on
   const context = contextText(session.context);
   const tint = theme.textTertiary;
   return <View>
+    <SheetHeader title="Session details" />
     {login !== undefined && <Info icon={<HarnessLogo harness={session.harness} size={18} color={tint} />} label={login.label} value={login.name} {...(login.limits ? { detail: login.limits, detailLabel: login.limitsLabel } : {})} />}
     <Info icon={<MachineIcon machineKey={machineKey} size={size.rowIcon} color={tint} />} label="Machine" value={machineName} />
     {worktreeText !== undefined

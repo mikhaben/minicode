@@ -21,7 +21,8 @@ import { AgentsSheet, type AgentsSheetProps } from './AgentsSheet';
 import { JobsSheet, type JobsSheetProps } from './JobsSheet';
 import { ObjectivesSheet, type ObjectivePick, type ObjectivesSheetProps } from './ObjectivesSheet';
 import { PromptsSheet, type PromptsSheetProps } from './PromptsSheet';
-import { PinnedSheet, type PinnedSheetProps } from './PinnedSheet';
+import { QuestionsSheet, type QuestionsSheetProps } from './QuestionsSheet';
+import { TasksSheet, type TasksSheetProps } from './TasksSheet';
 import { ContextSheet, type ContextSheetProps } from './ContextSheet';
 import { AutomationDeleteSheet, AutomationMoreSheet, type AutomationDeleteProps, type AutomationMoreAction, type AutomationMoreProps } from './AutomationSheets';
 import { MachineIconSheet, type MachineIconProps } from './MachineIconSheet';
@@ -84,7 +85,8 @@ export type SheetDefs = {
   jobs: { props: JobsSheetProps; result: undefined; data: undefined };
   objectives: { props: ObjectivesSheetProps; result: ObjectivePick; data: undefined };
   prompts: { props: PromptsSheetProps; result: string; data: undefined };
-  pinned: { props: PinnedSheetProps; result: undefined; data: undefined };
+  tasks: { props: TasksSheetProps; result: undefined; data: undefined };
+  questions: { props: QuestionsSheetProps; result: undefined; data: undefined };
   'auto-more': { props: AutomationMoreProps; result: AutomationMoreAction; data: undefined };
   'auto-delete': { props: AutomationDeleteProps; result: true; data: undefined };
   'note-delete': { props: NoteDeleteProps; result: true; data: undefined };
@@ -150,7 +152,8 @@ export const SHEETS: { [K in keyof SheetDefs]: Entry<K> } = {
   jobs: { component: JobsSheet },
   objectives: { component: ObjectivesSheet, config: { sizing: 'scroll' } },
   prompts: { component: PromptsSheet, config: { sizing: 'scroll' } },
-  pinned: { component: PinnedSheet, config: { sizing: 'dynamic-scroll' } },
+  tasks: { component: TasksSheet, config: { sizing: 'dynamic-scroll' } },
+  questions: { component: QuestionsSheet, config: { sizing: 'dynamic-scroll' } },
   'auto-more': { component: AutomationMoreSheet },
   'auto-delete': { component: AutomationDeleteSheet },
   'note-delete': { component: NoteDeleteSheet },

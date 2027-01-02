@@ -10,6 +10,7 @@ import { AgentReports } from './AgentReport';
 import { AgentSenderLine } from './AgentSenderLine';
 import { useChat } from './chatContext';
 import { UserBubble } from './UserBubble';
+import { FEED_GAP } from './feedSpace';
 import type { AgentTalkHeading, PendingAgentQueue } from './agentMessageTurns';
 
 
@@ -26,10 +27,10 @@ export function PendingAgentMessages({ queue, reports, heading }: {
       return <Fragment key={message.id}>
         {reports.length > 0 && <AgentReports messages={reports} queued={!steer} />}
         {others.length > 0 && <View style={styles.message}>
-          {others.map((envelope, at) => <Fragment key={at}>
+          {others.map((envelope, at) => <View key={at} style={styles.labelled}>
             <AgentSenderLine machineKey={machineKey} from={envelope.from} to={envelope.to} automation={envelope.automation} />
             <UserBubble machineKey={machineKey} block={at === 0 && !reports.length ? message : { text: envelope.body }} text={envelope.body} incoming />
-          </Fragment>)}
+          </View>)}
           {!steer && !uncertain && <Text style={styles.tag}>Queued</Text>}
         </View>}
         {discard && <View style={styles.discard}>
@@ -44,9 +45,10 @@ export function PendingAgentMessages({ queue, reports, heading }: {
 
 const makeStyles = (theme: ThemeTokens) => StyleSheet.create({
   /** The transcript's gap between turns, under each message and the last. */
-  list: { gap: 10, paddingBottom: 10 },
+  list: { gap: FEED_GAP.related, paddingTop: FEED_GAP.speaker - FEED_GAP.related, paddingBottom: FEED_GAP.related },
   /** `UserTurn`'s column. */
-  message: { alignSelf: 'flex-start', maxWidth: '86%', alignItems: 'flex-start', gap: 6 },
+  message: { alignSelf: 'flex-start', maxWidth: '86%', alignItems: 'flex-start', gap: FEED_GAP.related },
+  labelled: { maxWidth: '100%', alignItems: 'flex-start', gap: FEED_GAP.label },
   tag: { color: theme.textTertiary, fontSize: font.meta },
   discard: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 10 },
 });

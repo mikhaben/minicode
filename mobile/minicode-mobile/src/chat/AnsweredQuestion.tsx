@@ -4,14 +4,15 @@ import type { ThemeTokens } from '@minicode/theme';
 import { font, radius, size } from '../theme/type';
 import { useStyles, useTheme } from '../theme/ThemeProvider';
 import { Icon } from '../ui/Icon';
-import type { AnsweredQuestion } from './answeredQuestions';
+import { AFTER_TRANSCRIPT, type AnsweredQuestion } from './answeredQuestions';
+import { FEED_GAP } from './feedSpace';
 
 export const AnsweredQuestionsContext = createContext<ReadonlyMap<string, readonly AnsweredQuestion[]> | undefined>(undefined);
 
 export function StickyAnswersBefore({ anchor }: { anchor: string }) {
   const answers = useContext(AnsweredQuestionsContext)?.get(anchor);
   const styles = useStyles(makeStyles);
-  return answers?.length ? <View style={styles.answers}>{answers.map(answer => <AnsweredQuestionRow key={answer.id} answer={answer} />)}</View> : null;
+  return answers?.length ? <View style={[styles.answers, anchor === AFTER_TRANSCRIPT && styles.last]}>{answers.map(answer => <AnsweredQuestionRow key={answer.id} answer={answer} />)}</View> : null;
 }
 
 export const AnsweredQuestionRow = memo(function AnsweredQuestionRow({ answer }: { answer: AnsweredQuestion }) {
@@ -45,7 +46,8 @@ export const AnsweredQuestionRow = memo(function AnsweredQuestionRow({ answer }:
 });
 
 const makeStyles = (theme: ThemeTokens) => StyleSheet.create({
-  answers: { gap: 6, marginBottom: 6 },
+  answers: { gap: FEED_GAP.label },
+  last: { paddingBottom: FEED_GAP.related },
   card: { borderWidth: StyleSheet.hairlineWidth, borderColor: theme.strokeControl, borderRadius: radius.md, backgroundColor: theme.fillSubtle },
   row: { minHeight: size.hit, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 6, gap: 8, borderRadius: radius.md },
   pressed: { backgroundColor: theme.fillHover },
