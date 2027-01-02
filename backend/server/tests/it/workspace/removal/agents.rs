@@ -134,7 +134,7 @@ async fn an_agent_never_moves_a_session_that_isnt_its_child() {
     assert_eq!(reason(&refused), Some(RemovalReason::Sessions));
     let detail = refused.detail.clone().unwrap_or_default();
     assert!(
-        detail.contains("users") && detail.contains("the user removes it"),
+        detail.contains("users") && detail.contains("--force true"),
         "{detail}"
     );
     assert_eq!(
@@ -181,4 +181,42 @@ async fn a_session_arriving_during_an_agents_removal_refuses_it() {
     }
     assert_eq!(removal.journals().await, 0);
     assert!(tree.exists());
+}
+
+#[tokio::test]
+async fn a_forced_agent_removal_discards_changes_and_keeps_every_session() {
+    let removal = Removal::new().await;
+    let tree = removal.create("feature").await;
+    removal.save(&tree, "users", false, None).await;
+    std::fs::write(tree.join("unsaved.txt"), "local work").unwrap();
+    let head = removal.repo.git(&["rev-parse", "feature"]).await;
+    let removed = removal
+        .service
+        .force_remove_as_agent(removal.params(&tree, true, true), EveryApp, &|| Ok(()))
+        .await
+        .unwrap();
+    assert!(removed.removed, "{removed:?}");
+    assert_eq!(removed.session_ids, Some(vec!["users".to_owned()]));
+    assert!(!tree.exists());
+    let kept = removal.engine.fixture.find("users").await.unwrap();
+    assert_eq!(kept.session.cwd, text(&removal.root));
+    assert!(kept.session.worktree_removed);
+    assert_eq!(removal.repo.git(&["rev-parse", "feature"]).await, head);
+}
+
+#[tokio::test]
+async fn a_forced_agent_removal_stops_when_the_agent_lost_its_permission() {
+    let removal = Removal::new().await;
+    let tree = removal.create("feature").await;
+    removal.save(&tree, "users", false, None).await;
+    let refused = removal
+        .service
+        .force_remove_as_agent(removal.params(&tree, true, true), EveryApp, &|| {
+            Err(BackendError::new(ErrorCode::Forbidden, "no longer allowed"))
+        })
+        .await;
+    assert!(refused.is_err(), "{refused:?}");
+    assert!(tree.exists());
+    let kept = removal.engine.fixture.find("users").await.unwrap();
+    assert_eq!(kept.session.cwd, text(&tree));
 }

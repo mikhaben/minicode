@@ -745,9 +745,13 @@
         "projectCwd": {
           "description": "Local project folder; default this session's project.",
           "type": "string"
+        },
+        "force": {
+          "description": "Remove it even with uncommitted or untracked files, which are lost, and with sessions that aren't this session's children, which stay and move to the main checkout. Running turns, terminals, processes, open editors, Git locks and another app's sessions still refuse. Use it only when the user asked for this worktree to go.",
+          "type": "boolean"
         }
       },
-      "summary": "Remove a worktree safely: never forced; its branch and sessions stay. It goes only when every session in it is this session's own child, and those move to the project's main checkout; any other session there leaves removal to the user.",
+      "summary": "Remove a worktree; its branch, commits and sessions stay. Without --force it goes only when it has no uncommitted changes and every session in it is this session's own child; those move to the project's main checkout.",
       "example": "minicode-cli worktrees remove --path <path>",
       "returns": "removed, with the moved sessions in sessionIds and the main checkout in projectCwd, or removed false with the reason (dirty, locked, busy, sessions, processes, …)."
     },

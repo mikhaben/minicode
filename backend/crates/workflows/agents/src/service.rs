@@ -388,20 +388,28 @@ impl AgentService {
             AgentAction::WorktreesRemove => {
                 let project = self.project(grant, &caller, input).await?;
                 self.guard(grant)?;
+                let force = input.get("force").and_then(Value::as_bool) == Some(true);
                 let params = WorktreesRemoveParams {
                     project_id: project.id,
                     path: text(input, "path"),
-                    force: None,
-                    keep_sessions: None,
+                    force: Some(force),
+                    keep_sessions: Some(true),
                     app: None,
                 };
+                let of = SessionsOf::App(grant.app);
                 let still_allowed = || self.still_allowed(grant);
-                let foreign = not_children(self.sessions.store().clone(), grant.session_id.clone());
-                let removed = self
-                    .worktrees
-                    .remove_as_agent(params, SessionsOf::App(grant.app), &foreign, &still_allowed)
-                    .await
-                    .map_err(from_backend)?;
+                let removed = if force {
+                    self.worktrees
+                        .force_remove_as_agent(params, of, &still_allowed)
+                        .await
+                } else {
+                    let foreign =
+                        not_children(self.sessions.store().clone(), grant.session_id.clone());
+                    self.worktrees
+                        .remove_as_agent(params, of, &foreign, &still_allowed)
+                        .await
+                }
+                .map_err(from_backend)?;
                 Ok(to_value(removed))
             }
             AgentAction::FoldersList => {

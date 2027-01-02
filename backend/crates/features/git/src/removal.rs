@@ -97,7 +97,7 @@ pub(crate) struct Movable<'a, 'f> {
 fn not_children(ids: &[String], others: &[String]) -> String {
     format!(
         "Sessions still use this worktree: {}. {} of them aren't this session's children ({}), \
-         so the user removes it from the app",
+         so it stays unless the user asks for it to go (--force true)",
         ids.join(", "),
         others.len(),
         others.join(", ")
@@ -281,6 +281,15 @@ impl WorktreeService {
         };
         self.remove_as(input, of, Some(&movable), still_allowed)
             .await
+    }
+
+    pub async fn force_remove_as_agent(
+        &self,
+        input: WorktreesRemoveParams,
+        of: SessionsOf,
+        still_allowed: &(dyn Fn() -> Result<(), BackendError> + Sync),
+    ) -> Result<WorktreeRemoval, BackendError> {
+        self.remove_as(input, of, None, still_allowed).await
     }
 
     pub(crate) async fn remove_as(

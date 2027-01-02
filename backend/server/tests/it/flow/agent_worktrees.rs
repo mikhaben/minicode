@@ -74,5 +74,32 @@ async fn an_agent_sees_and_moves_only_its_own_apps_sessions_in_a_worktree() {
     assert!(!refused.to_string().contains(&theirs), "{refused}");
     assert_eq!(refused["result"]["removed"], false, "{refused}");
     assert!(std::path::Path::new(&tree).exists());
+    let (refused, _) = cli(
+        &flow,
+        &env,
+        "worktrees.remove",
+        json!({ "path": tree, "force": true }),
+        None,
+    )
+    .await;
+    assert!(!refused.to_string().contains(&theirs), "{refused}");
+    assert_eq!(refused["result"]["removed"], false, "{refused}");
+    assert!(std::path::Path::new(&tree).exists());
+
+    let solo = repo.sandbox.root().join("solo checkout");
+    repo.git(&["worktree", "add", "-qb", "solo", solo.to_str().unwrap()])
+        .await;
+    let solo = solo.canonicalize().unwrap().display().to_string();
+    let users = session_in(&bot, "create-users", &project, &solo).await;
+    std::fs::write(format!("{solo}/unsaved.txt"), "local work").unwrap();
+    let remove = |input| cli(&flow, &env, "worktrees.remove", input, None);
+    let (refused, _) = remove(json!({ "path": solo })).await;
+    assert_eq!(refused["result"]["removed"], false, "{refused}");
+    assert!(std::path::Path::new(&solo).exists());
+    let (removed, ok) = remove(json!({ "path": solo, "force": true })).await;
+    assert!(ok, "{removed}");
+    assert_eq!(removed["result"]["removed"], true, "{removed}");
+    assert_eq!(removed["result"]["sessionIds"], json!([users]), "{removed}");
+    assert!(!std::path::Path::new(&solo).exists());
     release(&flow, TURN);
 }
