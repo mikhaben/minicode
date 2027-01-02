@@ -208,14 +208,14 @@ test('large images prompt before loading, stream to temp disk with progress/canc
   const png = makePngBytes(4032, 3024, 90);
   const part1 = Buffer.from(png.subarray(0, 45)).toString('base64');
   const part2 = Buffer.from(png.subarray(45)).toString('base64');
-  let releaseSecondPage!: () => void;
+  const held: (() => void)[] = [];
 
   const call = jest.fn(async (method: string, params: { offset?: number }) => {
     if (method === 'files.inspect') return { files: [{ path: '/tmp/big.png', name: 'big.png', size: largeSize, isDir: false }] };
     if (method === 'files.stat') return { files: [{ path: '/tmp/big.png', mtimeMs: 1 }] };
     if (method === 'files.readBytes') {
       if (params.offset === 0) return { data: part1, offset: 45, size: largeSize, eof: false };
-      await new Promise<void>(resolve => { releaseSecondPage = resolve; });
+      await new Promise<void>(resolve => { held.push(resolve); });
       return { data: part2, offset: 90, size: largeSize, eof: false };
     }
     throw new Error(`unexpected ${method}`);
@@ -228,7 +228,7 @@ test('large images prompt before loading, stream to temp disk with progress/canc
   await fireEvent.press(screen.getByRole('button', { name: /Load image/ }));
   expect(await screen.findByRole('button', { name: 'Cancel loading' })).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Cancel loading' }));
-  await act(async () => { releaseSecondPage(); });
+  await act(async () => { for (const release of held) release(); });
   expect(await screen.findByText('Loading cancelled.')).toBeOnTheScreen();
   expect(aborted.length).toBeGreaterThanOrEqual(1);
   expect(active.size).toBe(0);
