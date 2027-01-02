@@ -85,7 +85,7 @@ function SettingsRoute({ navigation }: NativeStackScreenProps<Routes, 'Settings'
 function SettingsPageRoute({ route, navigation, hosts }: NativeStackScreenProps<Routes, 'SettingsPage'> & { hosts: HostControls }) {
   switch (route.params.page) {
     case 'device': return <DevicePage />;
-    case 'machines': return <MachinesPage hosts={hosts} onOpen={machineId => navigation.push('Machine', { machineId })} onJobs={machineId => navigation.push('Jobs', { machine: machineId })} onPair={params => navigation.push('Pair', params)} onDevice={() => navigation.push('SettingsPage', { page: 'device' })} />;
+    case 'machines': return <MachinesPage hosts={hosts} onOpen={machineId => navigation.push('Machine', { machineId })} onPair={params => navigation.push('Pair', params)} onDevice={() => navigation.push('SettingsPage', { page: 'device' })} />;
     case 'notifications': return <NotificationsPage />;
     case 'appearance': return <AppearancePage />;
     case 'projects': return <ProjectsPage onOpen={(machine, projectId) => navigation.push('Project', { machine, projectId })} />;

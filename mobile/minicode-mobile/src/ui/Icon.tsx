@@ -120,7 +120,7 @@ import PackageIcon from '@hugeicons/core-free-icons/PackageIcon';
 import TestTube01Icon from '@hugeicons/core-free-icons/TestTube01Icon';
 import PaintBoardIcon from '@hugeicons/core-free-icons/PaintBoardIcon';
 import { size } from '../theme/type';
-import InspectCodeIcon from '@hugeicons/core-free-icons/InspectCodeIcon';
+import BugIcon from '@hugeicons/core-free-icons/Bug02Icon';
 import { useTheme } from '../theme/ThemeProvider';
 
 
@@ -136,7 +136,7 @@ const glyphs = {
   gear: Settings01Icon,
   more: MoreHorizontalIcon,
   copy: Copy01Icon,
-  inspectCode: InspectCodeIcon,
+  bug: BugIcon,
   note: FilePlusCornerIcon,
   activity: LeftToRightListBulletIcon,
   carousel: CarouselHorizontalIcon,
