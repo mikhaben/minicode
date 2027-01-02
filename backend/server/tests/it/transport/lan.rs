@@ -110,7 +110,7 @@ impl LanHost {
         u16::try_from(record["port"].as_u64().unwrap()).unwrap()
     }
 
-    async fn advertised(&self, token: &str) -> Option<LanRoute> {
+    async fn advertised(&self, token: &str) -> Option<Box<LanRoute>> {
         let stream = TcpStream::connect(("127.0.0.1", self.host.port))
             .await
             .unwrap();
@@ -798,7 +798,7 @@ async fn learned(daemon: &Daemon, token: &str) -> LanRoute {
             .await
             .unwrap();
         if let Some(route) = raw.hello("learning").await.lan {
-            return route;
+            return *route;
         }
         assert!(std::time::Instant::now() < deadline, "no route advertised");
     }

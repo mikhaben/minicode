@@ -42,7 +42,7 @@ fn lan_interface(candidate: InterfaceAddress) -> Option<LanInterface> {
     let contiguous = mask.count_ones() == prefix;
     let private = private_block(candidate.address)
         .is_some_and(|block| (block..=SMALLEST_SHARED_SUBNET).contains(&prefix));
-    (candidate.active && physical && contiguous && private).then(|| LanInterface {
+    (candidate.active && physical && contiguous && private).then_some(LanInterface {
         name: candidate.name,
         address: candidate.address,
         prefix: prefix as u8,

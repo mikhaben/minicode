@@ -226,7 +226,7 @@ pub struct Welcome {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stamp: Option<BuildStamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub lan: Option<LanRoute>,
+    pub lan: Option<Box<LanRoute>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

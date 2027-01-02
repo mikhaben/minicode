@@ -777,7 +777,7 @@ async fn run(
         client.has_feature(DEFLATE_TEXT),
     );
     out.frame(&ServerFrame::Welcome(Welcome {
-        lan: shared.lan_route(&client),
+        lan: shared.lan_route(&client).map(Box::new),
         device: identity,
         connection_id: Some(trace.opening.id.clone()),
         ..shared.welcome.clone()
