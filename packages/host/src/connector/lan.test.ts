@@ -285,3 +285,153 @@ it.each([
 it.each([null, "x", {}, { ...route, port: 1.5 }, { ...route, port: 65_536 }, { ...route, certSha256: "AB".repeat(32) }, { ...route, certSha256: "ab" }])("a malformed local route %# is dropped", value => {
   expect(lanRoute(value)).toBeUndefined();
 });
+
+const permitted = { ...upgraded, capabilities: [...upgraded.capabilities, "lan-enabled-v1"].sort() };
+it.each([
+  ["permitted without a route", permitted, []],
+  ["permitted with a malformed route", { ...permitted, lan: { ...route, host: "evil.example.com" } }, []],
+  ["permitted with a route", { ...permitted, lan: route }, [[route]]],
+  ["off", upgraded, [[undefined]]],
+  ["off with an empty route", { ...upgraded, lan: null }, [[undefined]]],
+])("a saved welcome that says local access is %s teaches exactly that", async (_, frame, calls) => {
+  const s = await lanSetup();
+  await s.advance(150);
+  accept(s.sockets[0], frame);
+  expect(s.learned.mock.calls).toEqual(calls);
+  s.connector.close();
+});
+
+it.each([[250, 3_250], [2_900, 5_900]])("a saved socket waiting behind a local hello keeps the deadline a path change at %i ms gave it", async (changedAt, due) => {
+  const s = await lanSetup();
+  s.lanSockets[0].open();
+  await s.advance(150);
+  if (changedAt > 2_000) await s.advance(changedAt - 1_000 - 150);
+  s.sockets[0].open();
+  await s.advance(changedAt - s.clock.now);
+  s.connector.wake({ probeMs: 3_000 });
+  await s.advance(3_000 - s.clock.now);
+  expect(hellos(s.sockets)).toHaveLength(1);
+  await s.advance(due - 1 - s.clock.now);
+  expect(s.sockets[0].readyState).toBe(1);
+  await s.advance(1);
+  expect(s.sockets[0].readyState).toBe(3);
+  expect(s.connector.status).toMatchObject({ kind: "reconnecting", lastError: { reason: "welcome_timeout" } });
+  s.connector.close();
+});
+
+it("the deadline of a waiting saved socket never ends the local link that won", async () => {
+  const s = await lanSetup();
+  s.lanSockets[0].open();
+  await s.advance(150);
+  s.sockets[0].open();
+  s.connector.wake({ probeMs: 3_000 });
+  s.lanSockets[0].frame({ t: "welcome", ...upgraded });
+  await s.advance(5_000);
+  expect(s.connector.status.kind).toBe("open");
+  expect(s.lanSockets[0].readyState).toBe(1);
+  s.connector.close();
+});
+
+async function returned(from: "local" | "saved" = "local") {
+  const s = await lanSetup();
+  const first = from === "local" ? s.lanSockets[0] : s.sockets;
+  if (from === "saved") await s.advance(150);
+  const old = Array.isArray(first) ? first[0] : first;
+  accept(old);
+  s.connector.suspend();
+  await s.advance(5_000);
+  s.connector.wake({ probeMs: 3_000, replaceAfterMs: 150 });
+  return { ...s, old, locals: s.lanSockets.length, saves: s.sockets.length };
+}
+const fresh = (s: Awaited<ReturnType<typeof returned>>) => [s.lanSockets.length - s.locals, s.sockets.length - s.saves];
+
+it.each(["local", "saved"] as const)("a brief return over a dead %s link replaces it locally and sends a held command once", async from => {
+  const s = await returned(from);
+  const call = s.connector.call("sessions.send", { sessionId: "s", text: "hello" }, { commandId: "once" });
+  await s.advance(150);
+  expect(fresh(s)).toEqual([1, 0]);
+  const next = s.lanSockets.at(-1)!;
+  next.open();
+  s.old.frame({ t: "bye", reason: "replaced", message: "Newer hello", supported: [] });
+  next.frame({ t: "welcome", ...upgraded });
+  const sent = [...s.lanSockets, ...s.sockets].flatMap(socket => socket.frames().filter(frame => frame.commandId === "once"));
+  expect(sent).toHaveLength(1);
+  next.frame({ t: "res", id: sent[0].id, ok: {} });
+  await call;
+  await s.advance(5_000);
+  expect(s.statuses.filter(kind => kind !== "open")).toEqual([]);
+  expect(fresh(s)).toEqual([1, 0]);
+  s.connector.close();
+});
+
+it.each([149, 200])("an old socket that answers %i ms after a return stays, with nothing left dialing", async at => {
+  const s = await returned();
+  await s.advance(at);
+  s.old.frame({ t: "res", id: 0, ok: null });
+  await s.advance(5_000);
+  expect(s.old.readyState).toBe(1);
+  expect(fresh(s)).toEqual([at < 150 ? 0 : 1, 0]);
+  if (at > 150) expect(s.lanSockets.at(-1)!.readyState).toBe(3);
+  s.connector.close();
+});
+
+it("a return away from home replaces over the saved origin after one head start, or at once when local is refused", async () => {
+  const silent = await returned();
+  await silent.advance(299);
+  expect(fresh(silent)).toEqual([1, 0]);
+  await silent.advance(1);
+  accept(silent.sockets.at(-1)!);
+  expect(silent.lanSockets.at(-1)!.readyState).toBe(3);
+  expect(hellos([silent.lanSockets.at(-1)!])).toEqual([]);
+  expect(silent.statuses.filter(kind => kind !== "open")).toEqual([]);
+  silent.connector.close();
+  const refused = await returned();
+  await refused.advance(150);
+  refused.lanSockets.at(-1)!.drop(); await flush();
+  expect(fresh(refused)).toEqual([1, 1]);
+  refused.connector.close();
+});
+
+it.each([4401, 4410, 1006])("a local replacement refused with %i after its hello hands over to the waiting saved one", async code => {
+  const s = await returned();
+  await s.advance(150);
+  s.lanSockets.at(-1)!.open();
+  await s.advance(150);
+  const saved = s.sockets.at(-1)!;
+  saved.open();
+  expect(saved.sent).toEqual([]);
+  s.lanSockets.at(-1)!.drop(code);
+  expect(hellos([saved])).toHaveLength(1);
+  saved.frame({ t: "welcome", ...upgraded });
+  expect(s.connector.status.kind).toBe("open");
+  expect(fresh(s)).toEqual([1, 1]);
+  s.connector.close();
+});
+
+it("a local replacement that stalls until the probe ends yields the next round to the saved origin", async () => {
+  const s = await returned();
+  await s.advance(150);
+  s.lanSockets.at(-1)!.open();
+  s.old.frame({ t: "bye", reason: "replaced", message: "Newer hello", supported: [] });
+  await s.advance(150);
+  s.sockets.at(-1)!.drop(); await flush();
+  expect(s.connector.status.kind).toBe("open");
+  await s.advance(2_700);
+  expect(s.connector.status.kind).toBe("reconnecting");
+  await s.advance(250);
+  expect(fresh(s)).toEqual([1, 2]);
+  s.connector.close();
+});
+
+it.each(["suspend", "reconnect", "close", "offline"] as const)("%s ends a local replacement", async action => {
+  const s = await returned();
+  await s.advance(150);
+  const next = s.lanSockets.at(-1)!;
+  next.open();
+  if (action === "offline") s.connector.setOnline(false); else s.connector[action]();
+  expect(next.readyState).toBe(3);
+  const sent = s.old.sent.length;
+  next.frame({ t: "welcome", ...upgraded });
+  expect(s.old.sent.length).toBe(sent);
+  s.connector.close();
+});
